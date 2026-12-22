@@ -6056,36 +6056,41 @@ async function loadActivityLogs() {
 
   showPageLoading("Loading activity logs...");
 
+  try {
 
-  const response = await apiGet(
-    "/api/admin/logs"
-  );
+    const response = await apiGet(
+      "/api/admin/activity-logs"
+    );
 
+    allAdminLogs = extractArray(response, [
+      "logs",
+      "activityLogs",
+      "results"
+    ]);
 
-  allAdminLogs = extractArray(response, [
-    "logs",
-    "activityLogs",
-    "results"
-  ]);
+    currentPageData.logs = allAdminLogs;
 
+    const content = document.getElementById("contentArea");
 
-  currentPageData.logs = allAdminLogs;
+    if (!content) return;
 
+    content.innerHTML = renderActivityLogs(
+      allAdminLogs
+    );
 
-  const content = document.getElementById("contentArea");
+    bindActivityLogEvents();
 
-  if (!content) return;
+  } catch (error) {
 
+    console.error("Activity Logs error:", error);
 
-  content.innerHTML = renderActivityLogs(
-    allAdminLogs
-  );
+    showPageError(
+      "Unable to load activity logs.",
+      error.message
+    );
 
-
-  bindActivityLogEvents();
-
+  }
 }
-
 
 /* =====================================================
    9. ACTIVITY LOG EVENTS
