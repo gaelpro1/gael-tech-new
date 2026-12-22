@@ -1261,13 +1261,10 @@ async function parseAPIResponse(response) {
 
 
 // =====================================================
-// 10. CENTRAL API REQUEST FUNCTION
+// API REQUEST — AUTOMATIC TOKEN REFRESH
 // =====================================================
 
-async function apiRequest(
-  endpoint,
-  options = {}
-) {
+async function apiRequest(endpoint, options = {}) {
 
   if (!auth.currentUser) {
     throw new APIError(
@@ -1276,61 +1273,143 @@ async function apiRequest(
     );
   }
 
-  const token = await auth.currentUser.getIdToken();
-
-  adminToken = token;
-
   const method = options.method || "GET";
 
-  const headers = {
-    "Authorization": `Bearer ${token}`,
-    "Content-Type": "application/json"
-  };
+  async function sendRequest(forceRefresh = false) {
 
-  const requestOptions = {
-    method,
-    headers
-  };
+    const user = auth.currentUser;
 
-  if (options.body !== undefined) {
-    requestOptions.body = JSON.stringify(options.body);
+    if (!user) {
+      throw new APIError(
+        "Administrator authentication required.",
+        401
+      );
+    }
+
+    // Refresh token when requested.
+    const token = await user.getIdToken(forceRefresh);
+
+    adminToken = token;
+
+    const headers = {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    };
+
+    const requestOptions = {
+      method,
+      headers,
+      cache: "no-store"
+    };
+
+    if (options.body !== undefined) {
+      requestOptions.body = JSON.stringify(options.body);
+    }
+
+    let response;
+
+    try {
+
+      response = await fetch(
+        ADMIN_CONFIG.API_BASE_URL + endpoint,
+        requestOptions
+      );
+
+    } catch (error) {
+
+      throw new APIError(
+        "Unable to connect to GAEL TECH API. Check your internet connection.",
+        0
+      );
+
+    }
+
+    return response;
   }
 
   let response;
 
   try {
-    response = await fetch(
-      ADMIN_CONFIG.API_BASE_URL + endpoint,
-      requestOptions
-    );
+
+    // First attempt using the current token.
+    response = await sendRequest(false);
+
+    // If rejected, refresh the Firebase token and retry once.
+    if (response.status === 401) {
+
+      if (!auth.currentUser) {
+        throw new APIError(
+          "Administrator authentication required.",
+          401
+        );
+      }
+
+      response = await sendRequest(true);
+    }
 
   } catch (error) {
+
+    if (error instanceof APIError) {
+      throw error;
+    }
+
     throw new APIError(
-      "Unable to connect to GAEL TECH API. Check your internet connection.",
-      0
+      error.message || "Authentication request failed.",
+      401
     );
+
   }
 
+  // Handle final authentication failure.
   if (response.status === 401) {
+
     adminAuthenticated = false;
 
+    let details = "";
+
+    try {
+      const data = await response.clone().json();
+
+      details =
+        data.message ||
+        data.error ||
+        "";
+
+    } catch (_) {}
+
     throw new APIError(
-      "Your session has expired. Please sign in again.",
+      details
+        ? `Authentication rejected by API: ${details}`
+        : "Your session could not be renewed. Please sign in again.",
       401
     );
   }
 
   if (response.status === 403) {
+
+    let details = "";
+
+    try {
+      const data = await response.clone().json();
+
+      details =
+        data.message ||
+        data.error ||
+        "";
+
+    } catch (_) {}
+
     throw new APIError(
-      "Administrator access denied.",
+      details
+        ? `Administrator access denied: ${details}`
+        : "Administrator access denied.",
       403
     );
   }
 
   return parseAPIResponse(response);
 }
-
-
 // =====================================================
 // 11. API GET
 // =====================================================
