@@ -6405,9 +6405,8 @@ async function handleAPI(request, env) {
   ) {
     return getMemberTaskSubmissions(request, env);
   }
-
 /* =======================================================
-   ADMIN DASHBOARD — COMPATIBILITY UPDATE
+   ADMIN DASHBOARD — COMPATIBILITY
 ======================================================= */
 
 if (
@@ -6825,44 +6824,30 @@ if (
   return routeNotFound();
 }
 
-
 /* =========================================================
-   5. CLOUDFLARE WORKER ENTRY POINT
+   GAEL TECH WORKER — CORRECTED ENTRY POINT
 ========================================================= */
 
 var worker_default = {
   async fetch(request, env, ctx) {
 
-    /* -----------------------------------------------------
-       CORS PRE-FLIGHT
-    ----------------------------------------------------- */
-
+    // CORS preflight
     if (request.method === "OPTIONS") {
-      return new Response(null, {
-        status: 204,
-        headers: corsHeaders(request)
-      });
+      return handleOptions(request);
     }
 
     try {
       const response = await handleAPI(request, env);
 
       const headers = new Headers(response.headers);
-      const cors = corsHeaders(request);
+      const cors = getCORSHeaders(request);
 
-      for (const [key, value] of Object.entries(cors)) {
+      for (const [key, value] of cors.entries()) {
         headers.set(key, value);
       }
 
-      headers.set(
-        "X-Content-Type-Options",
-        "nosniff"
-      );
-
-      headers.set(
-        "Cache-Control",
-        "no-store"
-      );
+      headers.set("X-Content-Type-Options", "nosniff");
+      headers.set("Cache-Control", "no-store");
 
       return new Response(response.body, {
         status: response.status,
@@ -6872,18 +6857,13 @@ var worker_default = {
 
     } catch (error) {
 
-      console.error(
-        "GAEL TECH API ERROR:",
-        error
-      );
+      console.error("GAEL TECH API ERROR:", error);
 
       const status =
         Number(error.status || error.statusCode) || 500;
 
       const safeStatus =
-        status >= 400 && status <= 599
-          ? status
-          : 500;
+        status >= 400 && status <= 599 ? status : 500;
 
       const message =
         safeStatus === 500
@@ -6891,14 +6871,14 @@ var worker_default = {
           : error.message || "Request failed.";
 
       const headers = new Headers({
-        "Content-Type": "application/json",
+        "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff"
       });
 
-      const cors = corsHeaders(request);
+      const cors = getCORSHeaders(request);
 
-      for (const [key, value] of Object.entries(cors)) {
+      for (const [key, value] of cors.entries()) {
         headers.set(key, value);
       }
 
@@ -6917,11 +6897,11 @@ var worker_default = {
   }
 };
 
-
 /* =========================================================
-   END OF GAEL TECH WORKER VERSION 17.0
+   END OF GAEL TECH WORKER
 ========================================================= */
 
 export {
   worker_default as default
+
 };
