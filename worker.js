@@ -12,6 +12,9 @@ const CONFIG = Object.freeze({
 
   FIREBASE_PROJECT_ID: "gael-tech",
 
+   FIREBASE_WEB_API_KEY:
+  "AIzaSyCgNAYXZJ0tlQtpvEQpvoY6t-UytmFP-mI",
+
   FIREBASE_AUTH_DOMAIN:
     "gael-tech.firebaseapp.com",
 
@@ -1555,75 +1558,87 @@ async function firestoreDelete(
 
 
 /* =========================================================
-   VERIFY FIREBASE ID TOKEN
+   VERIFY FIREBASE ID TOKEN — CORRECTED
 ========================================================= */
 
 async function verifyFirebaseIdToken(token) {
 
   if (!token || token.length < 20) {
-
     throw new APIError(
       401,
       "Invalid authentication token."
     );
+  }
 
+  const apiKey = CONFIG.FIREBASE_WEB_API_KEY;
+
+  if (!apiKey) {
+    throw new APIError(
+      500,
+      "Firebase Web API key is missing."
+    );
   }
 
   const response = await fetch(
-    "https://oauth2.googleapis.com/tokeninfo?id_token=" +
-    encodeURIComponent(token)
+    "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" +
+      encodeURIComponent(apiKey),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        idToken: token
+      })
+    }
   );
 
-  const data = await response.json();
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new APIError(
+      502,
+      "Firebase authentication service returned an invalid response."
+    );
+  }
 
   if (!response.ok) {
+    console.error(
+      "Firebase token verification failed:",
+      response.status,
+      data.error?.message || "UNKNOWN"
+    );
 
     throw new APIError(
       401,
       "Firebase authentication token is invalid or expired."
     );
-
   }
 
-  const issuerValid = [
-    "https://securetoken.google.com/" +
-      CONFIG.FIREBASE_PROJECT_ID,
+  const user = data.users?.[0];
 
-    "securetoken.google.com/" +
-      CONFIG.FIREBASE_PROJECT_ID
-
-  ].includes(data.iss);
-
-  if (
-    data.aud !== CONFIG.FIREBASE_PROJECT_ID ||
-    !issuerValid ||
-    !data.sub ||
-    !data.exp ||
-    Number(data.exp) <= Math.floor(Date.now() / 1000)
-  ) {
-
+  if (!user || !user.localId) {
     throw new APIError(
       401,
-      "Firebase authentication token verification failed."
+      "Firebase user could not be verified."
     );
-
   }
 
   return {
-    uid: data.sub,
+    uid: user.localId,
 
-    email: normalizeEmail(data.email),
+    email: normalizeEmail(user.email),
 
-    emailVerified:
-      data.email_verified === "true" ||
-      data.email_verified === true,
+    emailVerified: user.emailVerified === true,
 
-    phoneNumber: data.phone_number || null,
+    phoneNumber: user.phoneNumber || null,
 
-    provider: data.firebase?.sign_in_provider || null
+    provider: user.providerUserInfo?.[0]?.providerId || null
   };
-
 }
+
 
 
 /* =========================================================
