@@ -724,29 +724,75 @@ function isTodayUTC(value) {
 
 }
 
-
 /* =========================================================
-   SORTING HELPERS
+   SORTING HELPERS — CORRECTED
 ========================================================= */
 
 function sortNewest(items) {
 
-  return [...(items || [])].sort(
-    (a, b) => {
+  // Ensure the input is an array
+  if (!Array.isArray(items)) {
+    return [];
+  }
 
-      const dateA = new Date(
-        a.createdAt || a.updatedAt || 0
-      ).getTime();
+  function getTimestamp(item) {
 
-      const dateB = new Date(
-        b.createdAt || b.updatedAt || 0
-      ).getTime();
-
-      return dateB - dateA;
-
+    if (!item || typeof item !== "object") {
+      return 0;
     }
-  );
 
+    const value =
+      item.createdAt ??
+      item.updatedAt ??
+      item.timestamp ??
+      item.created_at ??
+      item.date ??
+      null;
+
+    if (value === null || value === undefined) {
+      return 0;
+    }
+
+    // Firestore Timestamp object
+    if (typeof value.toDate === "function") {
+      const time = value.toDate().getTime();
+      return Number.isFinite(time) ? time : 0;
+    }
+
+    // Firestore REST timestamp
+    if (typeof value === "object") {
+
+      const seconds =
+        value.seconds ??
+        value._seconds ??
+        value.epochSeconds;
+
+      if (seconds !== undefined) {
+        const time = Number(seconds) * 1000;
+        return Number.isFinite(time) ? time : 0;
+      }
+    }
+
+    // Numeric timestamp
+    if (typeof value === "number") {
+      return Number.isFinite(value) ? value : 0;
+    }
+
+    // Date string
+    const time = new Date(value).getTime();
+
+    return Number.isFinite(time) ? time : 0;
+  }
+
+  return items
+    .filter(item =>
+      item !== null &&
+      typeof item === "object" &&
+      !Array.isArray(item)
+    )
+    .sort((a, b) => {
+      return getTimestamp(b) - getTimestamp(a);
+    });
 }
 
 
