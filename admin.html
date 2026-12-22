@@ -3924,41 +3924,45 @@ async function loadReferrals() {
 
   showPageLoading("Loading referral records...");
 
-  const results = await Promise.all([
+  try {
 
-    apiGet("/api/admin/referrals"),
+    const response = await apiGet(
+      "/api/admin/referrals"
+    );
 
-    apiGet("/api/admin/referral-commissions")
+    allReferrals = extractArray(response, [
+      "referrals",
+      "records",
+      "results"
+    ]);
 
-  ]);
+    allReferralCommissions = extractArray(response, [
+      "commissions",
+      "referralCommissions"
+    ]);
 
+    currentPageData.referrals = allReferrals;
 
-  allReferrals = extractArray(results[0], [
-    "referrals",
-    "records",
-    "results"
-  ]);
+    const content = document.getElementById("contentArea");
 
-  allReferralCommissions = extractArray(results[1], [
-    "commissions",
-    "referralCommissions",
-    "records",
-    "results"
-  ]);
+    if (!content) return;
 
+    content.innerHTML = renderReferrals();
 
-  currentPageData.referrals = allReferrals;
+    document.querySelector("[data-referral-refresh]")
+      ?.addEventListener("click", loadReferrals);
 
-  const content = document.getElementById("contentArea");
+  } catch (error) {
 
-  if (!content) return;
+    console.error("Referral loading error:", error);
 
-  content.innerHTML = renderReferrals();
+    showPageError(
+      "Unable to load referral records.",
+      error.message
+    );
 
-  document.querySelector("[data-referral-refresh]")
-    ?.addEventListener("click", loadReferrals);
+  }
 }
-
 
 /* =====================================================
    TASK MANAGEMENT
