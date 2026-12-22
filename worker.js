@@ -6406,18 +6406,19 @@ async function handleAPI(request, env) {
     return getMemberTaskSubmissions(request, env);
   }
 
+/* =======================================================
+   ADMIN DASHBOARD — COMPATIBILITY UPDATE
+======================================================= */
 
-  /* =======================================================
-     ADMIN DASHBOARD
-  ======================================================= */
-
-  if (
-    path === "/api/admin/dashboard" &&
-    method === "GET"
-  ) {
-    return getAdminDashboard(request, env);
-  }
-
+if (
+  (
+    path === "/api/admin/dashboard" ||
+    path === "/api/admin/overview"
+  ) &&
+  method === "GET"
+) {
+  return getAdminDashboard(request, env);
+}
   if (
     path === "/api/admin/system" &&
     method === "GET"
