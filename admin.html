@@ -4947,6 +4947,40 @@ window.addEventListener("error", event => {
 /* =========================================================
    71. INITIAL PAGE STATE
 ========================================================= */
+        /* FIX: ADMIN INITIALIZATION */
+
+window.initializeAdminPanel = async function () {
+
+  try {
+
+    if (!auth.currentUser) {
+      throw new Error("Administrator is not authenticated.");
+    }
+
+    if (!currentAdminProfile) {
+      await verifyAdminProfile(auth.currentUser);
+    }
+
+    showAdminApplication(currentAdminProfile);
+
+    await navigateToPage("overview");
+
+    console.log("GAEL TECH Admin Panel loaded.");
+
+  } catch (error) {
+
+    console.error("Admin initialization failed:", error);
+
+    showAdminLogin();
+
+    showLoginMessage(
+      error.message || "Unable to initialize admin panel.",
+      "error"
+    );
+
+  }
+
+};
 
 showAdminLogin();
 
