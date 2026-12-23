@@ -11625,59 +11625,132 @@ async function initializeAdminApplication() {
 // Overview renderer was present but was not registered.
 registerAdminPage("overview", renderOverviewPage);
 
-// These sections are now reachable from the menu. Their live data
-// integrations are intentionally not fabricated; connect them to the
-// matching backend/database collections when those schemas are confirmed.
-function renderModuleStatusPage(title, description, items) {
-    setText("currentPageTitle", title);
+// Complete content layouts for the remaining administration sections.
+// These screens provide clear workflows and honest empty states; live records
+// and write actions remain disabled until their backend schemas are verified.
+function renderAdminWorkspace(config) {
+    setText("currentPageTitle", config.title);
+    const metricCards = config.metrics.map(metric => `
+        <article class="card" style="padding:18px;min-width:0;">
+            <div style="font-size:13px;color:var(--muted);">${metric.label}</div>
+            <div style="font-size:25px;font-weight:700;margin-top:8px;">—</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:6px;">Awaiting connected data</div>
+        </article>
+    `).join("");
+    const rows = config.columns.map(column => `<th style="text-align:left;padding:13px 14px;white-space:nowrap;">${column}</th>`).join("");
     setHTML("pageContent", `
-        <section class="page-heading">
-            <h2>${title}</h2>
-            <p>${description}</p>
+        <section class="page-heading" style="margin-bottom:18px;">
+            <div style="display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;">
+                <div>
+                    <h2 style="margin:0 0 7px;">${config.title}</h2>
+                    <p style="margin:0;color:var(--muted);line-height:1.6;max-width:760px;">${config.description}</p>
+                </div>
+                <span style="display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;background:rgba(190,145,42,.12);color:var(--accent,#a77b19);font-size:12px;font-weight:700;">● SETUP REQUIRED</span>
+            </div>
         </section>
-        <section class="card" style="padding:22px;margin-top:18px;">
-            <h3 style="margin:0 0 10px;">Module status</h3>
-            <p style="color:var(--muted);line-height:1.6;margin:0 0 14px;">
-                This menu item is now connected to the dashboard navigation.
-                Live records and actions have not yet been connected because the
-                exact backend data structure for this module has not been verified.
-            </p>
-            <ul style="padding-left:20px;line-height:1.9;color:var(--text);">
-                ${items.map(item => `<li>${item}</li>`).join("")}
-            </ul>
+        <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:18px;">${metricCards}</section>
+        <section class="card" style="padding:18px;margin-bottom:18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                    <h3 style="margin:0 0 5px;">${config.workflowTitle}</h3>
+                    <p style="margin:0;color:var(--muted);font-size:13px;">${config.workflowText}</p>
+                </div>
+                <button type="button" class="btn btn-primary" disabled title="Available after backend integration" style="opacity:.55;cursor:not-allowed;">${config.actionLabel}</button>
+            </div>
+            <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:16px;">
+                ${config.steps.map((step, i) => `<div style="flex:1 1 145px;padding:12px;border:1px solid var(--border,#e5e7eb);border-radius:10px;"><div style="font-size:11px;color:var(--muted);font-weight:700;">STEP ${i+1}</div><div style="font-weight:600;margin-top:5px;">${step}</div></div>`).join("")}
+            </div>
         </section>
+        <section class="card" style="padding:0;overflow:hidden;">
+            <div style="padding:17px 18px;border-bottom:1px solid var(--border,#e5e7eb);">
+                <h3 style="margin:0 0 5px;">${config.tableTitle}</h3>
+                <p style="margin:0;color:var(--muted);font-size:13px;">${config.tableText}</p>
+            </div>
+            <div style="overflow-x:auto;">
+                <table style="width:100%;border-collapse:collapse;min-width:560px;">
+                    <thead><tr style="background:var(--surface-muted,#f7f7f7);">${rows}</tr></thead>
+                    <tbody><tr><td colspan="${config.columns.length}" style="padding:34px 18px;text-align:center;">
+                        <div style="font-size:15px;font-weight:700;margin-bottom:7px;">No records loaded</div>
+                        <div style="color:var(--muted);font-size:13px;max-width:540px;margin:auto;line-height:1.6;">${config.emptyText}</div>
+                    </td></tr></tbody>
+                </table>
+            </div>
+        </section>
+        <p style="margin:13px 2px 0;color:var(--muted);font-size:12px;line-height:1.5;">${config.note}</p>
     `);
 }
 
-registerAdminPage("tasks", () => renderModuleStatusPage(
-    "Tasks",
-    "Review and manage platform tasks.",
-    ["Task listing and status filters need the platform task collection.", "Task creation, editing and approval actions are not enabled yet."]
-));
+const adminWorkspacePages = {
+    tasks: {
+        title: "Tasks & Campaigns",
+        description: "Create and maintain platform tasks, define participation requirements, and monitor task availability for members.",
+        metrics: [{label:"All tasks"},{label:"Published tasks"},{label:"Draft tasks"},{label:"Paused tasks"}],
+        workflowTitle:"Task management workflow",
+        workflowText:"A task should be reviewed before it is published to members.",
+        actionLabel:"Create task",
+        steps:["Prepare task details","Set reward and requirements","Review and publish"],
+        tableTitle:"Task catalogue", tableText:"The task list will appear here when the task collection is connected.",
+        columns:["Task title","Reward","Availability","Submissions","Status","Updated"],
+        emptyText:"No task records are connected yet. Once the task data source is configured, this table will show published, draft and paused tasks.",
+        note:"Task creation and editing are intentionally disabled until the platform's task fields and reward rules are confirmed."
+    },
+    submissions: {
+        title: "Task Submissions",
+        description: "Inspect members' submitted work, review supporting evidence, and record approval or rejection decisions.",
+        metrics:[{label:"Total submissions"},{label:"Awaiting review"},{label:"Approved"},{label:"Rejected"}],
+        workflowTitle:"Submission review process",
+        workflowText:"Review evidence against the task requirements and keep a clear decision history.",
+        actionLabel:"Review queue",
+        steps:["Open submission","Check evidence","Record decision"],
+        tableTitle:"Submission review queue", tableText:"Pending and completed reviews will be listed here.",
+        columns:["Submission ID","Member","Task","Submitted","Review status","Decision"],
+        emptyText:"There are no submission records loaded. Connect the submissions collection to display member work and evidence safely.",
+        note:"Approval and rejection controls remain disabled until the submission schema and any reward-release process are verified."
+    },
+    notifications: {
+        title: "Notifications & Announcements",
+        description: "Prepare platform announcements, communicate important service updates, and review notification delivery history.",
+        metrics:[{label:"All messages"},{label:"Drafts"},{label:"Sent"},{label:"Delivery issues"}],
+        workflowTitle:"Announcement workflow",
+        workflowText:"Check the audience and message content before sending a platform-wide announcement.",
+        actionLabel:"Compose notification",
+        steps:["Write message","Choose audience","Preview and send"],
+        tableTitle:"Notification history", tableText:"Previously created announcements and delivery results will appear here.",
+        columns:["Title","Audience","Created by","Date","Delivery","Status"],
+        emptyText:"No notification history is connected yet. Existing messages will appear here after the notification data source is configured.",
+        note:"Sending is disabled for now to prevent messages being sent to the wrong audience or duplicated."
+    },
+    logs: {
+        title: "Activity & Audit Logs",
+        description: "Track important administrator and platform events to support accountability, troubleshooting, and security reviews.",
+        metrics:[{label:"Events recorded"},{label:"Admin actions"},{label:"Security events"},{label:"Recent alerts"}],
+        workflowTitle:"Audit review",
+        workflowText:"Use the audit trail to understand what happened, when it happened, and which account initiated it.",
+        actionLabel:"Export log",
+        steps:["Choose time period","Review event details","Export report"],
+        tableTitle:"Recent activity", tableText:"Audit events will be shown in chronological order.",
+        columns:["Timestamp","Actor","Event","Target","IP / source","Result"],
+        emptyText:"No audit events are connected. Configure a trusted, server-written log source before relying on this page for security investigations.",
+        note:"Audit records should be append-only. This dashboard does not provide controls to edit or delete log entries."
+    },
+    system: {
+        title: "System Settings",
+        description: "Review the platform's operational configuration, service health, and administrative preferences.",
+        metrics:[{label:"Platform status"},{label:"API status"},{label:"Database status"},{label:"Last checked"}],
+        workflowTitle:"Configuration management",
+        workflowText:"Review each setting and its impact before making a controlled configuration change.",
+        actionLabel:"Save settings",
+        steps:["Review current value","Confirm change impact","Apply and verify"],
+        tableTitle:"Configuration overview", tableText:"Verified configuration values will appear here when the settings source is connected.",
+        columns:["Setting","Current value","Description","Last updated","Status"],
+        emptyText:"System configuration has not been connected to this screen. No settings have been changed by this page.",
+        note:"Sensitive configuration and secrets must remain on the trusted backend; do not store private keys or passwords in this HTML file."
+    }
+};
 
-registerAdminPage("submissions", () => renderModuleStatusPage(
-    "Submissions",
-    "Review work and task submissions from platform users.",
-    ["Submission records and attached evidence need to be connected.", "Approval and rejection actions are not enabled yet."]
-));
-
-registerAdminPage("notifications", () => renderModuleStatusPage(
-    "Notifications",
-    "Manage messages and announcements sent to platform users.",
-    ["Notification history and delivery status need a verified data source.", "Creating or sending notifications is not enabled yet."]
-));
-
-registerAdminPage("logs", () => renderModuleStatusPage(
-    "Activity Logs",
-    "Review administrative and platform activity.",
-    ["Audit-log records need to be connected to a trusted backend source.", "Logs should be append-only and must not be editable from this panel."]
-));
-
-registerAdminPage("system", () => renderModuleStatusPage(
-    "System Settings",
-    "Review configuration for the GAEL TECH platform.",
-    ["Configuration fields need to be matched to the existing backend settings.", "Sensitive settings are not editable from this placeholder screen."]
-));
+Object.entries(adminWorkspacePages).forEach(([pageName, config]) => {
+    registerAdminPage(pageName, () => renderAdminWorkspace(config));
+});
 
 /* =========================================
    12. END OF ADMIN APPLICATION
