@@ -4502,100 +4502,97 @@ async function saveSystemSettings() {
 ----------------------------- */
 
 async function initializeAdminPanel() {
+
+    if (adminPanelInitialized) {
+        showAdminApplication();
+        return true;
+    }
+
     if (adminInitializationPromise) {
-        return adminInitializationPromise;
+        return await adminInitializationPromise;
     }
 
     adminInitializationPromise = (async () => {
-        if (!currentAdmin) {
-            throw new Error("Administrator is not authenticated.");
+
+        try {
+
+            // Confirm Firebase authentication
+            if (!auth || !auth.currentUser) {
+                throw new Error("Administrator is not authenticated.");
+            }
+
+            currentAdmin = auth.currentUser;
+
+            // Verify administrator profile
+            if (!currentAdminProfile) {
+                currentAdminProfile =
+                    await verifyAdminProfile(currentAdmin);
+            }
+
+            // Update administrator identity
+            updateAdminIdentity();
+
+            // Show the actual dashboard
+            showAdminApplication();
+
+            // Connect logout button once
+            const logoutButton = $("#logoutButton");
+
+            if (
+                logoutButton &&
+                !logoutButton.dataset.listenerAttached
+            ) {
+
+                logoutButton.dataset.listenerAttached = "true";
+
+                logoutButton.addEventListener("click", async () => {
+
+                    try {
+                        logoutButton.disabled = true;
+                        await signOut(auth);
+                    } catch (error) {
+                        console.error("Logout error:", error);
+                    } finally {
+                        logoutButton.disabled = false;
+                    }
+
+                });
+            }
+
+            // Mark initialization before loading overview
+            adminPanelInitialized = true;
+
+            // Open the dashboard overview
+            await navigateToPage("overview");
+
+            console.log(
+                "GAEL TECH ADMIN DASHBOARD INITIALIZED"
+            );
+
+            return true;
+
+        } catch (error) {
+
+            adminPanelInitialized = false;
+
+            console.error(
+                "ADMIN DASHBOARD INITIALIZATION ERROR:",
+                error
+            );
+
+            showAdminLogin();
+
+            throw error;
         }
 
-        if (!currentAdminProfile) {
-            currentAdminProfile = await verifyAdminProfile(currentAdmin);
-        }
-
-        const loginScreen = $("loginScreen");
-        const adminApp = $("adminApp");
-
-        if (loginScreen) {
-            loginScreen.style.display = "none";
-        }
-
-        if (adminApp) {
-            adminApp.style.display = "flex";
-        }
-
-        updateAdminIdentity();
-
-        const logoutButton = $("logoutButton");
-
-        if (logoutButton && !logoutButton.dataset.listenerAttached) {
-            logoutButton.dataset.listenerAttached = "true";
-
-            logoutButton.addEventListener("click", async () => {
-                try {
-                    logoutButton.disabled = true;
-                    await signOut(auth);
-                } catch (error) {
-                    console.error("Logout error:", error);
-                    showAdminMessage(
-                        "loginMessage",
-                        "Unable to sign out. Please try again.",
-                        "error"
-                    );
-                } finally {
-                    logoutButton.disabled = false;
-                }
-            });
-        }
-
-        adminPanelInitialized = true;
-
-        await navigateToPage("overview");
-
-        return true;
     })();
 
     try {
         return await adminInitializationPromise;
-    } catch (error) {
+    } finally {
         adminInitializationPromise = null;
-        adminPanelInitialized = false;
-        throw error;
     }
 }
-
-
-/* -----------------------------
-   AUTHENTICATION SCREEN RESET
------------------------------ */
-
-function showAdminLoginScreen() {
-    currentAdmin = null;
-    currentAdminProfile = null;
-    adminPanelInitialized = false;
-    adminInitializationPromise = null;
-
-    const loginScreen = $("loginScreen");
-    const adminApp = $("adminApp");
-
-    if (loginScreen) {
-        loginScreen.style.display = "flex";
-    }
-
-    if (adminApp) {
-        adminApp.style.display = "none";
-    }
-
-    const passwordField = $("adminPassword");
-
-    if (passwordField) {
-        passwordField.value = "";
-    }
-}
-
-
 /* =========================================================
    PART 10/10 — FINAL INITIALIZATION
 ========================================================= */
