@@ -1406,231 +1406,56 @@ function getErrorMessage(error) {
 /* =========================================
    FIREBASE AVAILABILITY CHECK
 ========================================= */
-
 if (!auth || !database) {
-
-    throw new Error(
-        "Firebase services are not available."
-    );
-
+    throw new Error("Firebase services are not available.");
 }
-
-console.log("GAEL TECH Admin application ready.");/* =========================================
-   PART 2B — AUTHENTICATION & ADMIN SECURITY
-========================================= */
-
+console.log("GAEL TECH Admin application ready.");
 
 /* =========================================
-   1. ADMINISTRATOR PROFILE VERIFICATION
+   ADMIN LOGIN — SINGLE SUBMIT HANDLER
 ========================================= */
-
-async function getAdminProfile(user) {
-
-    if (!user) {
-        throw new Error("No authenticated user found.");
-    }
-
-    const email = (
-        user.email || ""
-    ).toLowerCase().trim();
-
-    if (email !== ADMIN_EMAIL.toLowerCase()) {
-
-        throw new Error(
-            "Administrator access denied."
-        );
-
-    }
-
-    if (!user.emailVerified) {
-
-        throw new Error(
-            "Please verify your administrator email before signing in."
-        );
-
-    }
-
-    const profileReference = ref(
-        database,
-        "users/" + user.uid
-    );
-
-    const snapshot = await get(profileReference);
-
-    if (!snapshot.exists()) {
-
-        throw new Error(
-            "Administrator profile was not found."
-        );
-
-    }
-
-    const profile = snapshot.val();
-
-    if (!profile || typeof profile !== "object") {
-
-        throw new Error(
-            "Invalid administrator profile."
-        );
-
-    }
-
-    if (
-        String(profile.email || "").toLowerCase().trim()
-        !== ADMIN_EMAIL.toLowerCase()
-    ) {
-
-        throw new Error(
-            "Administrator profile email does not match."
-        );
-
-    }
-
-    if (
-        profile.role !== "admin" &&
-        profile.isAdmin !== true
-    ) {
-
-        throw new Error(
-            "Your Firebase profile does not have administrator privileges."
-        );
-
-    }
-
-    return {
-        uid: user.uid,
-        email: email,
-        displayName:
-            profile.fullName ||
-            profile.name ||
-            "GAEL MPANGO",
-        role: "admin",
-        profile: profile
-    };
-
-}
-
-
-/* =========================================
-   2. LOGIN MESSAGE
-========================================= */
-
-function setLoginMessage(message, type = "error") {
-
-    const element = $("loginMessage");
-
-    if (!element) return;
-
-    element.textContent = message;
-
-    element.style.color =
-        type === "success"
-            ? "#168653"
-            : "#d64545";
-
-}
-
-
-/* =========================================
-   3. LOGIN BUTTON STATE
-========================================= */
-
-function setLoginLoading(isLoading) {
-
-    const button = $("loginButton");
-
-    if (!button) return;
-
-    button.disabled = isLoading;
-
-    button.textContent = isLoading
-        ? "Authenticating..."
-        : "Sign In to Admin Panel";
-
-}
-
-
-/* =========================================
-   4. PASSWORD VISIBILITY
-========================================= */
-
-$("togglePassword")?.addEventListener(
-    "click",
-    () => {
-
-        const passwordInput = $("adminPassword");
-
-        const toggleButton = $("togglePassword");
-
-        if (!passwordInput || !toggleButton) return;
-
-        const currentlyHidden =
-            passwordInput.type === "password";
-
-        passwordInput.type =
-            currentlyHidden ? "text" : "password";
-
-        toggleButton.textContent =
-            currentlyHidden ? "HIDE" : "SHOW";
-
-    }
-);
-
-
-/* =========================================
-   5. ADMIN LOGIN — SINGLE SUBMIT HANDLER
-========================================= */
-
 const adminLoginForm = $("adminLoginForm");
-
-if (!adminLoginForm) {
-    console.error("GAEL TECH: adminLoginForm was not found.");
-    setLoginMessage("Login form could not be initialized. Please refresh the page.");
-} else {
+if (adminLoginForm && !adminLoginForm.dataset.loginInitialized) {
+    adminLoginForm.dataset.loginInitialized = "true";
     adminLoginForm.addEventListener("submit", async (event) => {
         event.preventDefault();
-
-        const email = $("adminEmail")?.value?.trim().toLowerCase();
+        const email = $("adminEmail")?.value?.trim().toLowerCase() || "";
         const password = $("adminPassword")?.value || "";
-
         if (!email || !password) {
             setLoginMessage("Please enter your email and password.");
             return;
         }
-
         if (email !== ADMIN_EMAIL.toLowerCase()) {
             setLoginMessage("This email is not authorized for administrator access.");
             return;
         }
-
         setLoginLoading(true);
-        setLoginMessage("Connecting to Firebase...", "loading");
-
+        setLoginMessage("Connecting to Firebase...");
         try {
             const credential = await signInWithEmailAndPassword(auth, email, password);
-            const user = credential.user;
-
-            setLoginMessage("Checking email verification...", "loading");
-            await user.reload();
-
-            if (!user.emailVerified) {
+            await credential.user.reload();
+            if (!credential.user.emailVerified) {
                 await signOut(auth);
-                throw new Error("Administrator email is not verified. Please verify the email first.");
+                throw new Error("Administrator email is not verified. Verify the email in Firebase first.");
             }
-
-            setLoginMessage("Verifying administrator permissions...", "loading");
+            setLoginMessage("Verifying administrator permissions...");
             await initializeAdminPanel();
-            setLoginMessage("Administrator dashboard opened.", "success");
+            setLoginMessage("Administrator login successful.", "success");
         } catch (error) {
             console.error("GAEL TECH ADMIN LOGIN ERROR:", error);
-            const code = error?.code ? error.code + ": " : "";
-            setLoginMessage(code + (error?.message || "Login failed."));
+            setLoginMessage((error.code ? error.code + ": " : "") + getErrorMessage(error));
+            if (auth.currentUser) {
+                try { await signOut(auth); } catch (signOutError) {
+                    console.warn("Could not clear failed login session:", signOutError);
+                }
+            }
         } finally {
             setLoginLoading(false);
         }
     });
+} else if (!adminLoginForm) {
+    console.error("Admin login form #adminLoginForm was not found.");
 }
-
 
 /* =========================================
    6. UPDATE ADMIN IDENTITY
@@ -11292,502 +11117,97 @@ initializeReferralsEvents = function () {
 };
 
 /* =========================================
-   11. MAIN ADMIN APPLICATION
+   MAIN ADMIN APPLICATION — SINGLE INITIALIZER
 ========================================= */
-
 async function initializeAdminApplication() {
-
-    console.log(
-        "Initializing GAEL TECH Admin Panel..."
-    );
-
-    const pageContent = $("pageContent");
-
-    if (!pageContent) {
-        throw new Error(
-            "Dashboard container was not found."
-        );
-    }
-
-    if (!currentAdmin) {
-        throw new Error(
-            "Administrator session is missing."
-        );
-    }
-
-    /* =====================================
-       NAVIGATION
-    ===================================== */
-
-    const navigationButtons =
-        document.querySelectorAll("[data-page]");
-
-    if (!navigationButtons.length) {
-        throw new Error(
-            "Navigation buttons were not found."
-        );
-    }
-
-    async function openAdminPage(pageName) {
-
-        const renderer =
-            PAGE_RENDERERS[pageName];
-
-        if (typeof renderer !== "function") {
-
-            console.error(
-                "Page renderer not found:",
-                pageName
-            );
-
-            showPageError(
-                "This page is not available yet."
-            );
-
-            return;
-        }
-
-        setText(
-            "currentPageTitle",
-            PAGE_TITLES[pageName] || "Administration"
-        );
-
-        navigationButtons.forEach(button => {
-
-            button.classList.toggle(
-                "active",
-                button.dataset.page === pageName
-            );
-
-        });
-
-        try {
-
-            await renderer();
-
-        } catch (error) {
-
-            console.error(
-                "Admin page error:",
-                error
-            );
-
-            showPageError(
-                getErrorMessage(error)
-            );
-
-        }
-
-    }
-
-    /* =====================================
-       NAVIGATION EVENTS
-    ===================================== */
-
-    navigationButtons.forEach(button => {
-
-        if (button.dataset.navigationInitialized) {
-            return;
-        }
-
-        button.dataset.navigationInitialized = "true";
-
-        button.addEventListener("click", async event => {
-
-            event.preventDefault();
-
-            const pageName =
-                button.dataset.page;
-
-            if (pageName) {
-                await openAdminPage(pageName);
-            }
-
-        });
-
-    });
-
-    /* =====================================
-       MOBILE MENU
-    ===================================== */
-
-    const mobileMenuButton =
-        $("mobileMenuButton");
-
-    const sidebar =
-        document.querySelector(".sidebar");
-
-    if (
-        mobileMenuButton &&
-        !mobileMenuButton.dataset.initialized
-    ) {
-
-        mobileMenuButton.dataset.initialized = "true";
-
-        mobileMenuButton.addEventListener("click", () => {
-
-            sidebar?.classList.toggle("sidebar-open");
-
-        });
-
-    }
-
-    /* =====================================
-       INITIALIZE LOGOUT
-    ===================================== */
-
-    const logoutButton =
-        $("logoutButton");
-
-    if (
-        logoutButton &&
-        !logoutButton.dataset.initialized
-    ) {
-
-        logoutButton.dataset.initialized = "true";
-
-        logoutButton.addEventListener(
-            "click",
-            async () => {
-
-                try {
-
-                    logoutButton.disabled = true;
-
-                    await signOut(auth);
-
-                    currentAdmin = null;
-                    currentAdminProfile = null;
-
-                    adminPanelInitialized = false;
-
-                    showAdminLogin();
-
-                    setLoginMessage(
-                        "You have successfully signed out.",
-                        "success"
-                    );
-
-                } catch (error) {
-
-                    console.error(
-                        "Logout error:",
-                        error
-                    );
-
-                    showToast(
-                        getErrorMessage(error),
-                        "error"
-                    );
-
-                } finally {
-
-                    logoutButton.disabled = false;
-
-                }
-
-            }
-        );
-
-    }
-
-    /* =====================================
-       OPEN OVERVIEW
-    ===================================== */
-
-    showAdminApplication();
-
-    await openAdminPage("overview");
-
-    /* =====================================
-       API CONNECTION CHECK
-    ===================================== */
-
-    if (typeof checkApiConnection === "function") {
-
-        try {
-
-            const result =
-                await checkApiConnection();
-
-            console.log(
-                "API connection:",
-                result
-            );
-
-        } catch (error) {
-
-            console.warn(
-                "API connection unavailable:",
-                error
-            );
-
-        }
-
-    }
-
-    console.log(
-        "GAEL TECH Admin Panel is ready."
-    );
-
-}
-
-
-/* =========================================
-   12. END OF ADMIN APPLICATION
-========================================= */
-/* =========================================
-   MAIN ADMIN APPLICATION INITIALIZATION
-========================================= */
-
-async function initializeAdminApplication() {
-
-    console.log("Starting GAEL TECH Admin Application...");
-
-    const pageContent = $("pageContent");
-
-    if (!pageContent) {
-        throw new Error(
-            "Dashboard container #pageContent was not found."
-        );
-    }
-
-    if (!currentAdmin) {
-        throw new Error(
-            "Administrator authentication is missing."
-        );
-    }
-
-    if (!currentAdmin.emailVerified) {
-        throw new Error(
-            "Administrator email is not verified."
-        );
-    }
-
-    /* Prevent duplicate event listeners */
-
     if (window.__gaelAdminApplicationInitialized) {
         showAdminApplication();
         return;
     }
+    const pageContent = $("pageContent");
+    if (!pageContent) throw new Error("Dashboard container #pageContent was not found.");
+    if (!currentAdmin) throw new Error("Administrator authentication is missing.");
 
-    /* =====================================
-       PAGE NAVIGATION
-    ===================================== */
-
-    const navigationButtons = document.querySelectorAll(
-        "[data-page]"
-    );
-
-    if (!navigationButtons.length) {
-        throw new Error(
-            "Admin navigation buttons were not found."
-        );
-    }
+    const navigationButtons = document.querySelectorAll("[data-page]");
+    if (!navigationButtons.length) throw new Error("Admin navigation buttons were not found.");
 
     async function openAdminPage(pageName) {
-
         const renderer = PAGE_RENDERERS[pageName];
-
         if (typeof renderer !== "function") {
-
-            console.error(
-                "Missing page renderer:",
-                pageName
-            );
-
-            showToast(
-                "This admin page is not available yet.",
-                "error"
-            );
-
+            console.error("Page renderer not found:", pageName);
+            showToast("This admin page is not available yet.", "error");
             return;
         }
-
-        const title =
-            PAGE_TITLES[pageName] || "Administration";
-
-        setText("currentPageTitle", title);
-
+        setText("currentPageTitle", PAGE_TITLES[pageName] || "Administration");
         navigationButtons.forEach(button => {
-
-            const isActive =
-                button.dataset.page === pageName;
-
-            button.classList.toggle(
-                "active",
-                isActive
-            );
-
-            button.setAttribute(
-                "aria-current",
-                isActive ? "page" : "false"
-            );
-
+            const active = button.dataset.page === pageName;
+            button.classList.toggle("active", active);
+            button.setAttribute("aria-current", active ? "page" : "false");
         });
-
         try {
-
             await renderer();
-
         } catch (error) {
-
-            console.error(
-                "Page rendering error:",
-                pageName,
-                error
-
-    /* =====================================
-       NAVIGATION EVENTS
-    ===================================== */
-
-    navigationButtons.forEach(button => {
-
-        button.addEventListener(
-            "click",
-            async event => {
-
-                event.preventDefault();
-
-                const pageName =
-                    button.dataset.page;
-
-                if (!pageName) {
-                    return;
-                }
-
-                await openAdminPage(pageName);
-
-            }
-        );
-
-    });
-
-    /* =====================================
-       MOBILE MENU
-    ===================================== */
-
-        if (mobileMenuButton && sidebar) {
-
-        mobileMenuButton.addEventListener(
-            "click",
-            () => {
-
-                sidebar.classList.toggle(
-                    "sidebar-open"
-                );
-
-            }
-        );
-
+            console.error("Admin page rendering failed:", pageName, error);
+            showPageError(getErrorMessage(error));
+        }
+        const sidebar = $("adminSidebar");
+        if (sidebar) sidebar.classList.remove("open");
     }
 
-    /* Close mobile menu after navigation */
-
     navigationButtons.forEach(button => {
-
-        button.addEventListener(
-            "click",
-            () => {
-
-                if (sidebar) {
-                    sidebar.classList.remove(
-                        "sidebar-open"
-                    );
-                }
-
-            }
-        );
-
+        if (button.dataset.navigationInitialized === "true") return;
+        button.dataset.navigationInitialized = "true";
+        button.addEventListener("click", async event => {
+            event.preventDefault();
+            const pageName = button.dataset.page;
+            if (pageName) await openAdminPage(pageName);
+        });
     });
 
-    /* =====================================
-       LOGOUT BUTTON
-    ===================================== */
+    const mobileMenuButton = $("mobileMenuButton");
+    const sidebar = $("adminSidebar");
+    if (mobileMenuButton && sidebar && mobileMenuButton.dataset.initialized !== "true") {
+        mobileMenuButton.dataset.initialized = "true";
+        mobileMenuButton.addEventListener("click", () => sidebar.classList.toggle("open"));
+    }
 
     const logoutButton = $("logoutButton");
-
-    if (
-        logoutButton &&
-        !logoutButton.dataset.adminLogoutInitialized
-    ) {
-
-        logoutButton.dataset.adminLogoutInitialized =
-            "true";
-
-        logoutButton.addEventListener(
-            "click",
-            async () => {
-
-                try {
-
-                    logoutButton.disabled = true;
-
-                    await signOut(auth);
-
-                    currentAdmin = null;
-                    currentAdminProfile = null;
-
-                    adminPanelInitialized = false;
-
-                    window.__gaelAdminApplicationInitialized =
-                        false;
-
-                    showAdminLogin();
-
-                    setLoginMessage(
-                        "You have successfully signed out.",
-                        "success"
-                    );
-
-                } catch (error) {
-
-                    console.error(
-                        "Administrator logout error:",
-                        error
-                    );
-
-                    showToast(
-                        getErrorMessage(error),
-                        "error"
-                    );
-
-                } finally {
-
-                    logoutButton.disabled = false;
-
-                }
-
+    if (logoutButton && logoutButton.dataset.adminLogoutInitialized !== "true") {
+        logoutButton.dataset.adminLogoutInitialized = "true";
+        logoutButton.addEventListener("click", async () => {
+            try {
+                logoutButton.disabled = true;
+                await signOut(auth);
+                currentAdmin = null;
+                currentAdminProfile = null;
+                adminPanelInitialized = false;
+                window.__gaelAdminApplicationInitialized = false;
+                showAdminLogin();
+                setLoginMessage("You have successfully signed out.", "success");
+            } catch (error) {
+                console.error("Administrator logout error:", error);
+                showToast(getErrorMessage(error), "error");
+            } finally {
+                logoutButton.disabled = false;
             }
-        );
-
+        });
     }
 
-    /* =====================================
-       INITIALIZE APPLICATION
-    ===================================== */
-
+    showAdminApplication();
     window.__gaelAdminApplicationInitialized = true;
-
-    console.log(
-        "GAEL TECH Admin Application initialized."
-    );
-
     await openAdminPage("overview");
 
     if (typeof checkApiConnection === "function") {
-
-        checkApiConnection()
-            .then(result => {
-                console.log("Admin API connection result:", result);
-            })
-            .catch(error => {
-                console.warn("Admin API connection unavailable:", error);
-            });
-
-    }
-
+        try {
+            const result = await checkApiConnection();
+            console.log("Admin API connection:", result);
+        } catch (error) {
+            console.warn("Admin API connection unavailable:", error);
         }
+    }
+    console.log("GAEL TECH Admin Panel is ready.");
+}
+
 </script>
 
 </body>
