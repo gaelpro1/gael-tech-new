@@ -1,12 +1,12 @@
 /* =========================================================
-   GAEL TECH API — VERSION 17.0
+   GAEL TECH API — VERSION 18.1
    PART 1/9 — CONFIGURATION & CORE FUNCTIONS
 ========================================================= */
 
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "17.0",
+  VERSION: "18.1",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -27,6 +27,8 @@ const CONFIG = Object.freeze({
   REGISTRATION_FEE: 5000,
 
   MINIMUM_WITHDRAWAL: 10000,
+  // Backward-compatible key used by withdrawal validation and system summary.
+  MIN_WITHDRAWAL: 10000,
 
   TASK_REWARD_POINTS: 50,
 
@@ -993,7 +995,7 @@ async function createGoogleJWT(env) {
     `${encodedHeader}.${encodedPayload}`;
 
   const privateKey = await importPrivateKey(
-    account.private_key
+      account.private_key
   );
 
   const signature = await crypto.subtle.sign(
@@ -1990,7 +1992,7 @@ async function creditCashBalance(
       },
       currentDocument: {
         exists: false
-      }
+              }
     }
   ]);
 
@@ -2986,7 +2988,7 @@ async function getMemberReferrals(request, env) {
         item => item.status === "pending"
       ).length,
       earned: commissions.reduce(
-        (sum, item) =>
+                 (sum, item) =>
           ["approved", "paid"].includes(item.status)
             ? sum + Number(item.amount || 0)
             : sum,
@@ -3982,7 +3984,7 @@ async function getAdminNotifications(request, env) {
 ========================================================= */
 
 async function awardReferralCommission(
-  env,
+     env,
   referredUid,
   recipientUid,
   level,
@@ -4978,7 +4980,7 @@ async function rejectWithdrawal(
       },
       currentDocument: {
         updateTime: user._updateTime
-      }
+              }
     },
     {
       update: {
@@ -5974,7 +5976,7 @@ async function createAdminNotification(request, env) {
 
   const audience = String(
     body.audience || "all"
-  ).trim();
+       ).trim();
 
   const targetUid = body.targetUid
     ? String(body.targetUid).trim()
@@ -6258,7 +6260,11 @@ function routeNotFound() {
 async function handleAPI(request, env) {
   const url = new URL(request.url);
 
-  const path = url.pathname.replace(/\/+$/, "") || "/";
+  // Normalize routes so /admin/users and /api/admin/users resolve identically.
+  let path = url.pathname.replace(/\/+/g, "/").replace(/\/+$/, "") || "/";
+  if (path.startsWith("/admin/") || path.startsWith("/member/")) {
+    path = "/api" + path;
+  }
   const method = request.method.toUpperCase();
 
   /* -------------------------------------------------------
