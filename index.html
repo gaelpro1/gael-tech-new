@@ -3077,50 +3077,56 @@ async function workerRequest(path, options = {}) {
 ========================================= */
 
 function extractMemberResponse(result) {
+  // Some Worker versions return { data: {...} }, others return the
+  // dashboard object directly. Normalize both formats here.
+  const payload =
+    result?.data && typeof result.data === "object"
+      ? result.data
+      : result || {};
 
-  memberData = result || {};
+  memberData = payload;
 
   memberProfile =
-    result.profile ||
-    result.user ||
-    result.member ||
+    payload.profile ||
+    payload.user ||
+    payload.member ||
+    payload.account ||
     {};
 
   memberBalances =
-    result.balances ||
+    payload.balances ||
     memberProfile.balances ||
     {};
 
-  memberReferrals = Array.isArray(result.referrals)
-    ? result.referrals
+  const referrals = payload.referrals ||
+    payload.referralMembers ||
+    payload.network ||
+    [];
+  memberReferrals = Array.isArray(referrals) ? referrals : [];
+
+  const commissions = payload.referralCommissions ||
+    payload.commissions ||
+    [];
+  memberReferralCommissions = Array.isArray(commissions) ? commissions : [];
+
+  memberWithdrawals = Array.isArray(payload.withdrawals)
+    ? payload.withdrawals
     : [];
 
-  memberReferralCommissions =
-    Array.isArray(result.referralCommissions)
-      ? result.referralCommissions
-      : [];
-
-  memberWithdrawals = Array.isArray(result.withdrawals)
-    ? result.withdrawals
+  memberTransactions = Array.isArray(payload.transactions)
+    ? payload.transactions
     : [];
 
-  memberTransactions = Array.isArray(result.transactions)
-    ? result.transactions
+  memberLedger = Array.isArray(payload.ledger)
+    ? payload.ledger
     : [];
 
-  memberLedger = Array.isArray(result.ledger)
-    ? result.ledger
+  memberTaskSubmissions = Array.isArray(payload.taskSubmissions)
+    ? payload.taskSubmissions
     : [];
 
-  memberTaskSubmissions =
-    Array.isArray(result.taskSubmissions)
-      ? result.taskSubmissions
-      : [];
-
-  registrationPayment =
-    result.registrationPayment || null;
+  registrationPayment = payload.registrationPayment || null;
 }
-
 
 /* =========================================
    8. BALANCE COMPATIBILITY
@@ -3304,15 +3310,20 @@ function renderMemberProfile() {
     memberProfile.uid ||
     currentUser.uid;
 
-  const referralCode =
+  const referralCode = String(
     memberProfile.referralCode ||
     memberProfile.referral_code ||
-    "—";
+    memberProfile.referral ||
+    memberData.referralCode ||
+    memberData.referral_code ||
+    "—"
+  ).trim();
 
   const sponsor =
     memberProfile.sponsorCode ||
     memberProfile.sponsor ||
     memberProfile.referredBy ||
+    memberProfile.referralFrom ||
     "—";
 
   const createdAt =
@@ -3387,7 +3398,7 @@ function renderMemberProfile() {
 
     referralInput.value =
       baseUrl +
-      "register.html?ref=" +
+      "login.html?ref=" +
       encodeURIComponent(referralCode);
 
   }
