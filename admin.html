@@ -11335,7 +11335,539 @@ initializeReferralsEvents = function () {
 
 };
 
+/* =========================================
+   11. MAIN ADMIN APPLICATION
+========================================= */
+
+async function initializeAdminApplication() {
+
+    console.log(
+        "Initializing GAEL TECH Admin Panel..."
+    );
+
+    const pageContent = $("pageContent");
+
+    if (!pageContent) {
+        throw new Error(
+            "Dashboard container was not found."
+        );
+    }
+
+    if (!currentAdmin) {
+        throw new Error(
+            "Administrator session is missing."
+        );
+    }
+
+    /* =====================================
+       NAVIGATION
+    ===================================== */
+
+    const navigationButtons =
+        document.querySelectorAll("[data-page]");
+
+    if (!navigationButtons.length) {
+        throw new Error(
+            "Navigation buttons were not found."
+        );
+    }
+
+    async function openAdminPage(pageName) {
+
+        const renderer =
+            PAGE_RENDERERS[pageName];
+
+        if (typeof renderer !== "function") {
+
+            console.error(
+                "Page renderer not found:",
+                pageName
+            );
+
+            showPageError(
+                "This page is not available yet."
+            );
+
+            return;
+        }
+
+        setText(
+            "currentPageTitle",
+            PAGE_TITLES[pageName] || "Administration"
+        );
+
+        navigationButtons.forEach(button => {
+
+            button.classList.toggle(
+                "active",
+                button.dataset.page === pageName
+            );
+
+        });
+
+        try {
+
+            await renderer();
+
+        } catch (error) {
+
+            console.error(
+                "Admin page error:",
+                error
+            );
+
+            showPageError(
+                getErrorMessage(error)
+            );
+
+        }
+
+    }
+
+    /* =====================================
+       NAVIGATION EVENTS
+    ===================================== */
+
+    navigationButtons.forEach(button => {
+
+        if (button.dataset.navigationInitialized) {
+            return;
+        }
+
+        button.dataset.navigationInitialized = "true";
+
+        button.addEventListener("click", async event => {
+
+            event.preventDefault();
+
+            const pageName =
+                button.dataset.page;
+
+            if (pageName) {
+                await openAdminPage(pageName);
+            }
+
+        });
+
+    });
+
+    /* =====================================
+       MOBILE MENU
+    ===================================== */
+
+    const mobileMenuButton =
+        $("mobileMenuButton");
+
+    const sidebar =
+        document.querySelector(".sidebar");
+
+    if (
+        mobileMenuButton &&
+        !mobileMenuButton.dataset.initialized
+    ) {
+
+        mobileMenuButton.dataset.initialized = "true";
+
+        mobileMenuButton.addEventListener("click", () => {
+
+            sidebar?.classList.toggle("sidebar-open");
+
+        });
+
+    }
+
+    /* =====================================
+       INITIALIZE LOGOUT
+    ===================================== */
+
+    const logoutButton =
+        $("logoutButton");
+
+    if (
+        logoutButton &&
+        !logoutButton.dataset.initialized
+    ) {
+
+        logoutButton.dataset.initialized = "true";
+
+        logoutButton.addEventListener(
+            "click",
+            async () => {
+
+                try {
+
+                    logoutButton.disabled = true;
+
+                    await signOut(auth);
+
+                    currentAdmin = null;
+                    currentAdminProfile = null;
+
+                    adminPanelInitialized = false;
+
+                    showAdminLogin();
+
+                    setLoginMessage(
+                        "You have successfully signed out.",
+                        "success"
+                    );
+
+                } catch (error) {
+
+                    console.error(
+                        "Logout error:",
+                        error
+                    );
+
+                    showToast(
+                        getErrorMessage(error),
+                        "error"
+                    );
+
+                } finally {
+
+                    logoutButton.disabled = false;
+
+                }
+
+            }
+        );
+
+    }
+
+    /* =====================================
+       OPEN OVERVIEW
+    ===================================== */
+
+    showAdminApplication();
+
+    await openAdminPage("overview");
+
+    /* =====================================
+       API CONNECTION CHECK
+    ===================================== */
+
+    if (typeof checkApiConnection === "function") {
+
+        try {
+
+            const result =
+                await checkApiConnection();
+
+            console.log(
+                "API connection:",
+                result
+            );
+
+        } catch (error) {
+
+            console.warn(
+                "API connection unavailable:",
+                error
+            );
+
+        }
+
+    }
+
+    console.log(
+        "GAEL TECH Admin Panel is ready."
+    );
+
+}
+
 
 /* =========================================
-   12. END OF PART 10B
+   12. END OF ADMIN APPLICATION
 ========================================= */
+/* =========================================
+   MAIN ADMIN APPLICATION INITIALIZATION
+========================================= */
+
+async function initializeAdminApplication() {
+
+    console.log("Starting GAEL TECH Admin Application...");
+
+    const pageContent = $("pageContent");
+
+    if (!pageContent) {
+        throw new Error(
+            "Dashboard container #pageContent was not found."
+        );
+    }
+
+    if (!currentAdmin) {
+        throw new Error(
+            "Administrator authentication is missing."
+        );
+    }
+
+    if (!currentAdmin.emailVerified) {
+        throw new Error(
+            "Administrator email is not verified."
+        );
+    }
+
+    /* Prevent duplicate event listeners */
+
+    if (window.__gaelAdminApplicationInitialized) {
+        showAdminApplication();
+        return;
+    }
+
+    /* =====================================
+       PAGE NAVIGATION
+    ===================================== */
+
+    const navigationButtons = document.querySelectorAll(
+        "[data-page]"
+    );
+
+    if (!navigationButtons.length) {
+        throw new Error(
+            "Admin navigation buttons were not found."
+        );
+    }
+
+    async function openAdminPage(pageName) {
+
+        const renderer = PAGE_RENDERERS[pageName];
+
+        if (typeof renderer !== "function") {
+
+            console.error(
+                "Missing page renderer:",
+                pageName
+            );
+
+            showToast(
+                "This admin page is not available yet.",
+                "error"
+            );
+
+            return;
+        }
+
+        const title =
+            PAGE_TITLES[pageName] || "Administration";
+
+        setText("currentPageTitle", title);
+
+        navigationButtons.forEach(button => {
+
+            const isActive =
+                button.dataset.page === pageName;
+
+            button.classList.toggle(
+                "active",
+                isActive
+            );
+
+            button.setAttribute(
+                "aria-current",
+                isActive ? "page" : "false"
+            );
+
+        });
+
+        try {
+
+            await renderer();
+
+        } catch (error) {
+
+            console.error(
+                "Page rendering error:",
+                pageName,
+                error
+            );
+
+            showPageError(
+                "Unable to load this page. Please refresh and try again."
+            );
+
+            showToast(
+                "Unable to load " + title + ".",
+                "error"
+            );
+
+        }
+
+    }
+
+    /* =====================================
+       NAVIGATION EVENTS
+    ===================================== */
+
+    navigationButtons.forEach(button => {
+
+        button.addEventListener(
+            "click",
+            async event => {
+
+                event.preventDefault();
+
+                const pageName =
+                    button.dataset.page;
+
+                if (!pageName) {
+                    return;
+                }
+
+                await openAdminPage(pageName);
+
+            }
+        );
+
+    });
+
+    /* =====================================
+       MOBILE MENU
+    ===================================== */
+
+    const mobileMenuButton =
+        $("mobileMenuButton");
+
+    const sidebar =
+        document.querySelector(".sidebar");
+
+    if (mobileMenuButton && sidebar) {
+
+        mobileMenuButton.addEventListener(
+            "click",
+            () => {
+
+                sidebar.classList.toggle(
+                    "sidebar-open"
+                );
+
+            }
+        );
+
+    }
+
+    /* Close mobile menu after navigation */
+
+    navigationButtons.forEach(button => {
+
+        button.addEventListener(
+            "click",
+            () => {
+
+                if (sidebar) {
+                    sidebar.classList.remove(
+                        "sidebar-open"
+                    );
+                }
+
+            }
+        );
+
+    });
+
+    /* =====================================
+       LOGOUT BUTTON
+    ===================================== */
+
+    const logoutButton = $("logoutButton");
+
+    if (
+        logoutButton &&
+        !logoutButton.dataset.adminLogoutInitialized
+    ) {
+
+        logoutButton.dataset.adminLogoutInitialized =
+            "true";
+
+        logoutButton.addEventListener(
+            "click",
+            async () => {
+
+                try {
+
+                    logoutButton.disabled = true;
+
+                    await signOut(auth);
+
+                    currentAdmin = null;
+                    currentAdminProfile = null;
+
+                    adminPanelInitialized = false;
+
+                    window.__gaelAdminApplicationInitialized =
+                        false;
+
+                    showAdminLogin();
+
+                    setLoginMessage(
+                        "You have successfully signed out.",
+                        "success"
+                    );
+
+                } catch (error) {
+
+                    console.error(
+                        "Administrator logout error:",
+                        error
+                    );
+
+                    showToast(
+                        getErrorMessage(error),
+                        "error"
+                    );
+
+                } finally {
+
+                    logoutButton.disabled = false;
+
+                }
+
+            }
+        );
+
+    }
+
+    /* =====================================
+       INITIALIZE APPLICATION
+    ===================================== */
+
+    window.__gaelAdminApplicationInitialized =
+        true;
+
+    console.log(
+        "GAEL TECH Admin Application initialized."
+    );
+
+    /* Open Overview first */
+
+    await openAdminPage("overview");
+
+    /* Check API connection without blocking login */
+
+    if (typeof checkApiConnection === "function") {
+
+        checkApiConnection()
+            .then(result => {
+
+                console.log(
+                    "Admin API connection result:",
+                    result
+                );
+
+            })
+            .catch(error => {
+
+                console.warn(
+                    "Admin API connection unavailable:",
+                    error
+                );
+
+            });
+
+    }
+
+           }
+</script>
+
+</body>
+</html>
