@@ -2094,7 +2094,7 @@ function updateAdminIdentity() {
 }
 
 
-// ==========================================
+/ /==========================================
 // GAEL TECH ADMIN LOGIN
 // ==========================================
 
@@ -2154,69 +2154,57 @@ document.addEventListener("DOMContentLoaded", () => {
             currentAdminProfile = profile;
 
 // =========================================================
-// GAEL TECH — ADMIN LOGIN SYSTEM
+// 24. GAEL TECH ADMIN LOGIN — CORRECTED
 // =========================================================
 
-const adminLoginForm = document.getElementById("loginForm");
+const adminLoginForm = $("#adminLoginForm");
 
 if (!adminLoginForm) {
-    console.error("GAEL TECH: Login form not found.");
+
+    console.error("GAEL TECH: Admin login form not found.");
+
 } else {
 
-    console.log("GAEL TECH: Login handler connected.");
+    console.log("GAEL TECH: Admin login handler connected.");
 
     adminLoginForm.addEventListener("submit", async (event) => {
 
         event.preventDefault();
 
-        const emailInput = document.getElementById("adminEmail");
-        const passwordInput = document.getElementById("adminPassword");
-        const loginError = document.getElementById("loginError");
+        const email = $("#adminEmail")?.value
+            .trim()
+            .toLowerCase();
 
-        const submitButton = adminLoginForm.querySelector(
-            'button[type="submit"]'
-        );
-
-        const email = emailInput?.value.trim().toLowerCase();
-        const password = passwordInput?.value;
-
-        const showError = (message) => {
-            if (loginError) {
-                loginError.textContent = message;
-                loginError.style.display = "block";
-            }
-        };
-
-        if (loginError) {
-            loginError.textContent = "";
-            loginError.style.display = "none";
-        }
+        const password = $("#adminPassword")?.value;
 
         if (!auth) {
-            showError("Firebase authentication is unavailable.");
+            setLoginLoading(
+                false,
+                "Firebase authentication is unavailable."
+            );
             return;
         }
 
         if (!email || !password) {
-            showError("Please enter your email and password.");
+            setLoginLoading(
+                false,
+                "Please enter your email and password."
+            );
             return;
         }
 
-        if (submitButton) {
-            submitButton.disabled = true;
-            submitButton.textContent = "Signing in...";
-        }
+        setLoginLoading(true, "Authenticating administrator...");
 
         try {
 
-            // Authenticate administrator
+            // 1. Firebase authentication
             const credential = await signInWithEmailAndPassword(
                 auth,
                 email,
                 password
             );
 
-            // Verify administrator permissions
+            // 2. Verify administrator account
             const profile = await verifyAdminProfile(
                 credential.user
             );
@@ -2224,48 +2212,41 @@ if (!adminLoginForm) {
             currentAdmin = credential.user;
             currentAdminProfile = profile;
 
-            // Update administrator identity
+            // 3. Update administrator identity
             updateAdminIdentity();
 
-            // Initialize dashboard
+            // 4. Initialize dashboard
             const initialized = await initializeAdminPanel();
 
             if (!initialized) {
                 throw new Error(
-                    "Administrator dashboard could not be initialized."
+                    "Administrator dashboard initialization failed."
                 );
             }
 
+            setLoginLoading(false, "Login successful.");
+
         } catch (error) {
 
-            console.error("GAEL TECH ADMIN LOGIN ERROR:", error);
+            console.error("GAEL TECH LOGIN ERROR:", error);
 
             if (auth.currentUser) {
                 try {
                     await signOut(auth);
                 } catch (signOutError) {
-                    console.error(
-                        "Sign-out error:",
-                        signOutError
-                    );
+                    console.error(signOutError);
                 }
             }
 
             currentAdmin = null;
             currentAdminProfile = null;
 
-            showError(
-                error.message || "Administrator login failed."
-            );
-
             showAdminLogin();
 
-        } finally {
-
-            if (submitButton) {
-                submitButton.disabled = false;
-                submitButton.textContent = "Sign In";
-            }
+            setLoginLoading(
+                false,
+                error.message || "Administrator login failed."
+            );
 
         }
 
@@ -2274,13 +2255,8 @@ if (!adminLoginForm) {
 }
 
 // =========================================================
-// END OF ADMIN LOGIN SYSTEM
+// END ADMIN LOGIN
 // =========================================================
-
-/* =========================================================
-   25. LOGOUT
-========================================================= */
-
 const logoutButton = $("#logoutButton");
 
 if (logoutButton) {
