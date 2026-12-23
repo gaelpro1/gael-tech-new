@@ -3245,7 +3245,7 @@ async function loadMemberData() {
 
   try {
 
-    const result = await workerRequest("/member");
+    const result = await workerRequest("/member/dashboard");
 
     extractMemberResponse(result);
 
@@ -3559,7 +3559,7 @@ async function refreshMemberData() {
 
   try {
 
-    const result = await workerRequest("/member");
+    const result = await workerRequest("/member/dashboard");
 
     extractMemberResponse(result);
 
@@ -3739,7 +3739,7 @@ function renderTasks() {
 
 async function loadTasks() {
   try {
-    const result = await workerRequest("/tasks");
+    const result = await workerRequest("/member/tasks");
 
     currentTasks = Array.isArray(result.campaigns)
       ? result.campaigns
@@ -3857,7 +3857,7 @@ byId("tasksContainer")?.addEventListener("submit", async event => {
   }
 
   try {
-    await workerRequest("/tasks/submit", {
+    await workerRequest("/member/tasks/submit", {
       method: "POST",
       body: {
         campaignId,
@@ -4188,7 +4188,7 @@ byId("withdrawalForm")?.addEventListener("submit", async event => {
   }
 
   try {
-    await workerRequest("/withdrawals", {
+    await workerRequest("/member/withdrawals", {
       method: "POST",
       body: {
         amountFc,
