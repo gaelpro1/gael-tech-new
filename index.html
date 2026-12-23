@@ -1041,6 +1041,65 @@ textarea.form-control {
     grid-template-columns: 1fr;
   }
 }
+
+/* GAEL-TECH 2.0 — professional member dashboard refinement */
+:root {
+  --gt-ink:#172033; --gt-muted:#718096; --gt-line:#e8edf4;
+  --gt-bg:#f4f6fa; --gt-gold:#c89b3c; --gt-navy:#17243b;
+}
+body { background:var(--gt-bg); color:var(--gt-ink); }
+.sidebar {
+  background:linear-gradient(180deg,#17243b 0%,#101a2c 100%) !important;
+  color:#eef3fb !important; box-shadow:12px 0 36px rgba(16,26,44,.08);
+}
+.sidebar-header { border-bottom:1px solid rgba(255,255,255,.10) !important; }
+.brand-logo,.loading-logo {
+  background:linear-gradient(135deg,#e6c777,#b9872d) !important;
+  color:#17243b !important; box-shadow:0 8px 22px rgba(201,155,60,.22);
+}
+.brand-name { color:#fff !important; letter-spacing:.04em; }
+.brand-subtitle,.nav-label { color:#aab8cc !important; }
+.nav-item { color:#d5deeb !important; border-radius:11px !important; margin:3px 10px; transition:all .18s ease; }
+.nav-item:hover { background:rgba(255,255,255,.09) !important; color:#fff !important; transform:translateX(2px); }
+.nav-item.active { background:linear-gradient(100deg,rgba(201,155,60,.28),rgba(201,155,60,.10)) !important; color:#ffe5a3 !important; box-shadow:inset 3px 0 #d7b45e; }
+.nav-icon { color:inherit !important; }
+.sidebar-footer { border-top:1px solid rgba(255,255,255,.10) !important; }
+.user-avatar { background:#d9b65d !important; color:#17243b !important; }
+.user-info strong { color:#fff !important; }
+.user-info span { color:#aab8cc !important; }
+.main-content { background:#f4f6fa !important; }
+.topbar {
+  background:rgba(255,255,255,.94) !important; border-bottom:1px solid var(--gt-line) !important;
+  box-shadow:0 5px 24px rgba(23,32,51,.035); backdrop-filter:blur(12px);
+}
+.page-title { color:#17243b !important; font-weight:800 !important; letter-spacing:-.035em; }
+.page-subtitle { color:#8290a4 !important; }
+.page-section { animation:gtFade .28s ease both; }
+@keyframes gtFade { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:none} }
+.welcome-card {
+  background:linear-gradient(115deg,#17243b 0%,#263b5d 68%,#8a6a2d 150%) !important;
+  border:1px solid rgba(255,255,255,.08) !important; border-radius:22px !important;
+  box-shadow:0 18px 42px rgba(23,36,59,.15) !important; overflow:hidden; position:relative;
+}
+.welcome-card:after { content:""; position:absolute; width:260px;height:260px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-85px;top:-120px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025);pointer-events:none; }
+.card,.stat-card,.statistic-card,.table-card,.activity-card,.profile-card {
+  border:1px solid var(--gt-line) !important; border-radius:17px !important;
+  box-shadow:0 8px 26px rgba(23,32,51,.045) !important;
+}
+.card:hover,.stat-card:hover,.statistic-card:hover { box-shadow:0 13px 32px rgba(23,32,51,.075) !important; }
+button,.btn { transition:transform .18s ease,box-shadow .18s ease,background .18s ease; }
+.btn-primary,.btn:not(.btn-light) { border-radius:10px; }
+input,select,textarea { border-radius:10px !important; }
+table { border-collapse:separate; border-spacing:0; }
+th { color:#69788d !important; font-size:11px !important; text-transform:uppercase; letter-spacing:.06em; }
+td { border-color:#edf0f5 !important; }
+@media(max-width:760px) {
+  .main-content { min-width:0; }
+  .topbar { padding-left:15px !important; padding-right:15px !important; }
+  .page-section { padding-left:14px !important; padding-right:14px !important; }
+  .welcome-card { border-radius:17px !important; }
+}
+
 </style>
 </head>
 

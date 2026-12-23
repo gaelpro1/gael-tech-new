@@ -1,0 +1,9 @@
+GAEL-TECH 2.0 — Dashboard design update
+
+Updated:
+- index.html: member dashboard visual styling (navigation, top bar, welcome panel, cards, tables, mobile spacing).
+- admin.html: admin panel visual styling (navigation, top bar, cards, tables, form controls, responsive layout).
+- dashboard.html: redesigned secure workspace selector with responsive layout.
+
+Existing page markup and application scripts in index.html and admin.html were preserved; this is primarily a visual/UI refinement.
+No live deployment was performed. Firebase, Worker API, database permissions, payment operations and role authorization still require live verification.

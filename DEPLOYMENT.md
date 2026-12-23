@@ -1,35 +1,79 @@
-# GAEL TECH unified dashboard release — repaired
+# GAEL-TECH 2.0 — deployment guide
 
-## Included frontend files
-- `index.html` — member-facing page.
-- `login.html` — sign-in and password reset.
-- `register.html` — account creation and SMS phone verification.
-- `payment.html` — registration payment submission.
-- `dashboard.html` — role-aware dashboard entry point.
-- `admin.html` — administrator dashboard. Uses Firebase Authentication and Worker API; no Realtime Database `users/{uid}` profile dependency.
-- `worker.js` — Cloudflare Worker API.
-- `wrangler.toml` — Wrangler configuration.
-- `smoke-test.mjs` — local route and CORS tests.
+## 1. GitHub Pages frontend
 
-## Deploy backend
-1. Confirm the Cloudflare Worker name/hostname: `gael-tech-backend` / `gael-tech-backend.gaelmpango080.workers.dev`.
-2. Authenticate Wrangler with the Cloudflare account that owns that Worker.
-3. Configure the Worker secret `FIREBASE_SERVICE_ACCOUNT` with the service-account JSON for Firebase project `gael-tech`. Do not put the JSON in source control or chat.
-4. From this folder run `npx wrangler deploy`.
-5. Open `https://gael-tech-backend.gaelmpango080.workers.dev/health`. Expected: JSON containing `success: true` and `status: \"online\"`.
+Repository: `https://github.com/gaelpro1/gael-tech-new`
+Published project URL: `https://gaelpro1.github.io/gael-tech-new/`
 
-## Deploy frontend
-Publish all six HTML files (`index.html`, `login.html`, `register.html`, `payment.html`, `dashboard.html`, `admin.html`) to the root of the GitHub Pages repository at `https://gaelpro1.github.io`. Keep filenames unchanged because pages link to each other.
+Upload these six files to the **repository root** (not a nested folder):
+- `index.html`
+- `login.html`
+- `register.html`
+- `dashboard.html`
+- `admin.html`
+- `payment.html`
 
-## Firebase and security requirements
-- Firebase project: `gael-tech`. Configured administrator email: `gaelmpango080@gmail.com`.
-- Firebase Authentication authorized domains must include `gaelpro1.github.io`.
-- Firestore must be enabled; the Worker service account must have required Firestore permissions.
-- Worker admin endpoints require a valid Firebase ID token and the configured administrator email. Email verification is not required by this repaired build.
-- Worker CORS allowlist is `https://gaelpro1.github.io`; update `CONFIG.ALLOWED_ORIGIN` in `worker.js` and redeploy if the published origin changes.
+In GitHub → Settings → Pages, publish from branch `main`, folder `/ (root)` (or retain the repository's existing working Pages source if it is already correctly configured). Wait for the Pages deployment to complete.
 
-## Local verification
-Run `node --check worker.js` and `node smoke-test.mjs`. These checks do not prove that the live Cloudflare Worker has been updated, nor do they test real Firebase sign-in, Firestore access, SMS delivery, or payment processing.
+The API CORS origin is the origin `https://gaelpro1.github.io` (a Pages project path such as `/gael-tech-new/` is not part of the browser Origin header).
 
-## Deployment boundary
-This archive is prepared locally and is not published to the user's accounts. The owner must deploy it while authenticated to their own Cloudflare and GitHub accounts. Never share the Firebase service-account private key.
+## 2. Cloudflare Worker backend
+
+Worker name in `wrangler.toml`: `gael-tech-backend`.
+Configured workers.dev host: `gael-tech-backend.gaelmpango080.workers.dev`.
+
+Before deploying, sign in to the Cloudflare account that owns this Worker. Install/use Wrangler, then from this directory run:
+
+```sh
+npx wrangler login
+npx wrangler secret put FIREBASE_SERVICE_ACCOUNT
+npx wrangler deploy
+```
+
+When prompted for `FIREBASE_SERVICE_ACCOUNT`, paste the service-account JSON for Firebase project `gael-tech`. Treat it as a password: do not put it in source code, GitHub, screenshots, or chat. The service account needs the Firestore permissions required by the Worker.
+
+Verify:
+
+`https://gael-tech-backend.gaelmpango080.workers.dev/health`
+
+Expected response is JSON indicating `success: true` and `status: online`.
+
+## 3. Firebase setup
+
+In Firebase project `gael-tech`:
+- Enable Authentication → Sign-in method → Email/Password.
+- Add `gaelpro1.github.io` under Authentication → Settings → Authorized domains.
+- Ensure Firestore is enabled.
+- Ensure the Worker service account has appropriate Firestore access.
+- Review Firestore rules and test them; never make the entire database publicly readable/writable.
+
+The configured administrator email in the Worker is `gaelmpango080@gmail.com`. Confirm that this exact account exists in Firebase Authentication and that access is protected by the Worker-side admin check.
+
+## 4. Registration behavior
+
+Registration collects a phone number as contact information, but this build does not send SMS or OTP verification. Email/password authentication remains the login mechanism.
+
+## 5. Local checks
+
+Run:
+
+```sh
+node --check worker.js
+node smoke-test.mjs
+```
+
+The smoke test checks the health route, unauthenticated protection on member/admin routes, and CORS preflight behavior. Passing it does **not** verify live Firebase credentials, Firestore permissions, real sign-in, payment provider integration, or a production deployment.
+
+## 6. Live acceptance checklist
+
+After deploying both frontend and backend, test with a non-admin test account:
+1. Open `https://gaelpro1.github.io/gael-tech-new/`.
+2. Register with email/password and a phone number; confirm no SMS/OTP step appears.
+3. Sign in and open the member dashboard.
+4. Confirm dashboard data loads from the live Worker (no `Not found` error).
+5. Submit a test payment/deposit request only using a real configured payment process; verify its pending state in the admin panel.
+6. Approve/reject only after confirming the payment externally.
+7. Test referral attribution with two controlled test accounts.
+8. Test withdrawal requests and admin review without transferring real funds until the workflow is verified.
+
+If any step fails, capture the exact page, browser error, and Worker logs. Do not share passwords, Firebase private keys, or payment secrets.
