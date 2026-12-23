@@ -2097,102 +2097,75 @@ function updateAdminIdentity() {
 /* =========================================================
    23. ADMIN LOGIN FORM
 ========================================================= */
-
 const adminLoginForm = $("#adminLoginForm");
 
 if (adminLoginForm) {
 
-    adminLoginForm.addEventListener(
-        "submit",
-        async event => {
+    adminLoginForm.addEventListener("submit", async (event) => {
 
-            event.preventDefault();
+        event.preventDefault();
 
-            if (!auth) {
+        if (!auth) {
+            setLoginLoading(false, "Firebase authentication is unavailable.");
+            return;
+        }
 
-                setLoginLoading(
-                    false,
-                    "Firebase authentication is unavailable."
-                );
+        const email = $("#adminEmail")?.value.trim().toLowerCase();
+        const password = $("#adminPassword")?.value;
 
-                return;
-            }
+        if (!email || !password) {
+            setLoginLoading(false, "Enter your email and password.");
+            return;
+        }
 
-            const email = $("#adminEmail")?.value
-                .trim()
-                .toLowerCase();
+        setLoginLoading(true, "Authenticating administrator...");
 
-            const password = $("#adminPassword")?.value;
+        try {
 
-            if (!email || !password) {
-
-                setLoginLoading(
-                    false,
-                    "Enter your email and password."
-                );
-
-                return;
-            }
-
-            setLoginLoading(
-                true,
-                "Authenticating administrator..."
+            const credential = await signInWithEmailAndPassword(
+                auth,
+                email,
+                password
             );
 
-            try {
+            const profile = await verifyAdminProfile(credential.user);
 
-                const credential =
-                    await signInWithEmailAndPassword(
-                        auth,
-                        email,
-                        password
-                    );
+            currentAdmin = credential.user;
+            currentAdminProfile = profile;
 
-                await verifyAdminProfile(
-                    credential.user
-                );
+            updateAdminIdentity();
 
-                updateAdminIdentity();
+            const initialized = await initializeAdminPanel();
 
-                setLoginLoading(
-                    false,
-                    "Login successful."
-                );
-
-                await initializeAdminPanel();
-
-            } catch (error) {
-
-                console.error(
-                    "Admin login error:",
-                    error
-                );
-
-                if (auth.currentUser) {
-
-                    try {
-                        await signOut(auth);
-                    } catch (signOutError) {
-                        console.error(signOutError);
-                    }
-
-                }
-
-                currentAdmin = null;
-                currentAdminProfile = null;
-
-                setLoginLoading(
-                    false,
-                    error.message ||
-                    "Unable to sign in."
-                );
-
-                showAdminLogin();
-
+            if (!initialized) {
+                throw new Error("Administrator dashboard initialization failed.");
             }
 
+        } catch (error) {
+
+            console.error("Admin login error:", error);
+
+            if (auth.currentUser) {
+                try {
+                    await signOut(auth);
+                } catch (signOutError) {
+                    console.error("Sign-out error:", signOutError);
+                }
+            }
+
+            currentAdmin = null;
+            currentAdminProfile = null;
+
+            showAdminLogin();
+
+            setLoginLoading(
+                false,
+                error.message || "Unable to sign in."
+            );
+
         }
-    );
+
+    });
 
 }
 
