@@ -318,7 +318,7 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 
 const WORKER_URL =
-  "https://gael-tech-admin-v4.gaelmpango080.workers.dev";
+  "https://gael-tech-backend.gaelmpango080.workers.dev";
 
 const form = document.getElementById("paymentForm");
 const button = document.getElementById("submitButton");
@@ -600,7 +600,7 @@ form.addEventListener("submit", async event => {
     const token = await currentUser.getIdToken(true);
 
     const response = await fetch(
-      WORKER_URL + "/registration-payment/submit",
+      WORKER_URL + "/api/member/registration-payment",
       {
         method: "POST",
         headers: {
@@ -608,10 +608,11 @@ form.addEventListener("submit", async event => {
           "Authorization": "Bearer " + token
         },
         body: JSON.stringify({
-          paymentMethod,
+          method: paymentMethod,
+          amount: 5000,
           payerName,
           payerPhone,
-          transactionReference
+          reference: transactionReference
         })
       }
     );
@@ -704,7 +705,9 @@ auth.onAuthStateChanged(async user => {
     showForm();
 
     listenToUserProfile(user.uid);
-    listenToPayment(user.uid);
+    // Payment submissions are recorded by the Worker with a generated ID.
+    // Duplicate submissions are rejected by the backend; the profile listener
+    // handles activation updates.
 
   } catch (error) {
     console.error("Payment page initialization:", error);

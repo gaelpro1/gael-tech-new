@@ -1373,7 +1373,7 @@ let currentSystemInformation = {};
 ========================================= */
 
 const API_BASE_URL =
-    "https://gael-tech-admin-v4.gaelmpango080.workers.dev";
+    "https://gael-tech-backend.gaelmpango080.workers.dev";
 
 
 /* =========================================
@@ -1422,14 +1422,6 @@ async function getAdminProfile(user) {
 
         throw new Error(
             "Administrator access denied."
-        );
-
-    }
-
-    if (!user.emailVerified) {
-
-        throw new Error(
-            "Please verify your administrator email before signing in."
         );
 
     }
@@ -1655,21 +1647,11 @@ if (!adminLoginForm) {
                 const user = credential.user;
 
                 displayLoginMessage(
-                    "Checking email verification...",
+                    "Checking administrator account...",
                     "loading"
                 );
 
                 await user.reload();
-
-                if (!user.emailVerified) {
-
-                    await signOut(auth);
-
-                    throw new Error(
-                        "Administrator email is not verified."
-                    );
-
-                }
 
                 displayLoginMessage(
                     "Verifying administrator permissions...",
@@ -1832,14 +1814,6 @@ async function initializeAdminPanel() {
             }
 
             await user.reload();
-
-            if (!user.emailVerified) {
-
-                throw new Error(
-                    "Administrator email verification is required."
-                );
-
-            }
 
             const profile =
                 await getAdminProfile(user);
@@ -2702,14 +2676,6 @@ async function getAdminAuthToken() {
     }
 
     await user.reload();
-
-    if (!user.emailVerified) {
-
-        throw new Error(
-            "Administrator email verification is required."
-        );
-
-    }
 
     if (
         user.email?.toLowerCase().trim() !==

@@ -238,7 +238,115 @@ function jsonResponse(
     }
   );
 
-} /* =========================================================
+}
+
+/* =========================================================
+   API RESPONSE, REQUEST, CORS AND FIREBASE AUTH HELPERS
+   These helpers are used by the member and admin route handlers.
+========================================================= */
+
+function successResponse(data = {}, status = 200) {
+  return jsonResponse({ ...data, success: true }, status);
+}
+
+async function readJSON(request) {
+  const contentType = request.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    throw new APIError(415, "Content-Type must be application/json.");
+  }
+
+  const raw = await request.text();
+  if (!raw || !raw.trim()) return {};
+  if (raw.length > 1_000_000) {
+    throw new APIError(413, "Request body is too large.");
+  }
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("JSON body must be an object.");
+    }
+    return parsed;
+  } catch {
+    throw new APIError(400, "Request body contains invalid JSON.");
+  }
+}
+
+function getCORSHeaders(request) {
+  const origin = request.headers.get("Origin");
+  const headers = new Headers({
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Requested-With",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin"
+  });
+
+  if (origin && origin === CONFIG.ALLOWED_ORIGIN) {
+    headers.set("Access-Control-Allow-Origin", origin);
+  }
+  return headers;
+}
+
+function handleOptions(request) {
+  const origin = request.headers.get("Origin");
+  if (origin && origin !== CONFIG.ALLOWED_ORIGIN) {
+    return new Response(null, { status: 403, headers: { "Vary": "Origin" } });
+  }
+  return new Response(null, { status: 204, headers: getCORSHeaders(request) });
+}
+
+async function getFirebaseIdentity(request, env) {
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) throw new APIError(401, "A Firebase ID token is required.");
+
+  const apiKey = env.FIREBASE_WEB_API_KEY || CONFIG.FIREBASE_WEB_API_KEY;
+  if (!apiKey) throw new APIError(500, "Firebase Web API key is not configured.");
+
+  let response;
+  try {
+    response = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: match[1] })
+      }
+    );
+  } catch {
+    throw new APIError(502, "Unable to verify Firebase authentication.");
+  }
+
+  const result = await response.json().catch(() => ({}));
+  const user = Array.isArray(result.users) ? result.users[0] : null;
+  if (!response.ok || !user || !user.localId) {
+    throw new APIError(401, "Firebase session is invalid or expired.");
+  }
+
+  return {
+    uid: user.localId,
+    email: normalizeEmail(user.email),
+  };
+}
+
+async function authenticateMember(request, env) {
+  const identity = await getFirebaseIdentity(request, env);
+  const stored = await firestoreGet(env, CONFIG.COLLECTIONS.USERS, identity.uid);
+  return {
+    ...identity,
+    profile: stored?.data || {},
+    profileUpdateTime: stored?.updateTime || null
+  };
+}
+
+async function authenticateAdmin(request, env) {
+  const identity = await getFirebaseIdentity(request, env);
+  if (identity.email !== normalizeEmail(CONFIG.ADMIN_EMAIL)) {
+    throw new APIError(403, "Administrator access is not permitted.");
+  }
+  return identity;
+}
+ /* =========================================================
    PART 2/9 — FIREBASE AUTHENTICATION
    AND FIRESTORE CONNECTION
 ========================================================= */

@@ -1,4 +1,8 @@
-name = "gael-tech-admin-v4"
+name = "gael-tech-backend"
 main = "worker.js"
-compatibility_date = "2026-12-17"
+compatibility_date = "2026-12-23"
 workers_dev = true
+
+[vars]
+# Keep non-secret configuration in worker.js. Never put service-account
+# private keys or Firebase service-account JSON in this file.
