@@ -1237,19 +1237,6 @@ import {
     signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-import {
-    getDatabase,
-    ref,
-    get,
-    set,
-    update,
-    push,
-    onValue,
-    query,
-    orderByChild,
-    equalTo
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
 
 /* =========================================
    FIREBASE CONFIG
@@ -1273,7 +1260,6 @@ const firebaseConfig = {
 
 let app;
 let auth;
-let database;
 
 try {
 
@@ -1281,7 +1267,6 @@ try {
 
     auth = getAuth(app);
 
-    database = getDatabase(app);
 
     console.log("GAEL TECH Firebase initialized.");
 
@@ -1391,7 +1376,7 @@ function $(id) {
    FIREBASE AVAILABILITY CHECK
 ========================================= */
 
-if (!auth || !database) {
+if (!auth) {
 
     throw new Error(
         "Firebase services are not available."
@@ -1414,76 +1399,21 @@ async function getAdminProfile(user) {
         throw new Error("No authenticated user found.");
     }
 
-    const email = (
-        user.email || ""
-    ).toLowerCase().trim();
+    const email = String(user.email || "").toLowerCase().trim();
 
     if (email !== ADMIN_EMAIL.toLowerCase()) {
-
-        throw new Error(
-            "Administrator access denied."
-        );
-
+        throw new Error("Administrator access denied.");
     }
 
-    const profileReference = ref(
-        database,
-        "users/" + user.uid
-    );
-
-    const snapshot = await get(profileReference);
-
-    if (!snapshot.exists()) {
-
-        throw new Error(
-            "Administrator profile was not found."
-        );
-
-    }
-
-    const profile = snapshot.val();
-
-    if (!profile || typeof profile !== "object") {
-
-        throw new Error(
-            "Invalid administrator profile."
-        );
-
-    }
-
-    if (
-        String(profile.email || "").toLowerCase().trim()
-        !== ADMIN_EMAIL.toLowerCase()
-    ) {
-
-        throw new Error(
-            "Administrator profile email does not match."
-        );
-
-    }
-
-    if (
-        profile.role !== "admin" &&
-        profile.isAdmin !== true
-    ) {
-
-        throw new Error(
-            "Your Firebase profile does not have administrator privileges."
-        );
-
-    }
-
+    // The Worker is the source of truth for admin authorization and data.
+    // Do not depend on a separate Realtime Database profile record.
     return {
         uid: user.uid,
-        email: email,
-        displayName:
-            profile.fullName ||
-            profile.name ||
-            "GAEL MPANGO",
+        email,
+        displayName: user.displayName || "GAEL MPANGO",
         role: "admin",
-        profile: profile
+        profile: { email, role: "admin" }
     };
-
 }
 
 

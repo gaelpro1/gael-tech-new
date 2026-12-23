@@ -326,6 +326,7 @@ async function getFirebaseIdentity(request, env) {
   return {
     uid: user.localId,
     email: normalizeEmail(user.email),
+    emailVerified: user.emailVerified === true
   };
 }
 
