@@ -1388,75 +1388,327 @@ function $(id) {
 
 
 /* =========================================
-   BASIC ERROR HANDLER
-========================================= */
-
-function getErrorMessage(error) {
-
-    if (!error) {
-        return "An unexpected error occurred.";
-    }
-
-    return error.message ||
-        String(error);
-
-}
-
-
-/* =========================================
    FIREBASE AVAILABILITY CHECK
 ========================================= */
+
 if (!auth || !database) {
-    throw new Error("Firebase services are not available.");
+
+    throw new Error(
+        "Firebase services are not available."
+    );
+
 }
-console.log("GAEL TECH Admin application ready.");
+
+console.log("GAEL TECH Admin application ready.");/* =========================================
+   PART 2B — AUTHENTICATION & ADMIN SECURITY
+========================================= */
+
 
 /* =========================================
-   ADMIN LOGIN — SINGLE SUBMIT HANDLER
+   1. ADMINISTRATOR PROFILE VERIFICATION
 ========================================= */
-const adminLoginForm = $("adminLoginForm");
-if (adminLoginForm && !adminLoginForm.dataset.loginInitialized) {
-    adminLoginForm.dataset.loginInitialized = "true";
-    adminLoginForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const email = $("adminEmail")?.value?.trim().toLowerCase() || "";
-        const password = $("adminPassword")?.value || "";
-        if (!email || !password) {
-            setLoginMessage("Please enter your email and password.");
-            return;
-        }
-        if (email !== ADMIN_EMAIL.toLowerCase()) {
-            setLoginMessage("This email is not authorized for administrator access.");
-            return;
-        }
-        setLoginLoading(true);
-        setLoginMessage("Connecting to Firebase...");
-        try {
-            const credential = await signInWithEmailAndPassword(auth, email, password);
-            await credential.user.reload();
-            if (!credential.user.emailVerified) {
-                await signOut(auth);
-                throw new Error("Administrator email is not verified. Verify the email in Firebase first.");
-            }
-            setLoginMessage("Verifying administrator permissions...");
-            await initializeAdminPanel();
-            setLoginMessage("Administrator login successful.", "success");
-        } catch (error) {
-            console.error("GAEL TECH ADMIN LOGIN ERROR:", error);
-            setLoginMessage((error.code ? error.code + ": " : "") + getErrorMessage(error));
-            if (auth.currentUser) {
-                try { await signOut(auth); } catch (signOutError) {
-                    console.warn("Could not clear failed login session:", signOutError);
-                }
-            }
-        } finally {
-            setLoginLoading(false);
-        }
-    });
-} else if (!adminLoginForm) {
-    console.error("Admin login form #adminLoginForm was not found.");
+
+async function getAdminProfile(user) {
+
+    if (!user) {
+        throw new Error("No authenticated user found.");
+    }
+
+    const email = (
+        user.email || ""
+    ).toLowerCase().trim();
+
+    if (email !== ADMIN_EMAIL.toLowerCase()) {
+
+        throw new Error(
+            "Administrator access denied."
+        );
+
+    }
+
+    if (!user.emailVerified) {
+
+        throw new Error(
+            "Please verify your administrator email before signing in."
+        );
+
+    }
+
+    const profileReference = ref(
+        database,
+        "users/" + user.uid
+    );
+
+    const snapshot = await get(profileReference);
+
+    if (!snapshot.exists()) {
+
+        throw new Error(
+            "Administrator profile was not found."
+        );
+
+    }
+
+    const profile = snapshot.val();
+
+    if (!profile || typeof profile !== "object") {
+
+        throw new Error(
+            "Invalid administrator profile."
+        );
+
+    }
+
+    if (
+        String(profile.email || "").toLowerCase().trim()
+        !== ADMIN_EMAIL.toLowerCase()
+    ) {
+
+        throw new Error(
+            "Administrator profile email does not match."
+        );
+
+    }
+
+    if (
+        profile.role !== "admin" &&
+        profile.isAdmin !== true
+    ) {
+
+        throw new Error(
+            "Your Firebase profile does not have administrator privileges."
+        );
+
+    }
+
+    return {
+        uid: user.uid,
+        email: email,
+        displayName:
+            profile.fullName ||
+            profile.name ||
+            "GAEL MPANGO",
+        role: "admin",
+        profile: profile
+    };
+
 }
 
+
+/* =========================================
+   2. LOGIN MESSAGE
+========================================= */
+
+function setLoginMessage(message, type = "error") {
+
+    const element = $("loginMessage");
+
+    if (!element) return;
+
+    element.textContent = message;
+
+    element.style.color =
+        type === "success"
+            ? "#168653"
+            : "#d64545";
+
+}
+
+
+/* =========================================
+   3. LOGIN BUTTON STATE
+========================================= */
+
+function setLoginLoading(isLoading) {
+
+    const button = $("loginButton");
+
+    if (!button) return;
+
+    button.disabled = isLoading;
+
+    button.textContent = isLoading
+        ? "Authenticating..."
+        : "Sign In to Admin Panel";
+
+}
+
+
+/* =========================================
+   4. PASSWORD VISIBILITY
+========================================= */
+
+$("togglePassword")?.addEventListener(
+    "click",
+    () => {
+
+        const passwordInput = $("adminPassword");
+
+        const toggleButton = $("togglePassword");
+
+        if (!passwordInput || !toggleButton) return;
+
+        const currentlyHidden =
+            passwordInput.type === "password";
+
+        passwordInput.type =
+            currentlyHidden ? "text" : "password";
+
+        toggleButton.textContent =
+            currentlyHidden ? "HIDE" : "SHOW";
+
+    }
+);
+
+
+/* =========================================
+   5. ADMIN LOGIN
+========================================= */
+
+/* =========================================
+   ADMIN LOGIN HANDLER
+========================================= */
+
+const adminLoginForm = $("adminLoginForm");
+
+
+if (!adminLoginForm) {
+
+    console.error("Admin login form was not found.");
+
+} else {
+
+    adminLoginForm.addEventListener(
+        "submit",
+        async (event) => {
+
+            event.preventDefault();
+
+            const message = $("loginMessage");
+            const loginButton = $("loginButton");
+
+            function displayLoginMessage(text, type = "error") {
+
+                if (!message) return;
+
+                message.textContent = text;
+
+                message.style.display = "block";
+
+                message.style.color =
+                    type === "success"
+                        ? "#16803c"
+                        : type === "loading"
+                            ? "#b8860b"
+                            : "#dc2626";
+
+            }
+
+            try {
+
+                const email = $("adminEmail")?.value
+                    .trim()
+                    .toLowerCase();
+
+                const password =
+                    $("adminPassword")?.value;
+
+                if (!email || !password) {
+
+                    displayLoginMessage(
+                        "Please enter your email and password."
+                    );
+
+                    return;
+
+                }
+
+                if (
+                    email !== ADMIN_EMAIL.toLowerCase()
+                ) {
+
+                    displayLoginMessage(
+                        "This email is not authorized for administrator access."
+                    );
+
+                    return;
+
+                }
+
+                if (loginButton) {
+                    loginButton.disabled = true;
+                    loginButton.textContent = "Signing in...";
+                }
+
+                displayLoginMessage(
+                    "Connecting to Firebase...",
+                    "loading"
+                );
+
+                const credential =
+                    await signInWithEmailAndPassword(
+                        auth,
+                        email,
+                        password
+                    );
+
+                const user = credential.user;
+
+                displayLoginMessage(
+                    "Checking email verification...",
+                    "loading"
+                );
+
+                await user.reload();
+
+                if (!user.emailVerified) {
+
+                    await signOut(auth);
+
+                    throw new Error(
+                        "Administrator email is not verified."
+                    );
+
+                }
+
+                displayLoginMessage(
+                    "Verifying administrator permissions...",
+                    "loading"
+                );
+
+                displayLoginMessage(
+                    "Opening administrator dashboard...",
+                    "success"
+                );
+
+                await initializeAdminPanel();
+
+            } catch (error) {
+
+                console.error(
+                    "GAEL TECH ADMIN LOGIN ERROR:",
+                    error
+                );
+
+                displayLoginMessage(
+                    (error.code ? error.code + ": " : "") +
+                    (error.message || "Login failed.")
+                );
+
+            } finally {
+
+                if (loginButton) {
+                    loginButton.disabled = false;
+                    loginButton.textContent =
+                        "Sign In to Admin Panel";
+                }
+
+            }
+
+        }
+    );
+
+}
 /* =========================================
    6. UPDATE ADMIN IDENTITY
 ========================================= */
@@ -4676,8 +4928,6 @@ registerAdminPage(
 /* =========================================
    1. SHARED CONFIRMATION STATE
 ========================================= */
-
-let confirmationCallback = null;
 
 
 /* =========================================
@@ -11117,97 +11367,394 @@ initializeReferralsEvents = function () {
 };
 
 /* =========================================
-   MAIN ADMIN APPLICATION — SINGLE INITIALIZER
+   11. MAIN ADMIN APPLICATION
 ========================================= */
-async function initializeAdminApplication() {
-    if (window.__gaelAdminApplicationInitialized) {
-        showAdminApplication();
-        return;
-    }
-    const pageContent = $("pageContent");
-    if (!pageContent) throw new Error("Dashboard container #pageContent was not found.");
-    if (!currentAdmin) throw new Error("Administrator authentication is missing.");
 
-    const navigationButtons = document.querySelectorAll("[data-page]");
-    if (!navigationButtons.length) throw new Error("Admin navigation buttons were not found.");
+async function initializeAdminApplication() {
+
+    console.log(
+        "Initializing GAEL TECH Admin Panel..."
+    );
+
+    const pageContent = $("pageContent");
+
+    if (!pageContent) {
+        throw new Error(
+            "Dashboard container was not found."
+        );
+    }
+
+    if (!currentAdmin) {
+        throw new Error(
+            "Administrator session is missing."
+        );
+    }
+
+    /* =====================================
+       NAVIGATION
+    ===================================== */
+
+    const navigationButtons =
+        document.querySelectorAll("[data-page]");
+
+    if (!navigationButtons.length) {
+        throw new Error(
+            "Navigation buttons were not found."
+        );
+    }
 
     async function openAdminPage(pageName) {
-        const renderer = PAGE_RENDERERS[pageName];
+
+        const renderer =
+            PAGE_RENDERERS[pageName];
+
         if (typeof renderer !== "function") {
-            console.error("Page renderer not found:", pageName);
-            showToast("This admin page is not available yet.", "error");
+
+            console.error(
+                "Page renderer not found:",
+                pageName
+            );
+
+            showPageError(
+                "This page is not available yet."
+            );
+
             return;
         }
-        setText("currentPageTitle", PAGE_TITLES[pageName] || "Administration");
+
+        setText(
+            "currentPageTitle",
+            PAGE_TITLES[pageName] || "Administration"
+        );
+
         navigationButtons.forEach(button => {
-            const active = button.dataset.page === pageName;
-            button.classList.toggle("active", active);
-            button.setAttribute("aria-current", active ? "page" : "false");
+
+            button.classList.toggle(
+                "active",
+                button.dataset.page === pageName
+            );
+
         });
+
         try {
+
             await renderer();
+
         } catch (error) {
-            console.error("Admin page rendering failed:", pageName, error);
-            showPageError(getErrorMessage(error));
+
+            console.error(
+                "Admin page error:",
+                error
+            );
+
+            showPageError(
+                getErrorMessage(error)
+            );
+
         }
-        const sidebar = $("adminSidebar");
-        if (sidebar) sidebar.classList.remove("open");
+
     }
+
+    /* =====================================
+       NAVIGATION EVENTS
+    ===================================== */
 
     navigationButtons.forEach(button => {
-        if (button.dataset.navigationInitialized === "true") return;
+
+        if (button.dataset.navigationInitialized) {
+            return;
+        }
+
         button.dataset.navigationInitialized = "true";
+
         button.addEventListener("click", async event => {
+
             event.preventDefault();
-            const pageName = button.dataset.page;
-            if (pageName) await openAdminPage(pageName);
+
+            const pageName =
+                button.dataset.page;
+
+            if (pageName) {
+                await openAdminPage(pageName);
+                sidebar?.classList.remove("open");
+                mobileMenuButton?.setAttribute("aria-expanded", "false");
+            }
+
         });
+
     });
 
-    const mobileMenuButton = $("mobileMenuButton");
-    const sidebar = $("adminSidebar");
-    if (mobileMenuButton && sidebar && mobileMenuButton.dataset.initialized !== "true") {
+    /* =====================================
+       MOBILE MENU
+    ===================================== */
+
+    const mobileMenuButton =
+        $("mobileMenuButton");
+
+    const sidebar =
+        document.getElementById("adminSidebar");
+
+    if (
+        mobileMenuButton &&
+        !mobileMenuButton.dataset.initialized
+    ) {
+
         mobileMenuButton.dataset.initialized = "true";
-        mobileMenuButton.addEventListener("click", () => sidebar.classList.toggle("open"));
+
+        mobileMenuButton.addEventListener("click", () => {
+
+            const isOpen = sidebar?.classList.toggle("open") || false;
+            mobileMenuButton.setAttribute("aria-expanded", String(isOpen));
+
+        });
+
     }
 
-    const logoutButton = $("logoutButton");
-    if (logoutButton && logoutButton.dataset.adminLogoutInitialized !== "true") {
-        logoutButton.dataset.adminLogoutInitialized = "true";
-        logoutButton.addEventListener("click", async () => {
-            try {
-                logoutButton.disabled = true;
-                await signOut(auth);
-                currentAdmin = null;
-                currentAdminProfile = null;
-                adminPanelInitialized = false;
-                window.__gaelAdminApplicationInitialized = false;
-                showAdminLogin();
-                setLoginMessage("You have successfully signed out.", "success");
-            } catch (error) {
-                console.error("Administrator logout error:", error);
-                showToast(getErrorMessage(error), "error");
-            } finally {
-                logoutButton.disabled = false;
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            sidebar?.classList.remove("open");
+            mobileMenuButton?.setAttribute("aria-expanded", "false");
+        }
+    });
+
+    /* =====================================
+       INITIALIZE LOGOUT
+    ===================================== */
+
+    const logoutButton =
+        $("logoutButton");
+
+    if (
+        logoutButton &&
+        !logoutButton.dataset.initialized
+    ) {
+
+        logoutButton.dataset.initialized = "true";
+
+        logoutButton.addEventListener(
+            "click",
+            async () => {
+
+                try {
+
+                    logoutButton.disabled = true;
+
+                    await signOut(auth);
+
+                    currentAdmin = null;
+                    currentAdminProfile = null;
+
+                    adminPanelInitialized = false;
+
+                    showAdminLogin();
+
+                    setLoginMessage(
+                        "You have successfully signed out.",
+                        "success"
+                    );
+
+                } catch (error) {
+
+                    console.error(
+                        "Logout error:",
+                        error
+                    );
+
+                    showToast(
+                        getErrorMessage(error),
+                        "error"
+                    );
+
+                } finally {
+
+                    logoutButton.disabled = false;
+
+                }
+
             }
-        });
+        );
+
     }
+
+    /* =====================================
+       OPEN OVERVIEW
+    ===================================== */
 
     showAdminApplication();
-    window.__gaelAdminApplicationInitialized = true;
+
     await openAdminPage("overview");
 
+    /* =====================================
+       API CONNECTION CHECK
+    ===================================== */
+
     if (typeof checkApiConnection === "function") {
+
         try {
-            const result = await checkApiConnection();
-            console.log("Admin API connection:", result);
+
+            const result =
+                await checkApiConnection();
+
+            console.log(
+                "API connection:",
+                result
+            );
+
         } catch (error) {
-            console.warn("Admin API connection unavailable:", error);
+
+            console.warn(
+                "API connection unavailable:",
+                error
+            );
+
         }
+
     }
-    console.log("GAEL TECH Admin Panel is ready.");
+
+    console.log(
+        "GAEL TECH Admin Panel is ready."
+    );
+
 }
 
+
+/* =========================================
+   COMPLETE ADMIN MENU REGISTRATION
+========================================= */
+
+// Overview renderer was present but was not registered.
+registerAdminPage("overview", renderOverviewPage);
+
+// Complete content layouts for the remaining administration sections.
+// These screens provide clear workflows and honest empty states; live records
+// and write actions remain disabled until their backend schemas are verified.
+function renderAdminWorkspace(config) {
+    setText("currentPageTitle", config.title);
+    const metricCards = config.metrics.map(metric => `
+        <article class="card" style="padding:18px;min-width:0;">
+            <div style="font-size:13px;color:var(--muted);">${metric.label}</div>
+            <div style="font-size:25px;font-weight:700;margin-top:8px;">—</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:6px;">Awaiting connected data</div>
+        </article>
+    `).join("");
+    const rows = config.columns.map(column => `<th style="text-align:left;padding:13px 14px;white-space:nowrap;">${column}</th>`).join("");
+    setHTML("pageContent", `
+        <section class="page-heading" style="margin-bottom:18px;">
+            <div style="display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;">
+                <div>
+                    <h2 style="margin:0 0 7px;">${config.title}</h2>
+                    <p style="margin:0;color:var(--muted);line-height:1.6;max-width:760px;">${config.description}</p>
+                </div>
+                <span style="display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;background:rgba(190,145,42,.12);color:var(--accent,#a77b19);font-size:12px;font-weight:700;">● SETUP REQUIRED</span>
+            </div>
+        </section>
+        <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:18px;">${metricCards}</section>
+        <section class="card" style="padding:18px;margin-bottom:18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                    <h3 style="margin:0 0 5px;">${config.workflowTitle}</h3>
+                    <p style="margin:0;color:var(--muted);font-size:13px;">${config.workflowText}</p>
+                </div>
+                <button type="button" class="btn btn-primary" disabled title="Available after backend integration" style="opacity:.55;cursor:not-allowed;">${config.actionLabel}</button>
+            </div>
+            <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:16px;">
+                ${config.steps.map((step, i) => `<div style="flex:1 1 145px;padding:12px;border:1px solid var(--border,#e5e7eb);border-radius:10px;"><div style="font-size:11px;color:var(--muted);font-weight:700;">STEP ${i+1}</div><div style="font-weight:600;margin-top:5px;">${step}</div></div>`).join("")}
+            </div>
+        </section>
+        <section class="card" style="padding:0;overflow:hidden;">
+            <div style="padding:17px 18px;border-bottom:1px solid var(--border,#e5e7eb);">
+                <h3 style="margin:0 0 5px;">${config.tableTitle}</h3>
+                <p style="margin:0;color:var(--muted);font-size:13px;">${config.tableText}</p>
+            </div>
+            <div style="overflow-x:auto;">
+                <table style="width:100%;border-collapse:collapse;min-width:560px;">
+                    <thead><tr style="background:var(--surface-muted,#f7f7f7);">${rows}</tr></thead>
+                    <tbody><tr><td colspan="${config.columns.length}" style="padding:34px 18px;text-align:center;">
+                        <div style="font-size:15px;font-weight:700;margin-bottom:7px;">No records loaded</div>
+                        <div style="color:var(--muted);font-size:13px;max-width:540px;margin:auto;line-height:1.6;">${config.emptyText}</div>
+                    </td></tr></tbody>
+                </table>
+            </div>
+        </section>
+        <p style="margin:13px 2px 0;color:var(--muted);font-size:12px;line-height:1.5;">${config.note}</p>
+    `);
+}
+
+const adminWorkspacePages = {
+    tasks: {
+        title: "Tasks & Campaigns",
+        description: "Create and maintain platform tasks, define participation requirements, and monitor task availability for members.",
+        metrics: [{label:"All tasks"},{label:"Published tasks"},{label:"Draft tasks"},{label:"Paused tasks"}],
+        workflowTitle:"Task management workflow",
+        workflowText:"A task should be reviewed before it is published to members.",
+        actionLabel:"Create task",
+        steps:["Prepare task details","Set reward and requirements","Review and publish"],
+        tableTitle:"Task catalogue", tableText:"The task list will appear here when the task collection is connected.",
+        columns:["Task title","Reward","Availability","Submissions","Status","Updated"],
+        emptyText:"No task records are connected yet. Once the task data source is configured, this table will show published, draft and paused tasks.",
+        note:"Task creation and editing are intentionally disabled until the platform's task fields and reward rules are confirmed."
+    },
+    submissions: {
+        title: "Task Submissions",
+        description: "Inspect members' submitted work, review supporting evidence, and record approval or rejection decisions.",
+        metrics:[{label:"Total submissions"},{label:"Awaiting review"},{label:"Approved"},{label:"Rejected"}],
+        workflowTitle:"Submission review process",
+        workflowText:"Review evidence against the task requirements and keep a clear decision history.",
+        actionLabel:"Review queue",
+        steps:["Open submission","Check evidence","Record decision"],
+        tableTitle:"Submission review queue", tableText:"Pending and completed reviews will be listed here.",
+        columns:["Submission ID","Member","Task","Submitted","Review status","Decision"],
+        emptyText:"There are no submission records loaded. Connect the submissions collection to display member work and evidence safely.",
+        note:"Approval and rejection controls remain disabled until the submission schema and any reward-release process are verified."
+    },
+    notifications: {
+        title: "Notifications & Announcements",
+        description: "Prepare platform announcements, communicate important service updates, and review notification delivery history.",
+        metrics:[{label:"All messages"},{label:"Drafts"},{label:"Sent"},{label:"Delivery issues"}],
+        workflowTitle:"Announcement workflow",
+        workflowText:"Check the audience and message content before sending a platform-wide announcement.",
+        actionLabel:"Compose notification",
+        steps:["Write message","Choose audience","Preview and send"],
+        tableTitle:"Notification history", tableText:"Previously created announcements and delivery results will appear here.",
+        columns:["Title","Audience","Created by","Date","Delivery","Status"],
+        emptyText:"No notification history is connected yet. Existing messages will appear here after the notification data source is configured.",
+        note:"Sending is disabled for now to prevent messages being sent to the wrong audience or duplicated."
+    },
+    logs: {
+        title: "Activity & Audit Logs",
+        description: "Track important administrator and platform events to support accountability, troubleshooting, and security reviews.",
+        metrics:[{label:"Events recorded"},{label:"Admin actions"},{label:"Security events"},{label:"Recent alerts"}],
+        workflowTitle:"Audit review",
+        workflowText:"Use the audit trail to understand what happened, when it happened, and which account initiated it.",
+        actionLabel:"Export log",
+        steps:["Choose time period","Review event details","Export report"],
+        tableTitle:"Recent activity", tableText:"Audit events will be shown in chronological order.",
+        columns:["Timestamp","Actor","Event","Target","IP / source","Result"],
+        emptyText:"No audit events are connected. Configure a trusted, server-written log source before relying on this page for security investigations.",
+        note:"Audit records should be append-only. This dashboard does not provide controls to edit or delete log entries."
+    },
+    system: {
+        title: "System Settings",
+        description: "Review the platform's operational configuration, service health, and administrative preferences.",
+        metrics:[{label:"Platform status"},{label:"API status"},{label:"Database status"},{label:"Last checked"}],
+        workflowTitle:"Configuration management",
+        workflowText:"Review each setting and its impact before making a controlled configuration change.",
+        actionLabel:"Save settings",
+        steps:["Review current value","Confirm change impact","Apply and verify"],
+        tableTitle:"Configuration overview", tableText:"Verified configuration values will appear here when the settings source is connected.",
+        columns:["Setting","Current value","Description","Last updated","Status"],
+        emptyText:"System configuration has not been connected to this screen. No settings have been changed by this page.",
+        note:"Sensitive configuration and secrets must remain on the trusted backend; do not store private keys or passwords in this HTML file."
+    }
+};
+
+Object.entries(adminWorkspacePages).forEach(([pageName, config]) => {
+    registerAdminPage(pageName, () => renderAdminWorkspace(config));
+});
+
+/* =========================================
+   12. END OF ADMIN APPLICATION
+========================================= */
 </script>
 
 </body>
