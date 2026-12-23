@@ -1,51 +1,32 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GAEL TECH Worker Code</title>
-<style>
-body{margin:0;background:#111827;color:#e5e7eb;font:15px/1.5 system-ui,sans-serif}
-header{padding:18px 20px;background:#1f2937;position:sticky;top:0}
-h1{font-size:20px;margin:0 0 6px}
-p{margin:0;color:#cbd5e1}
-pre{margin:0;padding:20px;white-space:pre;overflow:auto;font:13px/1.5 ui-monospace,monospace}
-code{color:#d1fae5}
-</style>
-</head>
-<body>
-<header><h1>GAEL TECH — Worker source</h1>
-<p>View-only HTML copy of the updated Cloudflare Worker JavaScript. Deploy the original .js file in Cloudflare Workers.</p></header>
-<pre><code>/* =========================================================
+/* =========================================================
    GAEL TECH API — VERSION 18.1
-   PART 1/9 — CONFIGURATION &amp; CORE FUNCTIONS
+   PART 1/9 — CONFIGURATION & CORE FUNCTIONS
 ========================================================= */
 
 const CONFIG = Object.freeze({
 
-  SERVICE: &quot;GAEL TECH API&quot;,
-  VERSION: &quot;18.1&quot;,
+  SERVICE: "GAEL TECH API",
+  VERSION: "18.1",
 
-  ADMIN_EMAIL: &quot;gaelmpango080@gmail.com&quot;,
+  ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
-  FIREBASE_PROJECT_ID: &quot;gael-tech&quot;,
+  FIREBASE_PROJECT_ID: "gael-tech",
 
-   FIREBASE_WEB_API_KEY:
-  &quot;AIzaSyCgNAYXZJ0tlQtpvEQpvoY6t-UytmFP-mI&quot;,
+  FIREBASE_WEB_API_KEY:
+    "AIzaSyCgNAYXZJ0tlQtpvEQpvoY6t-UytmFP-mI",
 
   FIREBASE_AUTH_DOMAIN:
-    &quot;gael-tech.firebaseapp.com&quot;,
+    "gael-tech.firebaseapp.com",
 
   FIREBASE_DATABASE_URL:
-    &quot;https://gael-tech-default-rtdb.europe-west1.firebasedatabase.app&quot;,
+    "https://gael-tech-default-rtdb.europe-west1.firebasedatabase.app",
 
   ALLOWED_ORIGIN:
-    &quot;https://gaelpro1.github.io&quot;,
+    "https://gaelpro1.github.io",
 
   REGISTRATION_FEE: 5000,
 
   MINIMUM_WITHDRAWAL: 10000,
-  // Backward-compatible key used by withdrawal validation and system summary.
   MIN_WITHDRAWAL: 10000,
 
   TASK_REWARD_POINTS: 50,
@@ -58,50 +39,39 @@ const CONFIG = Object.freeze({
     3: 300
   }),
 
-  CURRENCY: &quot;FC&quot;,
+  CURRENCY: "FC",
 
-  POINTS_CURRENCY: &quot;POINTS&quot;,
+  POINTS_CURRENCY: "POINTS",
 
   COLLECTIONS: Object.freeze({
 
-    USERS: &quot;users&quot;,
-
-    REFERRAL_CODES: &quot;referralCodes&quot;,
-
-    REFERRALS: &quot;referrals&quot;,
-
-    REFERRAL_COMMISSIONS: &quot;referralCommissions&quot;,
-
-    REGISTRATION_PAYMENTS: &quot;registrationPayments&quot;,
-
-    DEPOSITS: &quot;deposits&quot;,
-
-    WITHDRAWALS: &quot;withdrawals&quot;,
-
-    TRANSACTIONS: &quot;transactions&quot;,
-
-    TASKS: &quot;tasks&quot;,
-
-    TASK_SUBMISSIONS: &quot;taskSubmissions&quot;,
-
-    NOTIFICATIONS: &quot;notifications&quot;,
-
-    ADMIN_LOGS: &quot;adminLogs&quot;
+    USERS: "users",
+    REFERRAL_CODES: "referralCodes",
+    REFERRALS: "referrals",
+    REFERRAL_COMMISSIONS: "referralCommissions",
+    REGISTRATION_PAYMENTS: "registrationPayments",
+    DEPOSITS: "deposits",
+    WITHDRAWALS: "withdrawals",
+    TRANSACTIONS: "transactions",
+    TASKS: "tasks",
+    TASK_SUBMISSIONS: "taskSubmissions",
+    NOTIFICATIONS: "notifications",
+    ADMIN_LOGS: "adminLogs"
 
   }),
 
   PAYMENT_METHODS: Object.freeze([
-    &quot;Airtel Money&quot;,
-    &quot;M-Pesa&quot;,
-    &quot;Orange Money&quot;,
-    &quot;Afrimoney&quot;
+    "Airtel Money",
+    "M-Pesa",
+    "Orange Money",
+    "Afrimoney"
   ]),
 
   ACCOUNT_STATUSES: Object.freeze([
-    &quot;pending&quot;,
-    &quot;active&quot;,
-    &quot;suspended&quot;,
-    &quot;blocked&quot;
+    "pending",
+    "active",
+    "suspended",
+    "blocked"
   ])
 
 });
@@ -115,15 +85,24 @@ class APIError extends Error {
 
   constructor(statusOrMessage, messageOrStatus, details = null) {
 
-    // Accept both (status, message) and legacy (message, status) calls.
-    const legacyMessageFirst = typeof statusOrMessage === &quot;string&quot;;
-    const status = legacyMessageFirst ? Number(messageOrStatus) : Number(statusOrMessage);
-    const message = legacyMessageFirst ? statusOrMessage : messageOrStatus;
+    const legacyMessageFirst = typeof statusOrMessage === "string";
+    const status = legacyMessageFirst
+      ? Number(messageOrStatus)
+      : Number(statusOrMessage);
 
-    super(String(message || &quot;Request failed.&quot;));
+    const message = legacyMessageFirst
+      ? statusOrMessage
+      : messageOrStatus;
 
-    this.name = &quot;APIError&quot;;
-    this.status = Number.isInteger(status) &amp;&amp; status &gt;= 400 &amp;&amp; status &lt;= 599 ? status : 500;
+    super(String(message || "Request failed."));
+
+    this.name = "APIError";
+
+    this.status =
+      Number.isInteger(status) && status >= 400 && status <= 599
+        ? status
+        : 500;
+
     this.details = details;
 
   }
@@ -136,22 +115,18 @@ class APIError extends Error {
 ========================================================= */
 
 function nowISO() {
-
   return new Date().toISOString();
-
 }
 
 
 function generateId() {
-
   return crypto.randomUUID();
-
 }
 
 
 function normalizeEmail(email) {
 
-  return String(email || &quot;&quot;)
+  return String(email || "")
     .trim()
     .toLowerCase();
 
@@ -160,8 +135,8 @@ function normalizeEmail(email) {
 
 function normalizePhone(phone) {
 
-  return String(phone || &quot;&quot;)
-    .replace(/[^\d+]/g, &quot;&quot;)
+  return String(phone || "")
+    .replace(/[^\d+]/g, "")
     .trim();
 
 }
@@ -169,7 +144,7 @@ function normalizePhone(phone) {
 
 function safeString(value, maxLength = 500) {
 
-  return String(value ?? &quot;&quot;)
+  return String(value ?? "")
     .trim()
     .slice(0, maxLength);
 
@@ -182,12 +157,14 @@ function validAmount(value) {
 
   if (
     !Number.isFinite(amount) ||
-    amount &lt;= 0
+    amount <= 0
   ) {
+
     throw new APIError(
       400,
-      &quot;Invalid amount.&quot;
+      "Invalid amount."
     );
+
   }
 
   return amount;
@@ -226,7 +203,7 @@ function assertMethod(request, expectedMethod) {
 
     throw new APIError(
       405,
-      &quot;Method not allowed.&quot;
+      "Method not allowed."
     );
 
   }
@@ -250,580 +227,18 @@ function jsonResponse(
       status,
 
       headers: {
-        &quot;Content-Type&quot;:
-          &quot;application/json; charset=utf-8&quot;,
+        "Content-Type":
+          "application/json; charset=utf-8",
 
-        &quot;Cache-Control&quot;:
-          &quot;no-store, no-cache, must-revalidate&quot;,
+        "Cache-Control":
+          "no-store, no-cache, must-revalidate",
 
         ...additionalHeaders
       }
     }
   );
 
-}
-
-
-function successResponse(
-  data = {},
-  status = 200
-) {
-
-  return jsonResponse(
-    {
-      success: true,
-      ...data
-    },
-    status
-  );
-
-}
-
-
-function errorResponse(
-  message,
-  status = 500,
-  details = null
-) {
-
-  const response = {
-    success: false,
-    error: message
-  };
-
-  if (details !== null) {
-    response.details = details;
-  }
-
-  return jsonResponse(response, status);
-
-}
-
-
-/* =========================================================
-   CORS CONFIGURATION
-========================================================= */
-
-function getCORSHeaders(request) {
-
-  const origin = request.headers.get(&quot;Origin&quot;);
-
-  const headers = new Headers();
-
-  if (
-    !origin ||
-    origin === CONFIG.ALLOWED_ORIGIN
-  ) {
-
-    headers.set(
-      &quot;Access-Control-Allow-Origin&quot;,
-      CONFIG.ALLOWED_ORIGIN
-    );
-
-  }
-
-  headers.set(
-    &quot;Access-Control-Allow-Methods&quot;,
-    &quot;GET, POST, PATCH, PUT, DELETE, OPTIONS&quot;
-  );
-
-  headers.set(
-    &quot;Access-Control-Allow-Headers&quot;,
-    &quot;Content-Type, Authorization&quot;
-  );
-
-  headers.set(
-    &quot;Access-Control-Max-Age&quot;,
-    &quot;86400&quot;
-  );
-
-  headers.set(
-    &quot;Vary&quot;,
-    &quot;Origin&quot;
-  );
-
-  return headers;
-
-}
-
-
-function addCORSHeaders(request, response) {
-
-  const headers = new Headers(response.headers);
-
-  const corsHeaders = getCORSHeaders(request);
-
-  for (const [key, value] of corsHeaders.entries()) {
-
-    headers.set(key, value);
-
-  }
-
-  return new Response(
-    response.body,
-    {
-      status: response.status,
-      statusText: response.statusText,
-      headers
-    }
-  );
-
-}
-
-
-function handleOptions(request) {
-
-  const origin = request.headers.get(&quot;Origin&quot;);
-
-  if (
-    origin &amp;&amp;
-    origin !== CONFIG.ALLOWED_ORIGIN
-  ) {
-
-    return jsonResponse(
-      {
-        success: false,
-        error: &quot;Origin not allowed.&quot;
-      },
-      403
-    );
-
-  }
-
-  return new Response(null, {
-    status: 204,
-    headers: getCORSHeaders(request)
-  });
-
-}
-
-
-/* =========================================================
-   REQUEST BODY PARSER
-========================================================= */
-
-async function readJSON(request) {
-
-  let body;
-
-  try {
-
-    body = await request.json();
-
-  } catch {
-
-    throw new APIError(
-      400,
-      &quot;Invalid JSON request body.&quot;
-    );
-
-  }
-
-  if (
-    !body ||
-    typeof body !== &quot;object&quot; ||
-    Array.isArray(body)
-  ) {
-
-    throw new APIError(
-      400,
-      &quot;Request body must be a JSON object.&quot;
-    );
-
-  }
-
-  return body;
-
-}
-
-
-/* =========================================================
-   AUTHORIZATION HEADER
-========================================================= */
-
-function getBearerToken(request) {
-
-  const authorization =
-    request.headers.get(&quot;Authorization&quot;) || &quot;&quot;;
-
-  const match = authorization.match(
-    /^Bearer\s+(.+)$/i
-  );
-
-  if (!match) {
-
-    throw new APIError(
-      401,
-      &quot;Authentication token is required.&quot;
-    );
-
-  }
-
-  return match[1].trim();
-
-}
-
-
-/* =========================================================
-   FIRESTORE DOCUMENT PATHS
-========================================================= */
-
-function firestoreDocumentName(
-  collection,
-  documentId
-) {
-
-  if (!collection || !documentId) {
-
-    throw new APIError(
-      400,
-      &quot;Invalid Firestore document path.&quot;
-    );
-
-  }
-
-  return (
-    `projects/${CONFIG.FIREBASE_PROJECT_ID}` +
-    `/databases/(default)/documents/` +
-    `${collection}/${encodeURIComponent(documentId)}`
-  );
-
-}
-
-
-function firestoreCollectionURL(collection) {
-
-  return (
-    `https://firestore.googleapis.com/v1/` +
-    `projects/${CONFIG.FIREBASE_PROJECT_ID}` +
-    `/databases/(default)/documents/` +
-    `${collection}`
-  );
-
-}
-
-
-/* =========================================================
-   FIRESTORE VALUE ENCODER
-========================================================= */
-
-function encodeFirestoreValue(value) {
-
-  if (value === null || value === undefined) {
-
-    return {
-      nullValue: null
-    };
-
-  }
-
-  if (typeof value === &quot;boolean&quot;) {
-
-    return {
-      booleanValue: value
-    };
-
-  }
-
-  if (typeof value === &quot;number&quot;) {
-
-    if (!Number.isFinite(value)) {
-
-      throw new APIError(
-        400,
-        &quot;Invalid numeric Firestore value.&quot;
-      );
-
-    }
-
-    if (Number.isInteger(value)) {
-
-      return {
-        integerValue: String(value)
-      };
-
-    }
-
-    return {
-      doubleValue: value
-    };
-
-  }
-
-  if (typeof value === &quot;string&quot;) {
-
-    return {
-      stringValue: value
-    };
-
-  }
-
-  if (Array.isArray(value)) {
-
-    return {
-      arrayValue: {
-        values: value.map(
-          encodeFirestoreValue
-        )
-      }
-    };
-
-  }
-
-  if (typeof value === &quot;object&quot;) {
-
-    return {
-      mapValue: {
-        fields: encodeFirestoreFields(value)
-      }
-    };
-
-  }
-
-  throw new APIError(
-    400,
-    &quot;Unsupported Firestore value.&quot;
-  );
-
-}
-
-
-/* =========================================================
-   FIRESTORE FIELD ENCODER
-========================================================= */
-
-function encodeFirestoreFields(data) {
-
-  const fields = {};
-
-  for (const [key, value] of Object.entries(data || {})) {
-
-    if (value === undefined) {
-      continue;
-    }
-
-    fields[key] = encodeFirestoreValue(value);
-
-  }
-
-  return fields;
-
-}
-
-
-/* =========================================================
-   FIRESTORE VALUE DECODER
-========================================================= */
-
-function decodeFirestoreValue(value) {
-
-  if (!value) {
-    return null;
-  }
-
-  if (&quot;nullValue&quot; in value) {
-    return null;
-  }
-
-  if (&quot;stringValue&quot; in value) {
-    return value.stringValue;
-  }
-
-  if (&quot;booleanValue&quot; in value) {
-    return value.booleanValue;
-  }
-
-  if (&quot;integerValue&quot; in value) {
-    return Number(value.integerValue);
-  }
-
-  if (&quot;doubleValue&quot; in value) {
-    return Number(value.doubleValue);
-  }
-
-  if (&quot;timestampValue&quot; in value) {
-    return value.timestampValue;
-  }
-
-  if (&quot;referenceValue&quot; in value) {
-    return value.referenceValue;
-  }
-
-  if (&quot;arrayValue&quot; in value) {
-
-    return (
-      value.arrayValue.values || []
-    ).map(decodeFirestoreValue);
-
-  }
-
-  if (&quot;mapValue&quot; in value) {
-
-    return decodeFirestoreFields(
-      value.mapValue.fields || {}
-    );
-
-  }
-
-  return null;
-
-}
-
-
-/* =========================================================
-   FIRESTORE FIELD DECODER
-========================================================= */
-
-function decodeFirestoreFields(fields) {
-
-  const result = {};
-
-  for (const [key, value] of Object.entries(fields || {})) {
-
-    result[key] = decodeFirestoreValue(value);
-
-  }
-
-  return result;
-
-}
-
-
-/* =========================================================
-   FIRESTORE DOCUMENT DECODER
-========================================================= */
-
-function decodeFirestoreDocument(document) {
-
-  if (!document) {
-    return null;
-  }
-
-  const name = document.name || &quot;&quot;;
-
-  const id = name.split(&quot;/&quot;).pop();
-
-  return {
-    id,
-    ...decodeFirestoreFields(
-      document.fields || {}
-    )
-  };
-
-}
-
-
-/* =========================================================
-   DATE HELPERS
-========================================================= */
-
-function getStartOfTodayUTC() {
-
-  const date = new Date();
-
-  date.setUTCHours(0, 0, 0, 0);
-
-  return date.toISOString();
-
-}
-
-
-function isTodayUTC(value) {
-
-  if (!value) {
-    return false;
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return false;
-  }
-
-  return (
-    date.toISOString().slice(0, 10) ===
-    nowISO().slice(0, 10)
-  );
-
-}
-
-/* =========================================================
-   SORTING HELPERS — CORRECTED
-========================================================= */
-
-function sortNewest(items) {
-
-  // Ensure the input is an array
-  if (!Array.isArray(items)) {
-    return [];
-  }
-
-  function getTimestamp(item) {
-
-    if (!item || typeof item !== &quot;object&quot;) {
-      return 0;
-    }
-
-    const value =
-      item.createdAt ??
-      item.updatedAt ??
-      item.timestamp ??
-      item.created_at ??
-      item.date ??
-      null;
-
-    if (value === null || value === undefined) {
-      return 0;
-    }
-
-    // Firestore Timestamp object
-    if (typeof value.toDate === &quot;function&quot;) {
-      const time = value.toDate().getTime();
-      return Number.isFinite(time) ? time : 0;
-    }
-
-    // Firestore REST timestamp
-    if (typeof value === &quot;object&quot;) {
-
-      const seconds =
-        value.seconds ??
-        value._seconds ??
-        value.epochSeconds;
-
-      if (seconds !== undefined) {
-        const time = Number(seconds) * 1000;
-        return Number.isFinite(time) ? time : 0;
-      }
-    }
-
-    // Numeric timestamp
-    if (typeof value === &quot;number&quot;) {
-      return Number.isFinite(value) ? value : 0;
-    }
-
-    // Date string
-    const time = new Date(value).getTime();
-
-    return Number.isFinite(time) ? time : 0;
-  }
-
-  return items
-    .filter(item =&gt;
-      item !== null &amp;&amp;
-      typeof item === &quot;object&quot; &amp;&amp;
-      !Array.isArray(item)
-    )
-    .sort((a, b) =&gt; {
-      return getTimestamp(b) - getTimestamp(a);
-    });
-}
-
-
-/* =========================================================
-   PART 1 COMPLETE
-   NEXT: PART 2/9 — FIREBASE AUTHENTICATION
-   AND SECURE FIRESTORE CONNECTION
-========================================================= *//* =========================================================
+} /* =========================================================
    PART 2/9 — FIREBASE AUTHENTICATION
    AND FIRESTORE CONNECTION
 ========================================================= */
@@ -855,7 +270,7 @@ function getServiceAccount(env) {
   if (!raw) {
     throw new APIError(
       500,
-      &quot;FIREBASE_SERVICE_ACCOUNT secret is missing.&quot;
+      "FIREBASE_SERVICE_ACCOUNT secret is missing."
     );
   }
 
@@ -863,7 +278,7 @@ function getServiceAccount(env) {
 
   try {
 
-    account = typeof raw === &quot;string&quot;
+    account = typeof raw === "string"
       ? JSON.parse(raw)
       : raw;
 
@@ -871,7 +286,7 @@ function getServiceAccount(env) {
 
     throw new APIError(
       500,
-      &quot;Firebase service account JSON is invalid.&quot;
+      "Firebase service account JSON is invalid."
     );
 
   }
@@ -883,19 +298,19 @@ function getServiceAccount(env) {
 
     throw new APIError(
       500,
-      &quot;Firebase service account credentials are incomplete.&quot;
+      "Firebase service account credentials are incomplete."
     );
 
   }
 
   if (
-    account.project_id &amp;&amp;
+    account.project_id &&
     account.project_id !== CONFIG.FIREBASE_PROJECT_ID
   ) {
 
     throw new APIError(
       500,
-      &quot;Firebase service account project mismatch.&quot;
+      "Firebase service account project mismatch."
     );
 
   }
@@ -913,18 +328,16 @@ function getServiceAccount(env) {
 
 function base64UrlEncode(bytes) {
 
-  let binary = &quot;&quot;;
+  let binary = "";
 
   for (const byte of bytes) {
-
     binary += String.fromCharCode(byte);
-
   }
 
   return btoa(binary)
-    .replace(/\+/g, &quot;-&quot;)
-    .replace(/\//g, &quot;_&quot;)
-    .replace(/=+$/g, &quot;&quot;);
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
 
 }
 
@@ -945,29 +358,27 @@ function stringToBase64Url(value) {
 async function importPrivateKey(privateKeyPem) {
 
   const pem = privateKeyPem
-    .replace(/-----BEGIN PRIVATE KEY-----/g, &quot;&quot;)
-    .replace(/-----END PRIVATE KEY-----/g, &quot;&quot;)
-    .replace(/\s/g, &quot;&quot;);
+    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
+    .replace(/-----END PRIVATE KEY-----/g, "")
+    .replace(/\s/g, "");
 
   const binary = atob(pem);
 
   const bytes = new Uint8Array(binary.length);
 
-  for (let i = 0; i &lt; binary.length; i++) {
-
+  for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);
-
   }
 
   return crypto.subtle.importKey(
-    &quot;pkcs8&quot;,
+    "pkcs8",
     bytes.buffer,
     {
-      name: &quot;RSASSA-PKCS1-v1_5&quot;,
-      hash: &quot;SHA-256&quot;
+      name: "RSASSA-PKCS1-v1_5",
+      hash: "SHA-256"
     },
     false,
-    [&quot;sign&quot;]
+    ["sign"]
   );
 
 }
@@ -984,18 +395,18 @@ async function createGoogleJWT(env) {
   const now = Math.floor(Date.now() / 1000);
 
   const header = {
-    alg: &quot;RS256&quot;,
-    typ: &quot;JWT&quot;
+    alg: "RS256",
+    typ: "JWT"
   };
 
   const payload = {
     iss: account.client_email,
 
     scope:
-      &quot;https://www.googleapis.com/auth/datastore&quot;,
+      "https://www.googleapis.com/auth/datastore",
 
     aud:
-      &quot;https://oauth2.googleapis.com/token&quot;,
+      "https://oauth2.googleapis.com/token",
 
     iat: now,
 
@@ -1016,11 +427,11 @@ async function createGoogleJWT(env) {
     `${encodedHeader}.${encodedPayload}`;
 
   const privateKey = await importPrivateKey(
-      account.private_key
+    account.private_key
   );
 
   const signature = await crypto.subtle.sign(
-    &quot;RSASSA-PKCS1-v1_5&quot;,
+    "RSASSA-PKCS1-v1_5",
     privateKey,
     new TextEncoder().encode(unsignedToken)
   );
@@ -1046,8 +457,8 @@ async function getGoogleAccessToken(env) {
   const now = Date.now();
 
   if (
-    googleAccessTokenCache.token &amp;&amp;
-    googleAccessTokenCache.expiresAt &gt; now + 60000
+    googleAccessTokenCache.token &&
+    googleAccessTokenCache.expiresAt > now + 60000
   ) {
 
     return googleAccessTokenCache.token;
@@ -1057,18 +468,18 @@ async function getGoogleAccessToken(env) {
   const assertion = await createGoogleJWT(env);
 
   const response = await fetch(
-    &quot;https://oauth2.googleapis.com/token&quot;,
+    "https://oauth2.googleapis.com/token",
     {
-      method: &quot;POST&quot;,
+      method: "POST",
 
       headers: {
-        &quot;Content-Type&quot;:
-          &quot;application/x-www-form-urlencoded&quot;
+        "Content-Type":
+          "application/x-www-form-urlencoded"
       },
 
       body: new URLSearchParams({
         grant_type:
-          &quot;urn:ietf:params:oauth:grant-type:jwt-bearer&quot;,
+          "urn:ietf:params:oauth:grant-type:jwt-bearer",
 
         assertion
       })
@@ -1080,13 +491,13 @@ async function getGoogleAccessToken(env) {
   if (!response.ok || !data.access_token) {
 
     console.error(
-      &quot;Google OAuth error:&quot;,
+      "Google OAuth error:",
       data.error || response.status
     );
 
     throw new APIError(
       502,
-      &quot;Unable to authenticate with Google services.&quot;
+      "Unable to authenticate with Google services."
     );
 
   }
@@ -1121,13 +532,13 @@ async function firestoreRequest(
   );
 
   headers.set(
-    &quot;Authorization&quot;,
+    "Authorization",
     `Bearer ${accessToken}`
   );
 
   headers.set(
-    &quot;Content-Type&quot;,
-    &quot;application/json&quot;
+    "Content-Type",
+    "application/json"
   );
 
   const response = await fetch(
@@ -1140,78 +551,33 @@ async function firestoreRequest(
 
   const text = await response.text();
 
-  let data = null;
+  let data = {};
 
-  if (text) {
-
-    try {
-
-      data = JSON.parse(text);
-
-    } catch {
-
-      data = {
-        raw: text
-      };
-
-    }
-
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { raw: text };
   }
 
   if (!response.ok) {
 
     console.error(
-      &quot;Firestore request failed:&quot;,
+      "Firestore request failed:",
       response.status,
-      data?.error?.status || &quot;UNKNOWN&quot;
+      data.error?.message || ""
     );
 
-    if (response.status === 404) {
-
-      throw new APIError(
-        404,
-        &quot;Firestore document or resource not found.&quot;
-      );
-
-    }
-
-    if (
-      response.status === 409 ||
-      response.status === 412
-    ) {
-
-      throw new APIError(
-        409,
-        &quot;Database record changed. Please retry.&quot;
-      );
-
-    }
-
-    if (
-      response.status === 401 ||
-      response.status === 403
-    ) {
-
-      throw new APIError(
-        502,
-        &quot;Firestore authorization failed. Check service account permissions.&quot;
-      );
-
-    }
-
     throw new APIError(
-      502,
-      &quot;Firestore database request failed.&quot;
+      response.status,
+      data.error?.message ||
+        "Firestore request failed."
     );
 
   }
 
   return data;
 
-}
-
-
-/* =========================================================
+}/* =========================================================
    FIRESTORE GET DOCUMENT
 ========================================================= */
 
@@ -1231,27 +597,23 @@ async function firestoreGet(
       env,
       url,
       {
-        method: &quot;GET&quot;
+        method: "GET"
       }
     );
 
     return {
       data: decodeFirestoreDocument(document),
-
       updateTime: document.updateTime,
-
       createTime: document.createTime
     };
 
   } catch (error) {
 
     if (
-      error instanceof APIError &amp;&amp;
+      error instanceof APIError &&
       error.status === 404
     ) {
-
       return null;
-
     }
 
     throw error;
@@ -1284,13 +646,13 @@ async function firestoreList(
     env,
     url,
     {
-      method: &quot;GET&quot;
+      method: "GET"
     }
   );
 
   return (
     response.documents || []
-  ).map(document =&gt; {
+  ).map(document => {
 
     const decoded =
       decodeFirestoreDocument(document);
@@ -1315,24 +677,17 @@ async function firestoreGetAll(
 ) {
 
   let documents = [];
-
   let nextPageToken = null;
-
   let pageCount = 0;
 
   do {
 
     const params = new URLSearchParams();
 
-    params.set(&quot;pageSize&quot;, &quot;1000&quot;);
+    params.set("pageSize", "1000");
 
     if (nextPageToken) {
-
-      params.set(
-        &quot;pageToken&quot;,
-        nextPageToken
-      );
-
+      params.set("pageToken", nextPageToken);
     }
 
     const url =
@@ -1342,7 +697,7 @@ async function firestoreGetAll(
       env,
       url,
       {
-        method: &quot;GET&quot;
+        method: "GET"
       }
     );
 
@@ -1350,7 +705,7 @@ async function firestoreGetAll(
       response.documents || [];
 
     documents.push(
-      ...pageDocuments.map(document =&gt; {
+      ...pageDocuments.map(document => {
 
         const decoded =
           decodeFirestoreDocument(document);
@@ -1369,17 +724,15 @@ async function firestoreGetAll(
     pageCount++;
 
   } while (
-    nextPageToken &amp;&amp;
-    pageCount &lt; 20
+    nextPageToken &&
+    pageCount < 20
   );
 
   if (nextPageToken) {
-
     throw new APIError(
       500,
-      &quot;Firestore collection exceeds the supported retrieval limit.&quot;
+      "Firestore collection exceeds the supported retrieval limit."
     );
-
   }
 
   return documents;
@@ -1397,12 +750,10 @@ async function firestoreCommit(
 ) {
 
   if (!Array.isArray(writes) || writes.length === 0) {
-
     throw new APIError(
       400,
-      &quot;Firestore commit requires at least one write.&quot;
+      "Firestore commit requires at least one write."
     );
-
   }
 
   const url =
@@ -1414,11 +765,8 @@ async function firestoreCommit(
     env,
     url,
     {
-      method: &quot;POST&quot;,
-
-      body: JSON.stringify({
-        writes
-      })
+      method: "POST",
+      body: JSON.stringify({ writes })
     }
   );
 
@@ -1452,10 +800,7 @@ async function firestoreCreate(
     }
   };
 
-  await firestoreCommit(
-    env,
-    [write]
-  );
+  await firestoreCommit(env, [write]);
 
   return {
     id: documentId,
@@ -1478,12 +823,10 @@ async function firestoreUpdate(
 ) {
 
   if (!updateTime) {
-
     throw new APIError(
       400,
-      &quot;Firestore update requires an updateTime precondition.&quot;
+      "Firestore update requires an updateTime precondition."
     );
-
   }
 
   const name = firestoreDocumentName(
@@ -1506,10 +849,7 @@ async function firestoreUpdate(
     }
   };
 
-  await firestoreCommit(
-    env,
-    [write]
-  );
+  await firestoreCommit(env, [write]);
 
   return {
     id: documentId,
@@ -1542,15 +882,13 @@ async function firestoreSafeCreate(
   } catch (error) {
 
     if (
-      error instanceof APIError &amp;&amp;
+      error instanceof APIError &&
       error.status === 409
     ) {
-
       throw new APIError(
         409,
-        &quot;This record already exists.&quot;
+        "This record already exists."
       );
-
     }
 
     throw error;
@@ -1595,12 +933,10 @@ async function firestoreDelete(
 ) {
 
   if (!updateTime) {
-
     throw new APIError(
       400,
-      &quot;Firestore delete requires an updateTime precondition.&quot;
+      "Firestore delete requires an updateTime precondition."
     );
-
   }
 
   const name = firestoreDocumentName(
@@ -1623,272 +959,20 @@ async function firestoreDelete(
 
   return true;
 
-}
-
-
-/* =========================================================
-   VERIFY FIREBASE ID TOKEN — CORRECTED
-========================================================= */
-
-async function verifyFirebaseIdToken(token) {
-
-  if (!token || token.length &lt; 20) {
-    throw new APIError(
-      401,
-      &quot;Invalid authentication token.&quot;
-    );
-  }
-
-  const apiKey = CONFIG.FIREBASE_WEB_API_KEY;
-
-  if (!apiKey) {
-    throw new APIError(
-      500,
-      &quot;Firebase Web API key is missing.&quot;
-    );
-  }
-
-  const response = await fetch(
-    &quot;https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=&quot; +
-      encodeURIComponent(apiKey),
-    {
-      method: &quot;POST&quot;,
-      headers: {
-        &quot;Content-Type&quot;: &quot;application/json&quot;
-      },
-      body: JSON.stringify({
-        idToken: token
-      })
-    }
-  );
-
-  let data;
-
-  try {
-    data = await response.json();
-  } catch {
-    throw new APIError(
-      502,
-      &quot;Firebase authentication service returned an invalid response.&quot;
-    );
-  }
-
-  if (!response.ok) {
-    console.error(
-      &quot;Firebase token verification failed:&quot;,
-      response.status,
-      data.error?.message || &quot;UNKNOWN&quot;
-    );
-
-    throw new APIError(
-      401,
-      &quot;Firebase authentication token is invalid or expired.&quot;
-    );
-  }
-
-  const user = data.users?.[0];
-
-  if (!user || !user.localId) {
-    throw new APIError(
-      401,
-      &quot;Firebase user could not be verified.&quot;
-    );
-  }
-
-  return {
-    uid: user.localId,
-
-    email: normalizeEmail(user.email),
-
-    emailVerified: user.emailVerified === true,
-
-    phoneNumber: user.phoneNumber || null,
-
-    provider: user.providerUserInfo?.[0]?.providerId || null
-  };
-}
-
-
-
-/* =========================================================
-   AUTHENTICATE REQUEST
-========================================================= */
-
-async function authenticateRequest(request) {
-
-  const token = getBearerToken(request);
-
-  return verifyFirebaseIdToken(token);
-
-}
-
-
-/* =========================================================
-   GET MEMBER PROFILE
-========================================================= */
-
-async function getUserProfile(env, uid) {
-
-  const result = await firestoreGet(
-    env,
-    CONFIG.COLLECTIONS.USERS,
-    uid
-  );
-
-  if (!result) {
-
-    throw new APIError(
-      404,
-      &quot;Member profile not found.&quot;
-    );
-
-  }
-
-  return result;
-
-}
-
-
-/* =========================================================
-   AUTHENTICATE MEMBER
-========================================================= */
-
-async function authenticateMember(request, env) {
-
-  const identity =
-    await authenticateRequest(request);
-
-  const profileResult =
-    await getUserProfile(env, identity.uid);
-
-  const profile = profileResult.data;
-
-  const status = String(
-    profile.status ||
-    profile.accountStatus ||
-    &quot;pending&quot;
-  ).toLowerCase();
-
-  if (
-    [&quot;suspended&quot;, &quot;blocked&quot;, &quot;banned&quot;].includes(status)
-  ) {
-
-    throw new APIError(
-      403,
-      &quot;Your account is restricted.&quot;
-    );
-
-  }
-
-  if (
-    profile.uid &amp;&amp;
-    profile.uid !== identity.uid
-  ) {
-
-    throw new APIError(
-      403,
-      &quot;Member identity mismatch.&quot;
-    );
-
-  }
-
-  return {
-    ...identity,
-
-    profile,
-
-    uid: identity.uid,
-
-    profileUpdateTime:
-      profileResult.updateTime
-  };
-
-}
-
-
-/* =========================================================
-   AUTHENTICATE ADMINISTRATOR
-========================================================= */
-
-async function authenticateAdmin(request, env) {
-
-  const identity =
-    await authenticateRequest(request);
-
-  if (
-    normalizeEmail(identity.email) !==
-    CONFIG.ADMIN_EMAIL
-  ) {
-
-    throw new APIError(
-      403,
-      &quot;Administrator access denied.&quot;
-    );
-
-  }
-
-  const profileResult =
-    await getUserProfile(env, identity.uid);
-
-  const profile = profileResult.data;
-
-  if (
-    String(profile.role || &quot;&quot;).toLowerCase() !==
-    &quot;admin&quot;
-  ) {
-
-    throw new APIError(
-      403,
-      &quot;Administrator role is required.&quot;
-    );
-
-  }
-
-  const status = String(
-    profile.status ||
-    profile.accountStatus ||
-    &quot;active&quot;
-  ).toLowerCase();
-
-  if (
-    [&quot;suspended&quot;, &quot;blocked&quot;, &quot;banned&quot;].includes(status)
-  ) {
-
-    throw new APIError(
-      403,
-      &quot;Administrator account is restricted.&quot;
-    );
-
-  }
-
-  return {
-    ...identity,
-
-    uid: identity.uid,
-
-    profile,
-
-    role: &quot;admin&quot;
-  };
-
-}
-
-
-/* =========================================================
-   PART 2 COMPLETE
-   NEXT: PART 3/9 — BALANCES, TRANSACTIONS,
-   FIRESTORE ATOMIC OPERATIONS
-========================================================= *//* =========================================================
-   PART 3/9 — BALANCES &amp; FINANCIAL OPERATIONS
+}/* =========================================================
+PART 3/9 — BALANCES & FINANCIAL OPERATIONS
 ========================================================= */
 
 /* =========================================================
-   BALANCE HELPERS
+BALANCE HELPERS
 ========================================================= */
 
 function getCashBalance(user) {
   const value = Number(user.cashBalance || 0);
-  return Number.isFinite(value) &amp;&amp; value &gt;= 0 ? value : 0;
+
+  return Number.isFinite(value) && value >= 0
+    ? value
+    : 0;
 }
 
 function getPointsBalance(user) {
@@ -1898,22 +982,26 @@ function getPointsBalance(user) {
     0
   );
 
-  return Number.isFinite(value) &amp;&amp; value &gt;= 0 ? value : 0;
+  return Number.isFinite(value) && value >= 0
+    ? value
+    : 0;
 }
 
-function assertPositiveAmount(amount, label = &quot;Amount&quot;) {
+function assertPositiveAmount(amount, label = "Amount") {
   const value = Number(amount);
 
-  if (!Number.isFinite(value) || value &lt;= 0) {
-    throw new APIError(400, `${label} must be greater than zero.`);
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new APIError(
+      400,
+      `${label} must be greater than zero.`
+    );
   }
 
   return value;
 }
 
-
 /* =========================================================
-   TRANSACTION RECORD
+TRANSACTION RECORD
 ========================================================= */
 
 async function createTransaction(env, data) {
@@ -1924,8 +1012,8 @@ async function createTransaction(env, data) {
     type: data.type,
     amount: Number(data.amount || 0),
     currency: data.currency || CONFIG.CURRENCY,
-    status: data.status || &quot;completed&quot;,
-    description: safeString(data.description || &quot;&quot;, 500),
+    status: data.status || "completed",
+    description: safeString(data.description || "", 500),
     referenceId: data.referenceId || null,
     createdAt: nowISO()
   };
@@ -1943,9 +1031,8 @@ async function createTransaction(env, data) {
   };
 }
 
-
 /* =========================================================
-   ATOMIC BALANCE CREDIT
+ATOMIC BALANCE CREDIT
 ========================================================= */
 
 async function creditCashBalance(
@@ -1963,13 +1050,12 @@ async function creditCashBalance(
   );
 
   if (!userResult) {
-    throw new APIError(404, &quot;Member account not found.&quot;);
+    throw new APIError(404, "Member account not found.");
   }
 
   const user = userResult.data;
   const currentBalance = getCashBalance(user);
   const newBalance = currentBalance + amount;
-
   const transactionId = generateId();
   const now = nowISO();
 
@@ -1981,11 +1067,11 @@ async function creditCashBalance(
 
   const transaction = {
     uid,
-    type: details.type || &quot;credit&quot;,
+    type: details.type || "credit",
     amount,
     currency: CONFIG.CURRENCY,
-    status: &quot;completed&quot;,
-    description: details.description || &quot;Wallet credit&quot;,
+    status: "completed",
+    description: details.description || "Wallet credit",
     referenceId: details.referenceId || null,
     createdAt: now
   };
@@ -2013,7 +1099,7 @@ async function creditCashBalance(
       },
       currentDocument: {
         exists: false
-              }
+      }
     }
   ]);
 
@@ -2025,9 +1111,8 @@ async function creditCashBalance(
   };
 }
 
-
 /* =========================================================
-   ATOMIC BALANCE DEBIT
+ATOMIC BALANCE DEBIT
 ========================================================= */
 
 async function debitCashBalance(
@@ -2045,14 +1130,14 @@ async function debitCashBalance(
   );
 
   if (!userResult) {
-    throw new APIError(404, &quot;Member account not found.&quot;);
+    throw new APIError(404, "Member account not found.");
   }
 
   const user = userResult.data;
   const currentBalance = getCashBalance(user);
 
-  if (currentBalance &lt; amount) {
-    throw new APIError(400, &quot;Insufficient wallet balance.&quot;);
+  if (currentBalance < amount) {
+    throw new APIError(400, "Insufficient wallet balance.");
   }
 
   const newBalance = currentBalance - amount;
@@ -2067,11 +1152,11 @@ async function debitCashBalance(
 
   const transaction = {
     uid,
-    type: details.type || &quot;debit&quot;,
+    type: details.type || "debit",
     amount,
     currency: CONFIG.CURRENCY,
-    status: &quot;completed&quot;,
-    description: details.description || &quot;Wallet debit&quot;,
+    status: "completed",
+    description: details.description || "Wallet debit",
     referenceId: details.referenceId || null,
     createdAt: now
   };
@@ -2111,9 +1196,8 @@ async function debitCashBalance(
   };
 }
 
-
 /* =========================================================
-   ATOMIC POINTS CREDIT
+ATOMIC POINTS CREDIT
 ========================================================= */
 
 async function creditEntertainmentPoints(
@@ -2122,7 +1206,7 @@ async function creditEntertainmentPoints(
   points,
   details = {}
 ) {
-  points = assertPositiveAmount(points, &quot;Points&quot;);
+  points = assertPositiveAmount(points, "Points");
 
   const userResult = await firestoreGet(
     env,
@@ -2131,13 +1215,12 @@ async function creditEntertainmentPoints(
   );
 
   if (!userResult) {
-    throw new APIError(404, &quot;Member account not found.&quot;);
+    throw new APIError(404, "Member account not found.");
   }
 
   const user = userResult.data;
   const currentPoints = getPointsBalance(user);
   const newPoints = currentPoints + points;
-
   const transactionId = generateId();
   const now = nowISO();
 
@@ -2149,11 +1232,12 @@ async function creditEntertainmentPoints(
 
   const transaction = {
     uid,
-    type: details.type || &quot;points_reward&quot;,
+    type: details.type || "points_reward",
     amount: points,
     currency: CONFIG.POINTS_CURRENCY,
-    status: &quot;completed&quot;,
-    description: details.description || &quot;Entertainment points reward&quot;,
+    status: "completed",
+    description:
+      details.description || "Entertainment points reward",
     referenceId: details.referenceId || null,
     createdAt: now
   };
@@ -2193,9 +1277,8 @@ async function creditEntertainmentPoints(
   };
 }
 
-
 /* =========================================================
-   ATOMIC REFUND
+ATOMIC REFUND
 ========================================================= */
 
 async function refundCashBalance(
@@ -2203,7 +1286,7 @@ async function refundCashBalance(
   uid,
   amount,
   referenceId,
-  description = &quot;Refund&quot;
+  description = "Refund"
 ) {
   amount = assertPositiveAmount(amount);
 
@@ -2214,7 +1297,7 @@ async function refundCashBalance(
   );
 
   if (!userResult) {
-    throw new APIError(404, &quot;Member account not found.&quot;);
+    throw new APIError(404, "Member account not found.");
   }
 
   const user = userResult.data;
@@ -2230,10 +1313,10 @@ async function refundCashBalance(
 
   const transaction = {
     uid,
-    type: &quot;refund&quot;,
+    type: "refund",
     amount,
     currency: CONFIG.CURRENCY,
-    status: &quot;completed&quot;,
+    status: "completed",
     description,
     referenceId: referenceId || null,
     createdAt: now
@@ -2273,45 +1356,42 @@ async function refundCashBalance(
   };
 }
 
-
 /* =========================================================
-   CHECK MEMBER ACCOUNT ELIGIBILITY
+CHECK MEMBER ACCOUNT ELIGIBILITY
 ========================================================= */
 
 function assertMemberCanTransact(user) {
   const status = String(
     user.status ||
     user.accountStatus ||
-    &quot;pending&quot;
+    "pending"
   ).toLowerCase();
 
-  if (status !== &quot;active&quot;) {
+  if (status !== "active") {
     throw new APIError(
       403,
-      &quot;Your account must be active to perform this operation.&quot;
+      "Your account must be active to perform this operation."
     );
   }
 
   if (
-    user.paymentStatus !== &quot;approved&quot; ||
-    user.registrationStatus !== &quot;approved&quot;
+    user.paymentStatus !== "approved" ||
+    user.registrationStatus !== "approved"
   ) {
     throw new APIError(
       403,
-      &quot;Your registration payment has not been approved.&quot;
+      "Your registration payment has not been approved."
     );
   }
 }
 
-
 /* =========================================================
-   REFERRAL CODE GENERATOR
+REFERRAL CODE GENERATOR
 ========================================================= */
 
 function generateReferralCode() {
-  const characters = &quot;ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&quot;;
-
-  let code = &quot;GT&quot;;
+  const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let code = "GT";
 
   const randomValues = crypto.getRandomValues(
     new Uint8Array(10)
@@ -2324,29 +1404,27 @@ function generateReferralCode() {
   return code;
 }
 
-
 /* =========================================================
-   REFERRAL CODE VALIDATION
+REFERRAL CODE VALIDATION
 ========================================================= */
 
 function validateReferralCode(code) {
-  const normalized = String(code || &quot;&quot;)
+  const normalized = String(code || "")
     .trim()
     .toUpperCase();
 
   if (!/^GT[A-Z0-9]{10}$/.test(normalized)) {
     throw new APIError(
       400,
-      &quot;Invalid referral code.&quot;
+      "Invalid referral code."
     );
   }
 
   return normalized;
 }
 
-
 /* =========================================================
-   GET REFERRAL OWNER
+GET REFERRAL OWNER
 ========================================================= */
 
 async function getReferralOwner(env, referralCode) {
@@ -2361,7 +1439,7 @@ async function getReferralOwner(env, referralCode) {
   if (!result) {
     throw new APIError(
       404,
-      &quot;Referral code not found.&quot;
+      "Referral code not found."
     );
   }
 
@@ -2370,7 +1448,7 @@ async function getReferralOwner(env, referralCode) {
   if (!ownerUid) {
     throw new APIError(
       500,
-      &quot;Referral code has no valid owner.&quot;
+      "Referral code has no valid owner."
     );
   }
 
@@ -2380,9 +1458,8 @@ async function getReferralOwner(env, referralCode) {
   };
 }
 
-
 /* =========================================================
-   REFERRAL LEVEL HELPERS
+REFERRAL LEVEL HELPERS
 ========================================================= */
 
 function getReferralCommission(level) {
@@ -2391,33 +1468,29 @@ function getReferralCommission(level) {
   );
 }
 
-
 /* =========================================================
-   UNIQUE TRANSACTION REFERENCE
+UNIQUE TRANSACTION REFERENCE
 ========================================================= */
 
-function generateTransactionReference(prefix = &quot;GT&quot;) {
+function generateTransactionReference(prefix = "GT") {
   const randomPart = generateId()
-    .replace(/-/g, &quot;&quot;)
+    .replace(/-/g, "")
     .slice(0, 16)
     .toUpperCase();
 
   return `${prefix}-${Date.now()}-${randomPart}`;
 }
 
-
 /* =========================================================
-   PART 3 COMPLETE
-   NEXT: PART 4/9 — MEMBER REGISTRATION,
-   PROFILE AND DASHBOARD
+PART 3 COMPLETE
+NEXT: PART 4/9 — MEMBER REGISTRATION,
+PROFILE AND DASHBOARD
 ========================================================= *//* =========================================================
-   PART 4 — MEMBER OPERATIONS
-   Registration, profile, dashboard, payments,
-   referrals, deposits, withdrawals and notifications
+PART 4/9 — MEMBER OPERATIONS
 ========================================================= */
 
 /* =========================================================
-   1. MEMBER REGISTRATION
+1. MEMBER REGISTRATION
 ========================================================= */
 
 async function registerMember(request, env) {
@@ -2425,42 +1498,43 @@ async function registerMember(request, env) {
   const body = await readJSON(request);
 
   const uid = identity.uid;
-  const email = String(body.email || identity.email || &quot;&quot;)
-    .trim()
-    .toLowerCase();
+
+  const email = String(
+    body.email || identity.email || ""
+  ).trim().toLowerCase();
 
   const fullName = String(
-    body.fullName || body.name || &quot;&quot;
+    body.fullName || body.name || ""
   ).trim();
 
-  const phone = String(body.phone || &quot;&quot;)
+  const phone = String(body.phone || "")
     .trim()
-    .replace(/\s+/g, &quot;&quot;);
+    .replace(/\s+/g, "");
 
   const suppliedReferralCode = String(
-    body.referralCode || body.sponsorCode || &quot;&quot;
+    body.referralCode || body.sponsorCode || ""
   ).trim().toUpperCase();
 
-  if (!fullName || fullName.length &lt; 2) {
-    throw new APIError(&quot;Please enter your full name.&quot;, 400);
+  if (!fullName || fullName.length < 2) {
+    throw new APIError("Please enter your full name.", 400);
   }
 
   if (!email) {
-    throw new APIError(&quot;A valid email address is required.&quot;, 400);
+    throw new APIError("A valid email address is required.", 400);
   }
 
   if (
-    identity.email &amp;&amp;
+    identity.email &&
     identity.email.toLowerCase() !== email
   ) {
     throw new APIError(
-      &quot;The submitted email does not match your authenticated account.&quot;,
+      "The submitted email does not match your authenticated account.",
       403
     );
   }
 
   if (!phone) {
-    throw new APIError(&quot;A phone number is required.&quot;, 400);
+    throw new APIError("A phone number is required.", 400);
   }
 
   const existingProfile = await firestoreGet(
@@ -2471,13 +1545,12 @@ async function registerMember(request, env) {
 
   if (existingProfile) {
     throw new APIError(
-      &quot;This account is already registered.&quot;,
+      "This account is already registered.",
       409
     );
   }
 
   let sponsorUid = null;
-  let sponsorProfile = null;
 
   if (suppliedReferralCode) {
     const referralOwner = await getReferralOwner(
@@ -2485,23 +1558,16 @@ async function registerMember(request, env) {
       suppliedReferralCode
     );
 
-    if (!referralOwner) {
-      throw new APIError(
-        &quot;The referral code is invalid.&quot;,
-        400
-      );
-    }
-
     sponsorUid = referralOwner.uid;
 
     if (sponsorUid === uid) {
       throw new APIError(
-        &quot;You cannot use your own referral code.&quot;,
+        "You cannot use your own referral code.",
         400
       );
     }
 
-    sponsorProfile = await firestoreGet(
+    const sponsorProfile = await firestoreGet(
       env,
       CONFIG.COLLECTIONS.USERS,
       sponsorUid
@@ -2509,25 +1575,24 @@ async function registerMember(request, env) {
 
     if (!sponsorProfile) {
       throw new APIError(
-        &quot;The referral account could not be found.&quot;,
+        "The referral account could not be found.",
         400
       );
     }
 
     if (
-      sponsorProfile.status === &quot;suspended&quot; ||
-      sponsorProfile.status === &quot;blocked&quot; ||
-      sponsorProfile.status === &quot;banned&quot;
+      ["suspended", "blocked", "banned"].includes(
+        sponsorProfile.data.status
+      )
     ) {
       throw new APIError(
-        &quot;This referral account cannot be used.&quot;,
+        "This referral account cannot be used.",
         400
       );
     }
   }
 
-  const referralCode = await generateReferralCode(env);
-
+  const referralCode = generateReferralCode();
   const now = new Date().toISOString();
 
   const profile = {
@@ -2536,25 +1601,18 @@ async function registerMember(request, env) {
     name: fullName,
     email,
     phone,
-
-    role: &quot;member&quot;,
-
-    status: &quot;pending&quot;,
-    accountStatus: &quot;pending&quot;,
-
-    registrationStatus: &quot;pending&quot;,
-    paymentStatus: &quot;pending&quot;,
-
+    role: "member",
+    status: "pending",
+    accountStatus: "pending",
+    registrationStatus: "pending",
+    paymentStatus: "pending",
     registrationFee: CONFIG.REGISTRATION_FEE,
-
     cashBalance: 0,
     entertainmentPoints: 0,
     pointsBalance: 0,
-
     referralCode,
     sponsorUid,
     sponsorCode: suppliedReferralCode || null,
-
     createdAt: now,
     updatedAt: now
   };
@@ -2584,9 +1642,7 @@ async function registerMember(request, env) {
           CONFIG.COLLECTIONS.REFERRAL_CODES,
           referralCode
         ),
-        fields: encodeFirestoreFields(
-          referralCodeDocument
-        )
+        fields: encodeFirestoreFields(referralCodeDocument)
       },
       currentDocument: {
         exists: false
@@ -2601,8 +1657,8 @@ async function registerMember(request, env) {
       sponsorUid,
       referredUid: uid,
       referralCode: suppliedReferralCode,
-      status: &quot;pending&quot;,
-      commissionStatus: &quot;pending&quot;,
+      status: "pending",
+      commissionStatus: "pending",
       createdAt: now,
       updatedAt: now
     };
@@ -2624,19 +1680,19 @@ async function registerMember(request, env) {
   await firestoreCommit(env, writes);
 
   return successResponse({
-    message: &quot;Registration completed. Payment approval is required.&quot;,
+    message: "Registration completed. Payment approval is required.",
     uid,
     referralCode,
     registrationFee: CONFIG.REGISTRATION_FEE,
-    registrationStatus: &quot;pending&quot;,
-    paymentStatus: &quot;pending&quot;,
-    status: &quot;pending&quot;
+    registrationStatus: "pending",
+    paymentStatus: "pending",
+    status: "pending"
   }, 201);
 }
 
 
 /* =========================================================
-   2. GET MEMBER PROFILE
+2. GET MEMBER PROFILE
 ========================================================= */
 
 async function getMemberProfile(request, env) {
@@ -2646,26 +1702,20 @@ async function getMemberProfile(request, env) {
   return successResponse({
     profile: {
       uid: auth.uid,
-      fullName: profile.fullName || profile.name || &quot;&quot;,
-      name: profile.name || profile.fullName || &quot;&quot;,
-      email: profile.email || auth.email || &quot;&quot;,
-      phone: profile.phone || &quot;&quot;,
-
-      role: profile.role || &quot;member&quot;,
-      status: profile.status || &quot;pending&quot;,
-
+      fullName: profile.fullName || profile.name || "",
+      name: profile.name || profile.fullName || "",
+      email: profile.email || auth.email || "",
+      phone: profile.phone || "",
+      role: profile.role || "member",
+      status: profile.status || "pending",
       registrationStatus:
-        profile.registrationStatus || &quot;pending&quot;,
-
+        profile.registrationStatus || "pending",
       paymentStatus:
-        profile.paymentStatus || &quot;pending&quot;,
-
-      referralCode: profile.referralCode || &quot;&quot;,
-      sponsorCode: profile.sponsorCode || &quot;&quot;,
-
+        profile.paymentStatus || "pending",
+      referralCode: profile.referralCode || "",
+      sponsorCode: profile.sponsorCode || "",
       cashBalance: getCashBalance(profile),
       entertainmentPoints: getPointsBalance(profile),
-
       createdAt: profile.createdAt || null,
       updatedAt: profile.updatedAt || null
     }
@@ -2674,7 +1724,7 @@ async function getMemberProfile(request, env) {
 
 
 /* =========================================================
-   3. UPDATE MEMBER PROFILE
+3. UPDATE MEMBER PROFILE
 ========================================================= */
 
 async function updateMemberProfile(request, env) {
@@ -2685,12 +1735,12 @@ async function updateMemberProfile(request, env) {
 
   if (body.fullName !== undefined || body.name !== undefined) {
     const fullName = String(
-      body.fullName || body.name || &quot;&quot;
+      body.fullName || body.name || ""
     ).trim();
 
-    if (fullName.length &lt; 2 || fullName.length &gt; 100) {
+    if (fullName.length < 2 || fullName.length > 100) {
       throw new APIError(
-        &quot;The name must contain between 2 and 100 characters.&quot;,
+        "The name must contain between 2 and 100 characters.",
         400
       );
     }
@@ -2700,13 +1750,13 @@ async function updateMemberProfile(request, env) {
   }
 
   if (body.phone !== undefined) {
-    const phone = String(body.phone || &quot;&quot;)
+    const phone = String(body.phone || "")
       .trim()
-      .replace(/\s+/g, &quot;&quot;);
+      .replace(/\s+/g, "");
 
-    if (phone.length &lt; 7 || phone.length &gt; 20) {
+    if (phone.length < 7 || phone.length > 20) {
       throw new APIError(
-        &quot;Please enter a valid phone number.&quot;,
+        "Please enter a valid phone number.",
         400
       );
     }
@@ -2716,7 +1766,7 @@ async function updateMemberProfile(request, env) {
 
   if (Object.keys(allowedFields).length === 0) {
     throw new APIError(
-      &quot;No valid profile information was provided.&quot;,
+      "No valid profile information was provided.",
       400
     );
   }
@@ -2732,18 +1782,19 @@ async function updateMemberProfile(request, env) {
   );
 
   return successResponse({
-    message: &quot;Profile updated successfully.&quot;,
+    message: "Profile updated successfully.",
     updatedFields: Object.keys(allowedFields)
   });
 }
 
 
 /* =========================================================
-   4. MEMBER DASHBOARD
+4. MEMBER DASHBOARD
 ========================================================= */
 
 async function getMemberDashboard(request, env) {
   const auth = await authenticateMember(request, env);
+
   const profile = auth.profile;
   const uid = auth.uid;
 
@@ -2757,14 +1808,17 @@ async function getMemberDashboard(request, env) {
       env,
       CONFIG.COLLECTIONS.REFERRALS
     ),
+
     firestoreGetAll(
       env,
       CONFIG.COLLECTIONS.REFERRAL_COMMISSIONS
     ),
+
     firestoreGetAll(
       env,
       CONFIG.COLLECTIONS.TRANSACTIONS
     ),
+
     firestoreGetAll(
       env,
       CONFIG.COLLECTIONS.NOTIFICATIONS
@@ -2772,32 +1826,35 @@ async function getMemberDashboard(request, env) {
   ]);
 
   const referrals = allReferrals.filter(
-    item =&gt; item.sponsorUid === uid
+    item => item.sponsorUid === uid
   );
 
   const commissions = allCommissions.filter(
-    item =&gt;
+    item =>
       item.referrerUid === uid ||
       item.sponsorUid === uid
   );
 
   const transactions = allTransactions
-    .filter(item =&gt; item.uid === uid)
+    .filter(item => item.uid === uid)
     .sort(sortNewest)
     .slice(0, 10);
 
   const notifications = allNotifications
-    .filter(item =&gt;
+    .filter(item =>
       item.uid === uid ||
       item.targetUid === uid ||
-      item.audience === &quot;all&quot;
+      item.audience === "all"
     )
     .sort(sortNewest)
     .slice(0, 10);
 
   const referralEarnings = commissions.reduce(
-    (total, item) =&gt; {
-      if (item.status === &quot;approved&quot; || item.status === &quot;paid&quot;) {
+    (total, item) => {
+      if (
+        item.status === "approved" ||
+        item.status === "paid"
+      ) {
         return total + Number(item.amount || 0);
       }
 
@@ -2808,24 +1865,24 @@ async function getMemberDashboard(request, env) {
 
   const today = new Date().toISOString().slice(0, 10);
 
-  const tasksToday = transactions.filter(item =&gt;
-    item.type === &quot;task_reward&quot; &amp;&amp;
-    String(item.createdAt || &quot;&quot;).slice(0, 10) === today
+  const tasksToday = transactions.filter(item =>
+    item.type === "task_reward" &&
+    String(item.createdAt || "").slice(0, 10) === today
   ).length;
 
   return successResponse({
     user: {
       uid,
-      fullName: profile.fullName || profile.name || &quot;&quot;,
-      email: profile.email || auth.email || &quot;&quot;,
-      phone: profile.phone || &quot;&quot;,
-      role: profile.role || &quot;member&quot;,
-      status: profile.status || &quot;pending&quot;,
+      fullName: profile.fullName || profile.name || "",
+      email: profile.email || auth.email || "",
+      phone: profile.phone || "",
+      role: profile.role || "member",
+      status: profile.status || "pending",
       registrationStatus:
-        profile.registrationStatus || &quot;pending&quot;,
+        profile.registrationStatus || "pending",
       paymentStatus:
-        profile.paymentStatus || &quot;pending&quot;,
-      referralCode: profile.referralCode || &quot;&quot;
+        profile.paymentStatus || "pending",
+      referralCode: profile.referralCode || ""
     },
 
     balances: {
@@ -2836,11 +1893,13 @@ async function getMemberDashboard(request, env) {
 
     referrals: {
       total: referrals.length,
+
       active: referrals.filter(
-        item =&gt; item.status === &quot;active&quot;
+        item => item.status === "active"
       ).length,
+
       pending: referrals.filter(
-        item =&gt; item.status === &quot;pending&quot;
+        item => item.status === "pending"
       ).length
     },
 
@@ -2857,32 +1916,27 @@ async function getMemberDashboard(request, env) {
     recentTransactions: transactions,
     notifications
   });
-}
-
-
-/* =========================================================
-   5. SUBMIT REGISTRATION PAYMENT
+}/* =========================================================
+5. SUBMIT REGISTRATION PAYMENT
 ========================================================= */
-
 async function submitRegistrationPayment(request, env) {
   const auth = await authenticateMember(request, env);
   const body = await readJSON(request);
-
   const profile = auth.profile;
 
   if (
-    profile.paymentStatus === &quot;approved&quot; &amp;&amp;
-    profile.registrationStatus === &quot;approved&quot;
+    profile.paymentStatus === "approved" &&
+    profile.registrationStatus === "approved"
   ) {
     throw new APIError(
-      &quot;Your registration payment has already been approved.&quot;,
+      "Your registration payment has already been approved.",
       409
     );
   }
 
-  const method = String(body.method || &quot;&quot;).trim();
+  const method = String(body.method || "").trim();
   const reference = String(
-    body.reference || body.transactionReference || &quot;&quot;
+    body.reference || body.transactionReference || ""
   ).trim();
 
   const amount = Number(
@@ -2891,7 +1945,7 @@ async function submitRegistrationPayment(request, env) {
 
   if (!CONFIG.PAYMENT_METHODS.includes(method)) {
     throw new APIError(
-      &quot;The selected payment method is not supported.&quot;,
+      "The selected payment method is not supported.",
       400
     );
   }
@@ -2903,9 +1957,9 @@ async function submitRegistrationPayment(request, env) {
     );
   }
 
-  if (!reference || reference.length &lt; 3) {
+  if (!reference || reference.length < 3) {
     throw new APIError(
-      &quot;A valid payment reference is required.&quot;,
+      "A valid payment reference is required.",
       400
     );
   }
@@ -2915,14 +1969,14 @@ async function submitRegistrationPayment(request, env) {
     CONFIG.COLLECTIONS.REGISTRATION_PAYMENTS
   );
 
-  const alreadyPending = existingPayments.some(item =&gt;
-    item.uid === auth.uid &amp;&amp;
-    item.status === &quot;pending&quot;
+  const alreadyPending = existingPayments.some(item =>
+    item.uid === auth.uid &&
+    item.status === "pending"
   );
 
   if (alreadyPending) {
     throw new APIError(
-      &quot;You already have a registration payment awaiting review.&quot;,
+      "You already have a registration payment awaiting review.",
       409
     );
   }
@@ -2933,17 +1987,14 @@ async function submitRegistrationPayment(request, env) {
   const payment = {
     uid: auth.uid,
     userId: auth.uid,
-    fullName: profile.fullName || profile.name || &quot;&quot;,
-    email: profile.email || auth.email || &quot;&quot;,
-
+    fullName: profile.fullName || profile.name || "",
+    email: profile.email || auth.email || "",
     amount,
-    currency: &quot;FC&quot;,
+    currency: "FC",
     method,
     reference,
-
-    status: &quot;pending&quot;,
-    type: &quot;registration&quot;,
-
+    status: "pending",
+    type: "registration",
     createdAt: now,
     updatedAt: now
   };
@@ -2956,18 +2007,16 @@ async function submitRegistrationPayment(request, env) {
   );
 
   return successResponse({
-    message: &quot;Registration payment submitted for review.&quot;,
+    message: "Registration payment submitted for review.",
     paymentId,
     amount,
-    status: &quot;pending&quot;
+    status: "pending"
   }, 201);
 }
 
-
 /* =========================================================
-   6. MEMBER REFERRALS
+6. MEMBER REFERRALS
 ========================================================= */
-
 async function getMemberReferrals(request, env) {
   const auth = await authenticateMember(request, env);
 
@@ -2986,31 +2035,34 @@ async function getMemberReferrals(request, env) {
   ]);
 
   const referrals = allReferrals
-    .filter(item =&gt; item.sponsorUid === auth.uid)
+    .filter(item => item.sponsorUid === auth.uid)
     .sort(sortNewest);
 
   const commissions = allCommissions
-    .filter(item =&gt;
+    .filter(item =>
       item.referrerUid === auth.uid ||
       item.sponsorUid === auth.uid
     )
     .sort(sortNewest);
 
   return successResponse({
-    referralCode: auth.profile.referralCode || &quot;&quot;,
+    referralCode: auth.profile.referralCode || "",
     referrals,
     commissions,
     totals: {
       referrals: referrals.length,
+
       active: referrals.filter(
-        item =&gt; item.status === &quot;active&quot;
+        item => item.status === "active"
       ).length,
+
       pending: referrals.filter(
-        item =&gt; item.status === &quot;pending&quot;
+        item => item.status === "pending"
       ).length,
+
       earned: commissions.reduce(
-                 (sum, item) =&gt;
-          [&quot;approved&quot;, &quot;paid&quot;].includes(item.status)
+        (sum, item) =>
+          ["approved", "paid"].includes(item.status)
             ? sum + Number(item.amount || 0)
             : sum,
         0
@@ -3019,11 +2071,9 @@ async function getMemberReferrals(request, env) {
   });
 }
 
-
 /* =========================================================
-   7. CREATE DEPOSIT REQUEST
+7. CREATE DEPOSIT REQUEST
 ========================================================= */
-
 async function createDepositRequest(request, env) {
   const auth = await authenticateMember(request, env);
   const body = await readJSON(request);
@@ -3031,21 +2081,22 @@ async function createDepositRequest(request, env) {
   assertMemberCanTransact(auth.profile);
 
   const amount = assertPositiveAmount(body.amount);
-  const method = String(body.method || &quot;&quot;).trim();
+  const method = String(body.method || "").trim();
+
   const reference = String(
-    body.reference || body.transactionReference || &quot;&quot;
+    body.reference || body.transactionReference || ""
   ).trim();
 
   if (!CONFIG.PAYMENT_METHODS.includes(method)) {
     throw new APIError(
-      &quot;The selected deposit method is not supported.&quot;,
+      "The selected deposit method is not supported.",
       400
     );
   }
 
-  if (!reference || reference.length &lt; 3) {
+  if (!reference || reference.length < 3) {
     throw new APIError(
-      &quot;A valid transaction reference is required.&quot;,
+      "A valid transaction reference is required.",
       400
     );
   }
@@ -3057,10 +2108,10 @@ async function createDepositRequest(request, env) {
     uid: auth.uid,
     userId: auth.uid,
     amount,
-    currency: &quot;FC&quot;,
+    currency: "FC",
     method,
     reference,
-    status: &quot;pending&quot;,
+    status: "pending",
     createdAt: now,
     updatedAt: now
   };
@@ -3073,18 +2124,16 @@ async function createDepositRequest(request, env) {
   );
 
   return successResponse({
-    message: &quot;Deposit request submitted for admin review.&quot;,
+    message: "Deposit request submitted for admin review.",
     depositId,
     amount,
-    status: &quot;pending&quot;
+    status: "pending"
   }, 201);
 }
 
-
 /* =========================================================
-   8. GET MEMBER DEPOSITS
+8. GET MEMBER DEPOSITS
 ========================================================= */
-
 async function getMemberDeposits(request, env) {
   const auth = await authenticateMember(request, env);
 
@@ -3094,7 +2143,7 @@ async function getMemberDeposits(request, env) {
   );
 
   const deposits = allDeposits
-    .filter(item =&gt; item.uid === auth.uid)
+    .filter(item => item.uid === auth.uid)
     .sort(sortNewest);
 
   return successResponse({
@@ -3103,11 +2152,9 @@ async function getMemberDeposits(request, env) {
   });
 }
 
-
 /* =========================================================
-   9. CREATE WITHDRAWAL REQUEST
+9. CREATE WITHDRAWAL REQUEST
 ========================================================= */
-
 async function createWithdrawalRequest(request, env) {
   const auth = await authenticateMember(request, env);
   const body = await readJSON(request);
@@ -3116,33 +2163,33 @@ async function createWithdrawalRequest(request, env) {
 
   const amount = assertPositiveAmount(body.amount);
 
-  if (amount &lt; CONFIG.MIN_WITHDRAWAL) {
+  if (amount < CONFIG.MIN_WITHDRAWAL) {
     throw new APIError(
       `The minimum withdrawal is ${CONFIG.MIN_WITHDRAWAL} FC.`,
       400
     );
   }
 
-  const method = String(body.method || &quot;&quot;).trim();
+  const method = String(body.method || "").trim();
 
   if (!CONFIG.PAYMENT_METHODS.includes(method)) {
     throw new APIError(
-      &quot;The selected withdrawal method is not supported.&quot;,
+      "The selected withdrawal method is not supported.",
       400
     );
   }
 
   const accountName = String(
-    body.accountName || body.name || &quot;&quot;
+    body.accountName || body.name || ""
   ).trim();
 
   const accountNumber = String(
-    body.accountNumber || body.phone || &quot;&quot;
+    body.accountNumber || body.phone || ""
   ).trim();
 
   if (!accountName || !accountNumber) {
     throw new APIError(
-      &quot;The account holder name and account number are required.&quot;,
+      "The account holder name and account number are required.",
       400
     );
   }
@@ -3155,32 +2202,32 @@ async function createWithdrawalRequest(request, env) {
     uid: auth.uid,
     userId: auth.uid,
     amount,
-    currency: &quot;FC&quot;,
+    currency: "FC",
     method,
     accountName,
     accountNumber,
-    status: &quot;pending&quot;,
+    status: "pending",
     createdAt: now,
     updatedAt: now
   };
 
   const transaction = {
     uid: auth.uid,
-    type: &quot;withdrawal_request&quot;,
-    direction: &quot;debit&quot;,
+    type: "withdrawal_request",
+    direction: "debit",
     amount,
-    currency: &quot;FC&quot;,
-    status: &quot;pending&quot;,
-    description: &quot;Withdrawal request&quot;,
+    currency: "FC",
+    status: "pending",
+    description: "Withdrawal request",
     referenceId: withdrawalId,
     createdAt: now
   };
 
   const currentBalance = getCashBalance(auth.profile);
 
-  if (currentBalance &lt; amount) {
+  if (currentBalance < amount) {
     throw new APIError(
-      &quot;Insufficient wallet balance.&quot;,
+      "Insufficient wallet balance.",
       400
     );
   }
@@ -3202,7 +2249,7 @@ async function createWithdrawalRequest(request, env) {
         fields: encodeFirestoreFields(updatedProfile)
       },
       updateMask: {
-        fieldPaths: [&quot;cashBalance&quot;, &quot;updatedAt&quot;]
+        fieldPaths: ["cashBalance", "updatedAt"]
       },
       currentDocument: {
         updateTime: auth.profileUpdateTime
@@ -3237,20 +2284,18 @@ async function createWithdrawalRequest(request, env) {
   await firestoreCommit(env, writes);
 
   return successResponse({
-    message: &quot;Withdrawal request submitted successfully.&quot;,
+    message: "Withdrawal request submitted successfully.",
     withdrawalId,
     amount,
     remainingBalance: newBalance,
-    status: &quot;pending&quot;,
-    note: &quot;The transfer is processed manually after admin approval.&quot;
+    status: "pending",
+    note: "The transfer is processed manually after admin approval."
   }, 201);
 }
 
-
 /* =========================================================
-   10. GET MEMBER WITHDRAWALS
+10. GET MEMBER WITHDRAWALS
 ========================================================= */
-
 async function getMemberWithdrawals(request, env) {
   const auth = await authenticateMember(request, env);
 
@@ -3260,7 +2305,7 @@ async function getMemberWithdrawals(request, env) {
   );
 
   const withdrawals = allWithdrawals
-    .filter(item =&gt; item.uid === auth.uid)
+    .filter(item => item.uid === auth.uid)
     .sort(sortNewest);
 
   return successResponse({
@@ -3269,11 +2314,9 @@ async function getMemberWithdrawals(request, env) {
   });
 }
 
-
 /* =========================================================
-   11. GET MEMBER TRANSACTIONS
+11. GET MEMBER TRANSACTIONS
 ========================================================= */
-
 async function getMemberTransactions(request, env) {
   const auth = await authenticateMember(request, env);
 
@@ -3283,7 +2326,7 @@ async function getMemberTransactions(request, env) {
   );
 
   const transactions = allTransactions
-    .filter(item =&gt; item.uid === auth.uid)
+    .filter(item => item.uid === auth.uid)
     .sort(sortNewest);
 
   return successResponse({
@@ -3292,11 +2335,9 @@ async function getMemberTransactions(request, env) {
   });
 }
 
-
 /* =========================================================
-   12. GET MEMBER NOTIFICATIONS
+12. GET MEMBER NOTIFICATIONS
 ========================================================= */
-
 async function getMemberNotifications(request, env) {
   const auth = await authenticateMember(request, env);
 
@@ -3306,27 +2347,26 @@ async function getMemberNotifications(request, env) {
   );
 
   const notifications = allNotifications
-    .filter(item =&gt;
+    .filter(item =>
       item.uid === auth.uid ||
       item.targetUid === auth.uid ||
-      item.audience === &quot;all&quot;
+      item.audience === "all"
     )
     .sort(sortNewest);
 
   return successResponse({
     notifications,
     total: notifications.length,
+
     unread: notifications.filter(
-      item =&gt; item.read !== true
+      item => item.read !== true
     ).length
   });
 }
 
-
 /* =========================================================
-   13. MARK NOTIFICATION AS READ
+13. MARK NOTIFICATION AS READ
 ========================================================= */
-
 async function markNotificationAsRead(
   request,
   env,
@@ -3336,7 +2376,7 @@ async function markNotificationAsRead(
 
   if (!notificationId) {
     throw new APIError(
-      &quot;Notification ID is required.&quot;,
+      "Notification ID is required.",
       400
     );
   }
@@ -3349,7 +2389,7 @@ async function markNotificationAsRead(
 
   if (!notification) {
     throw new APIError(
-      &quot;Notification not found.&quot;,
+      "Notification not found.",
       404
     );
   }
@@ -3357,11 +2397,11 @@ async function markNotificationAsRead(
   const belongsToMember =
     notification.uid === auth.uid ||
     notification.targetUid === auth.uid ||
-    notification.audience === &quot;all&quot;;
+    notification.audience === "all";
 
   if (!belongsToMember) {
     throw new APIError(
-      &quot;You cannot access this notification.&quot;,
+      "You cannot access this notification.",
       403
     );
   }
@@ -3384,23 +2424,15 @@ async function markNotificationAsRead(
   );
 
   return successResponse({
-    message: &quot;Notification marked as read.&quot;
+    message: "Notification marked as read."
   });
-}
-
-
-/* =========================================================
-   END OF PART 4
-   NEXT: PART 5 — ADMIN DASHBOARD AND USER MANAGEMENT
-========================================================= *//* =========================================================
-   PART 5 — ADMIN DASHBOARD AND USER MANAGEMENT
+}/* =========================================================
+PART 5 — ADMIN DASHBOARD AND USER MANAGEMENT
 ========================================================= */
 
-
 /* =========================================================
-   1. CREATE ADMIN ACTIVITY LOG
+1. CREATE ADMIN ACTIVITY LOG
 ========================================================= */
-
 async function createAdminLog(
   env,
   adminUid,
@@ -3429,11 +2461,9 @@ async function createAdminLog(
   return logId;
 }
 
-
 /* =========================================================
-   2. GET ADMIN DASHBOARD STATISTICS
+2. GET ADMIN DASHBOARD STATISTICS
 ========================================================= */
-
 async function getAdminDashboard(request, env) {
   const admin = await authenticateAdmin(request, env);
 
@@ -3458,61 +2488,59 @@ async function getAdminDashboard(request, env) {
   ]);
 
   const activeUsers = users.filter(
-    user =&gt; user.status === &quot;active&quot;
+    user => user.status === "active"
   );
 
   const pendingUsers = users.filter(
-    user =&gt;
-      user.status === &quot;pending&quot; ||
-      user.registrationStatus === &quot;pending&quot;
+    user =>
+      user.status === "pending" ||
+      user.registrationStatus === "pending"
   );
 
   const suspendedUsers = users.filter(
-    user =&gt;
-      user.status === &quot;suspended&quot; ||
-      user.status === &quot;blocked&quot; ||
-      user.status === &quot;banned&quot;
+    user =>
+      ["suspended", "blocked", "banned"].includes(user.status)
   );
 
   const approvedRegistrationPayments =
     registrationPayments.filter(
-      item =&gt; item.status === &quot;approved&quot;
+      item => item.status === "approved"
     );
 
   const pendingRegistrationPayments =
     registrationPayments.filter(
-      item =&gt; item.status === &quot;pending&quot;
+      item => item.status === "pending"
     );
 
   const pendingDeposits = deposits.filter(
-    item =&gt; item.status === &quot;pending&quot;
+    item => item.status === "pending"
   );
 
   const approvedDeposits = deposits.filter(
-    item =&gt; item.status === &quot;approved&quot;
+    item => item.status === "approved"
   );
 
   const pendingWithdrawals = withdrawals.filter(
-    item =&gt; item.status === &quot;pending&quot;
+    item => item.status === "pending"
   );
 
   const paidWithdrawals = withdrawals.filter(
-    item =&gt; item.status === &quot;paid&quot;
+    item => item.status === "paid"
   );
 
   const totalApprovedDeposits = approvedDeposits.reduce(
-    (sum, item) =&gt; sum + Number(item.amount || 0),
+    (sum, item) => sum + Number(item.amount || 0),
     0
   );
 
   const totalPaidWithdrawals = paidWithdrawals.reduce(
-    (sum, item) =&gt; sum + Number(item.amount || 0),
+    (sum, item) => sum + Number(item.amount || 0),
     0
   );
 
   const totalRegistrationRevenue =
     approvedRegistrationPayments.reduce(
-      (sum, item) =&gt; sum + Number(item.amount || 0),
+      (sum, item) => sum + Number(item.amount || 0),
       0
     );
 
@@ -3567,11 +2595,9 @@ async function getAdminDashboard(request, env) {
   });
 }
 
-
 /* =========================================================
-   3. GET ALL USERS
+3. GET ALL USERS
 ========================================================= */
-
 async function getAdminUsers(request, env) {
   await authenticateAdmin(request, env);
 
@@ -3588,11 +2614,9 @@ async function getAdminUsers(request, env) {
   });
 }
 
-
 /* =========================================================
-   4. GET USER DETAILS
+4. GET USER DETAILS
 ========================================================= */
-
 async function getAdminUserDetails(
   request,
   env,
@@ -3602,7 +2626,7 @@ async function getAdminUserDetails(
 
   if (!targetUid) {
     throw new APIError(
-      &quot;User ID is required.&quot;,
+      "User ID is required.",
       400
     );
   }
@@ -3627,7 +2651,7 @@ async function getAdminUserDetails(
 
   if (!user) {
     throw new APIError(
-      &quot;User not found.&quot;,
+      "User not found.",
       404
     );
   }
@@ -3639,43 +2663,41 @@ async function getAdminUserDetails(
     },
 
     referrals: referrals.filter(
-      item =&gt;
+      item =>
         item.sponsorUid === targetUid ||
         item.referredUid === targetUid
     ),
 
     commissions: commissions.filter(
-      item =&gt;
+      item =>
         item.referrerUid === targetUid ||
         item.sponsorUid === targetUid ||
         item.referredUid === targetUid
     ),
 
-    transactions: transactions.filter(
-      item =&gt; item.uid === targetUid
-    ).sort(sortNewest),
+    transactions: transactions
+      .filter(item => item.uid === targetUid)
+      .sort(sortNewest),
 
-    registrationPayments: registrationPayments.filter(
-      item =&gt; item.uid === targetUid
-    ).sort(sortNewest),
+    registrationPayments: registrationPayments
+      .filter(item => item.uid === targetUid)
+      .sort(sortNewest),
 
-    deposits: deposits.filter(
-      item =&gt; item.uid === targetUid
-    ).sort(sortNewest),
+    deposits: deposits
+      .filter(item => item.uid === targetUid)
+      .sort(sortNewest),
 
-    withdrawals: withdrawals.filter(
-      item =&gt; item.uid === targetUid
-    ).sort(sortNewest),
+    withdrawals: withdrawals
+      .filter(item => item.uid === targetUid)
+      .sort(sortNewest),
 
     requestedBy: admin.email
   });
 }
 
-
 /* =========================================================
-   5. UPDATE USER ACCOUNT STATUS
+5. UPDATE USER ACCOUNT STATUS
 ========================================================= */
-
 async function updateUserStatus(
   request,
   env,
@@ -3686,32 +2708,32 @@ async function updateUserStatus(
 
   if (!targetUid) {
     throw new APIError(
-      &quot;User ID is required.&quot;,
+      "User ID is required.",
       400
     );
   }
 
   if (targetUid === admin.uid) {
     throw new APIError(
-      &quot;You cannot change your own administrator account status.&quot;,
+      "You cannot change your own administrator account status.",
       403
     );
   }
 
   const allowedStatuses = [
-    &quot;active&quot;,
-    &quot;suspended&quot;,
-    &quot;blocked&quot;,
-    &quot;banned&quot;
+    "active",
+    "suspended",
+    "blocked",
+    "banned"
   ];
 
-  const status = String(body.status || &quot;&quot;)
+  const status = String(body.status || "")
     .trim()
     .toLowerCase();
 
   if (!allowedStatuses.includes(status)) {
     throw new APIError(
-      &quot;Invalid account status.&quot;,
+      "Invalid account status.",
       400
     );
   }
@@ -3724,20 +2746,20 @@ async function updateUserStatus(
 
   if (!user) {
     throw new APIError(
-      &quot;User not found.&quot;,
+      "User not found.",
       404
     );
   }
 
   if (
-    status === &quot;active&quot; &amp;&amp;
+    status === "active" &&
     (
-      user.paymentStatus !== &quot;approved&quot; ||
-      user.registrationStatus !== &quot;approved&quot;
+      user.paymentStatus !== "approved" ||
+      user.registrationStatus !== "approved"
     )
   ) {
     throw new APIError(
-      &quot;The user must have an approved registration payment before activation.&quot;,
+      "The user must have an approved registration payment before activation.",
       400
     );
   }
@@ -3759,26 +2781,24 @@ async function updateUserStatus(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;USER_STATUS_UPDATED&quot;,
+    "USER_STATUS_UPDATED",
     targetUid,
     {
-      previousStatus: user.status || &quot;unknown&quot;,
+      previousStatus: user.status || "unknown",
       newStatus: status
     }
   );
 
   return successResponse({
-    message: &quot;User account status updated.&quot;,
+    message: "User account status updated.",
     uid: targetUid,
     status
   });
 }
 
-
 /* =========================================================
-   6. UPDATE USER PROFILE INFORMATION
+6. UPDATE USER PROFILE INFORMATION
 ========================================================= */
-
 async function updateAdminUser(
   request,
   env,
@@ -3789,7 +2809,7 @@ async function updateAdminUser(
 
   if (!targetUid) {
     throw new APIError(
-      &quot;User ID is required.&quot;,
+      "User ID is required.",
       400
     );
   }
@@ -3802,21 +2822,27 @@ async function updateAdminUser(
 
   if (!user) {
     throw new APIError(
-      &quot;User not found.&quot;,
+      "User not found.",
       404
     );
   }
 
   const updates = {};
 
-  if (body.fullName !== undefined || body.name !== undefined) {
+  if (
+    body.fullName !== undefined ||
+    body.name !== undefined
+  ) {
     const fullName = String(
-      body.fullName || body.name || &quot;&quot;
+      body.fullName || body.name || ""
     ).trim();
 
-    if (fullName.length &lt; 2 || fullName.length &gt; 100) {
+    if (
+      fullName.length < 2 ||
+      fullName.length > 100
+    ) {
       throw new APIError(
-        &quot;Invalid user name.&quot;,
+        "Invalid user name.",
         400
       );
     }
@@ -3826,13 +2852,16 @@ async function updateAdminUser(
   }
 
   if (body.phone !== undefined) {
-    const phone = String(body.phone || &quot;&quot;)
+    const phone = String(body.phone || "")
       .trim()
-      .replace(/\s+/g, &quot;&quot;);
+      .replace(/\s+/g, "");
 
-    if (phone.length &lt; 7 || phone.length &gt; 20) {
+    if (
+      phone.length < 7 ||
+      phone.length > 20
+    ) {
       throw new APIError(
-        &quot;Invalid phone number.&quot;,
+        "Invalid phone number.",
         400
       );
     }
@@ -3841,21 +2870,23 @@ async function updateAdminUser(
   }
 
   if (body.role !== undefined) {
-    const role = String(body.role).trim().toLowerCase();
+    const role = String(body.role)
+      .trim()
+      .toLowerCase();
 
-    if (role !== &quot;member&quot;) {
+    if (role !== "member") {
       throw new APIError(
-        &quot;Administrator roles cannot be assigned through this endpoint.&quot;,
+        "Administrator roles cannot be assigned through this endpoint.",
         403
       );
     }
 
-    updates.role = &quot;member&quot;;
+    updates.role = "member";
   }
 
   if (Object.keys(updates).length === 0) {
     throw new APIError(
-      &quot;No supported user fields were provided.&quot;,
+      "No supported user fields were provided.",
       400
     );
   }
@@ -3873,7 +2904,7 @@ async function updateAdminUser(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;USER_PROFILE_UPDATED&quot;,
+    "USER_PROFILE_UPDATED",
     targetUid,
     {
       fields: Object.keys(updates)
@@ -3881,17 +2912,15 @@ async function updateAdminUser(
   );
 
   return successResponse({
-    message: &quot;User information updated.&quot;,
+    message: "User information updated.",
     uid: targetUid,
     updatedFields: Object.keys(updates)
   });
 }
 
-
 /* =========================================================
-   7. GET ADMIN ACTIVITY LOGS
+7. GET ADMIN ACTIVITY LOGS
 ========================================================= */
-
 async function getAdminActivityLogs(request, env) {
   await authenticateAdmin(request, env);
 
@@ -3908,11 +2937,9 @@ async function getAdminActivityLogs(request, env) {
   });
 }
 
-
 /* =========================================================
-   8. GET ALL REFERRALS
+8. GET ALL REFERRALS
 ========================================================= */
-
 async function getAdminReferrals(request, env) {
   await authenticateAdmin(request, env);
 
@@ -3930,28 +2957,27 @@ async function getAdminReferrals(request, env) {
   return successResponse({
     referrals,
     commissions,
+
     totals: {
       referrals: referrals.length,
       commissions: commissions.length,
 
       approvedCommissions: commissions.filter(
-        item =&gt;
-          item.status === &quot;approved&quot; ||
-          item.status === &quot;paid&quot;
+        item =>
+          item.status === "approved" ||
+          item.status === "paid"
       ).length,
 
       pendingCommissions: commissions.filter(
-        item =&gt; item.status === &quot;pending&quot;
+        item => item.status === "pending"
       ).length
     }
   });
 }
 
-
 /* =========================================================
-   9. GET ADMIN TRANSACTIONS
+9. GET ADMIN TRANSACTIONS
 ========================================================= */
-
 async function getAdminTransactions(request, env) {
   await authenticateAdmin(request, env);
 
@@ -3968,11 +2994,9 @@ async function getAdminTransactions(request, env) {
   });
 }
 
-
 /* =========================================================
-   10. GET ADMIN NOTIFICATIONS
+10. GET ADMIN NOTIFICATIONS
 ========================================================= */
-
 async function getAdminNotifications(request, env) {
   await authenticateAdmin(request, env);
 
@@ -3989,29 +3013,24 @@ async function getAdminNotifications(request, env) {
   });
 }
 
-
 /* =========================================================
-   END OF PART 5
-   PART 6 — REGISTRATION APPROVAL, DEPOSITS
-   AND REFERRAL COMMISSIONS
+END OF PART 5
 ========================================================= *//* =========================================================
-   PART 6 — REGISTRATION APPROVAL, DEPOSITS
-   AND REFERRAL COMMISSIONS
+PART 6 — REGISTRATION APPROVAL, DEPOSITS
+AND REFERRAL COMMISSIONS
 ========================================================= */
-
 
 /* =========================================================
-   1. AWARD ONE REFERRAL COMMISSION
+1. AWARD ONE REFERRAL COMMISSION
 ========================================================= */
-
 async function awardReferralCommission(
-     env,
+  env,
   referredUid,
   recipientUid,
   level,
   amount
 ) {
-  if (!recipientUid || amount &lt;= 0) {
+  if (!recipientUid || amount <= 0) {
     return false;
   }
 
@@ -4034,7 +3053,7 @@ async function awardReferralCommission(
     recipientUid
   );
 
-  if (!recipient || recipient.status !== &quot;active&quot;) {
+  if (!recipient || recipient.status !== "active") {
     return false;
   }
 
@@ -4042,13 +3061,12 @@ async function awardReferralCommission(
 
   if (!recipientUpdateTime) {
     throw new APIError(
-      &quot;Unable to verify referral account version.&quot;,
+      "Unable to verify referral account version.",
       409
     );
   }
 
   const now = new Date().toISOString();
-
   const currentBalance = getCashBalance(recipient);
   const newBalance = currentBalance + amount;
 
@@ -4059,8 +3077,8 @@ async function awardReferralCommission(
     referredUid,
     level,
     amount,
-    currency: &quot;FC&quot;,
-    status: &quot;approved&quot;,
+    currency: "FC",
+    status: "approved",
     createdAt: now,
     updatedAt: now
   };
@@ -4069,11 +3087,11 @@ async function awardReferralCommission(
 
   const transaction = {
     uid: recipientUid,
-    type: &quot;referral_commission&quot;,
-    direction: &quot;credit&quot;,
+    type: "referral_commission",
+    direction: "credit",
     amount,
-    currency: &quot;FC&quot;,
-    status: &quot;completed&quot;,
+    currency: "FC",
+    status: "completed",
     description: `Level ${level} referral commission`,
     referenceId: commissionId,
     createdAt: now
@@ -4092,7 +3110,7 @@ async function awardReferralCommission(
         })
       },
       updateMask: {
-        fieldPaths: [&quot;cashBalance&quot;, &quot;updatedAt&quot;]
+        fieldPaths: ["cashBalance", "updatedAt"]
       },
       currentDocument: {
         updateTime: recipientUpdateTime
@@ -4125,25 +3143,23 @@ async function awardReferralCommission(
   ];
 
   await firestoreCommit(env, writes);
-
   return true;
 }
 
-
 /* =========================================================
-   2. PROCESS REFERRAL COMMISSIONS
+2. PROCESS REFERRAL COMMISSIONS
 ========================================================= */
-
 async function processReferralCommissions(
   env,
   activatedUser
 ) {
   const referredUid = activatedUser.uid;
-
   const levels = CONFIG.REFERRAL_COMMISSIONS;
-  let currentSponsorUid = activatedUser.sponsorUid || null;
 
-  for (let level = 1; level &lt;= 3; level++) {
+  let currentSponsorUid =
+    activatedUser.sponsorUid || null;
+
+  for (let level = 1; level <= 3; level++) {
     if (!currentSponsorUid) {
       break;
     }
@@ -4162,7 +3178,7 @@ async function processReferralCommissions(
       levels[`LEVEL_${level}`] || 0
     );
 
-    if (amount &gt; 0 &amp;&amp; sponsor.status === &quot;active&quot;) {
+    if (amount > 0 && sponsor.status === "active") {
       await awardReferralCommission(
         env,
         referredUid,
@@ -4191,8 +3207,8 @@ async function processReferralCommissions(
         CONFIG.COLLECTIONS.REFERRALS,
         referralId,
         {
-          status: &quot;active&quot;,
-          commissionStatus: &quot;processed&quot;,
+          status: "active",
+          commissionStatus: "processed",
           activatedAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         },
@@ -4202,11 +3218,9 @@ async function processReferralCommissions(
   }
 }
 
-
 /* =========================================================
-   3. APPROVE REGISTRATION PAYMENT
+3. APPROVE REGISTRATION PAYMENT
 ========================================================= */
-
 async function approveRegistrationPayment(
   request,
   env,
@@ -4216,7 +3230,7 @@ async function approveRegistrationPayment(
 
   if (!paymentId) {
     throw new APIError(
-      &quot;Registration payment ID is required.&quot;,
+      "Registration payment ID is required.",
       400
     );
   }
@@ -4229,21 +3243,21 @@ async function approveRegistrationPayment(
 
   if (!payment) {
     throw new APIError(
-      &quot;Registration payment not found.&quot;,
+      "Registration payment not found.",
       404
     );
   }
 
-  if (payment.status === &quot;approved&quot;) {
+  if (payment.status === "approved") {
     throw new APIError(
-      &quot;This registration payment has already been approved.&quot;,
+      "This registration payment has already been approved.",
       409
     );
   }
 
-  if (payment.status !== &quot;pending&quot;) {
+  if (payment.status !== "pending") {
     throw new APIError(
-      &quot;Only pending registration payments can be approved.&quot;,
+      "Only pending registration payments can be approved.",
       400
     );
   }
@@ -4252,7 +3266,7 @@ async function approveRegistrationPayment(
 
   if (!uid) {
     throw new APIError(
-      &quot;The payment does not contain a valid user ID.&quot;,
+      "The payment does not contain a valid user ID.",
       400
     );
   }
@@ -4265,7 +3279,7 @@ async function approveRegistrationPayment(
 
   if (!user) {
     throw new APIError(
-      &quot;The associated user account was not found.&quot;,
+      "The associated user account was not found.",
       404
     );
   }
@@ -4274,7 +3288,7 @@ async function approveRegistrationPayment(
 
   if (amount !== CONFIG.REGISTRATION_FEE) {
     throw new APIError(
-      &quot;The registration payment amount is incorrect.&quot;,
+      "The registration payment amount is incorrect.",
       400
     );
   }
@@ -4282,17 +3296,17 @@ async function approveRegistrationPayment(
   const now = new Date().toISOString();
 
   const approvedPayment = {
-    status: &quot;approved&quot;,
+    status: "approved",
     approvedBy: admin.uid,
     approvedAt: now,
     updatedAt: now
   };
 
   const activatedUser = {
-    paymentStatus: &quot;approved&quot;,
-    registrationStatus: &quot;approved&quot;,
-    status: &quot;active&quot;,
-    accountStatus: &quot;active&quot;,
+    paymentStatus: "approved",
+    registrationStatus: "approved",
+    status: "active",
+    accountStatus: "active",
     activatedAt: now,
     updatedAt: now
   };
@@ -4308,10 +3322,10 @@ async function approveRegistrationPayment(
       },
       updateMask: {
         fieldPaths: [
-          &quot;status&quot;,
-          &quot;approvedBy&quot;,
-          &quot;approvedAt&quot;,
-          &quot;updatedAt&quot;
+          "status",
+          "approvedBy",
+          "approvedAt",
+          "updatedAt"
         ]
       },
       currentDocument: {
@@ -4328,12 +3342,12 @@ async function approveRegistrationPayment(
       },
       updateMask: {
         fieldPaths: [
-          &quot;paymentStatus&quot;,
-          &quot;registrationStatus&quot;,
-          &quot;status&quot;,
-          &quot;accountStatus&quot;,
-          &quot;activatedAt&quot;,
-          &quot;updatedAt&quot;
+          "paymentStatus",
+          "registrationStatus",
+          "status",
+          "accountStatus",
+          "activatedAt",
+          "updatedAt"
         ]
       },
       currentDocument: {
@@ -4353,7 +3367,7 @@ async function approveRegistrationPayment(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;REGISTRATION_PAYMENT_APPROVED&quot;,
+    "REGISTRATION_PAYMENT_APPROVED",
     uid,
     {
       paymentId,
@@ -4367,21 +3381,19 @@ async function approveRegistrationPayment(
   );
 
   return successResponse({
-    message: &quot;Registration payment approved. User activated.&quot;,
+    message: "Registration payment approved. User activated.",
     paymentId,
     uid,
     amount,
-    paymentStatus: &quot;approved&quot;,
-    registrationStatus: &quot;approved&quot;,
-    accountStatus: &quot;active&quot;
+    paymentStatus: "approved",
+    registrationStatus: "approved",
+    accountStatus: "active"
   });
 }
 
-
 /* =========================================================
-   4. REJECT REGISTRATION PAYMENT
+4. REJECT REGISTRATION PAYMENT
 ========================================================= */
-
 async function rejectRegistrationPayment(
   request,
   env,
@@ -4392,7 +3404,7 @@ async function rejectRegistrationPayment(
 
   if (!paymentId) {
     throw new APIError(
-      &quot;Registration payment ID is required.&quot;,
+      "Registration payment ID is required.",
       400
     );
   }
@@ -4405,20 +3417,20 @@ async function rejectRegistrationPayment(
 
   if (!payment) {
     throw new APIError(
-      &quot;Registration payment not found.&quot;,
+      "Registration payment not found.",
       404
     );
   }
 
-  if (payment.status !== &quot;pending&quot;) {
+  if (payment.status !== "pending") {
     throw new APIError(
-      &quot;Only pending registration payments can be rejected.&quot;,
+      "Only pending registration payments can be rejected.",
       400
     );
   }
 
   const reason = String(
-    body.reason || &quot;Payment not approved by administrator.&quot;
+    body.reason || "Payment not approved by administrator."
   ).trim();
 
   const now = new Date().toISOString();
@@ -4428,7 +3440,7 @@ async function rejectRegistrationPayment(
     CONFIG.COLLECTIONS.REGISTRATION_PAYMENTS,
     paymentId,
     {
-      status: &quot;rejected&quot;,
+      status: "rejected",
       rejectionReason: reason,
       rejectedBy: admin.uid,
       rejectedAt: now,
@@ -4446,16 +3458,16 @@ async function rejectRegistrationPayment(
       uid
     );
 
-    if (user &amp;&amp; user.paymentStatus !== &quot;approved&quot;) {
+    if (user && user.paymentStatus !== "approved") {
       await firestoreUpdateIfUnchanged(
         env,
         CONFIG.COLLECTIONS.USERS,
         uid,
         {
-          paymentStatus: &quot;rejected&quot;,
-          registrationStatus: &quot;pending&quot;,
-          status: &quot;pending&quot;,
-          accountStatus: &quot;pending&quot;,
+          paymentStatus: "rejected",
+          registrationStatus: "pending",
+          status: "pending",
+          accountStatus: "pending",
           updatedAt: now
         },
         user._updateTime
@@ -4466,7 +3478,7 @@ async function rejectRegistrationPayment(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;REGISTRATION_PAYMENT_REJECTED&quot;,
+    "REGISTRATION_PAYMENT_REJECTED",
     uid || null,
     {
       paymentId,
@@ -4475,18 +3487,16 @@ async function rejectRegistrationPayment(
   );
 
   return successResponse({
-    message: &quot;Registration payment rejected.&quot;,
+    message: "Registration payment rejected.",
     paymentId,
-    status: &quot;rejected&quot;,
+    status: "rejected",
     reason
   });
 }
 
-
 /* =========================================================
-   5. GET ALL REGISTRATION PAYMENTS
+5. GET ALL REGISTRATION PAYMENTS
 ========================================================= */
-
 async function getAdminRegistrationPayments(
   request,
   env
@@ -4503,26 +3513,21 @@ async function getAdminRegistrationPayments(
   return successResponse({
     payments,
     total: payments.length,
-
     pending: payments.filter(
-      item =&gt; item.status === &quot;pending&quot;
+      item => item.status === "pending"
     ).length,
-
     approved: payments.filter(
-      item =&gt; item.status === &quot;approved&quot;
+      item => item.status === "approved"
     ).length,
-
     rejected: payments.filter(
-      item =&gt; item.status === &quot;rejected&quot;
+      item => item.status === "rejected"
     ).length
   });
 }
 
-
 /* =========================================================
-   6. APPROVE DEPOSIT
+6. APPROVE DEPOSIT
 ========================================================= */
-
 async function approveDeposit(
   request,
   env,
@@ -4532,7 +3537,7 @@ async function approveDeposit(
 
   if (!depositId) {
     throw new APIError(
-      &quot;Deposit ID is required.&quot;,
+      "Deposit ID is required.",
       400
     );
   }
@@ -4545,14 +3550,14 @@ async function approveDeposit(
 
   if (!deposit) {
     throw new APIError(
-      &quot;Deposit request not found.&quot;,
+      "Deposit request not found.",
       404
     );
   }
 
-  if (deposit.status !== &quot;pending&quot;) {
+  if (deposit.status !== "pending") {
     throw new APIError(
-      &quot;Only pending deposits can be approved.&quot;,
+      "Only pending deposits can be approved.",
       400
     );
   }
@@ -4568,7 +3573,7 @@ async function approveDeposit(
 
   if (!user) {
     throw new APIError(
-      &quot;Deposit owner account not found.&quot;,
+      "Deposit owner account not found.",
       404
     );
   }
@@ -4577,17 +3582,16 @@ async function approveDeposit(
 
   const transactionId = `deposit_${depositId}`;
   const now = new Date().toISOString();
-
   const newBalance = getCashBalance(user) + amount;
 
   const transaction = {
     uid,
-    type: &quot;deposit&quot;,
-    direction: &quot;credit&quot;,
+    type: "deposit",
+    direction: "credit",
     amount,
-    currency: &quot;FC&quot;,
-    status: &quot;completed&quot;,
-    description: &quot;Approved deposit&quot;,
+    currency: "FC",
+    status: "completed",
+    description: "Approved deposit",
     referenceId: depositId,
     createdAt: now
   };
@@ -4605,7 +3609,7 @@ async function approveDeposit(
         })
       },
       updateMask: {
-        fieldPaths: [&quot;cashBalance&quot;, &quot;updatedAt&quot;]
+        fieldPaths: ["cashBalance", "updatedAt"]
       },
       currentDocument: {
         updateTime: user._updateTime
@@ -4618,7 +3622,7 @@ async function approveDeposit(
           depositId
         ),
         fields: encodeFirestoreFields({
-          status: &quot;approved&quot;,
+          status: "approved",
           approvedBy: admin.uid,
           approvedAt: now,
           updatedAt: now
@@ -4626,10 +3630,10 @@ async function approveDeposit(
       },
       updateMask: {
         fieldPaths: [
-          &quot;status&quot;,
-          &quot;approvedBy&quot;,
-          &quot;approvedAt&quot;,
-          &quot;updatedAt&quot;
+          "status",
+          "approvedBy",
+          "approvedAt",
+          "updatedAt"
         ]
       },
       currentDocument: {
@@ -4655,7 +3659,7 @@ async function approveDeposit(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;DEPOSIT_APPROVED&quot;,
+    "DEPOSIT_APPROVED",
     uid,
     {
       depositId,
@@ -4664,20 +3668,18 @@ async function approveDeposit(
   );
 
   return successResponse({
-    message: &quot;Deposit approved and wallet credited.&quot;,
+    message: "Deposit approved and wallet credited.",
     depositId,
     uid,
     amount,
     newBalance,
-    status: &quot;approved&quot;
+    status: "approved"
   });
 }
 
-
 /* =========================================================
-   7. REJECT DEPOSIT
+7. REJECT DEPOSIT
 ========================================================= */
-
 async function rejectDeposit(
   request,
   env,
@@ -4688,7 +3690,7 @@ async function rejectDeposit(
 
   if (!depositId) {
     throw new APIError(
-      &quot;Deposit ID is required.&quot;,
+      "Deposit ID is required.",
       400
     );
   }
@@ -4701,20 +3703,20 @@ async function rejectDeposit(
 
   if (!deposit) {
     throw new APIError(
-      &quot;Deposit request not found.&quot;,
+      "Deposit request not found.",
       404
     );
   }
 
-  if (deposit.status !== &quot;pending&quot;) {
+  if (deposit.status !== "pending") {
     throw new APIError(
-      &quot;Only pending deposits can be rejected.&quot;,
+      "Only pending deposits can be rejected.",
       400
     );
   }
 
   const reason = String(
-    body.reason || &quot;Deposit not approved.&quot;
+    body.reason || "Deposit not approved."
   ).trim();
 
   const now = new Date().toISOString();
@@ -4724,7 +3726,7 @@ async function rejectDeposit(
     CONFIG.COLLECTIONS.DEPOSITS,
     depositId,
     {
-      status: &quot;rejected&quot;,
+      status: "rejected",
       rejectionReason: reason,
       rejectedBy: admin.uid,
       rejectedAt: now,
@@ -4738,7 +3740,7 @@ async function rejectDeposit(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;DEPOSIT_REJECTED&quot;,
+    "DEPOSIT_REJECTED",
     uid || null,
     {
       depositId,
@@ -4747,18 +3749,16 @@ async function rejectDeposit(
   );
 
   return successResponse({
-    message: &quot;Deposit rejected.&quot;,
+    message: "Deposit rejected.",
     depositId,
-    status: &quot;rejected&quot;,
+    status: "rejected",
     reason
   });
 }
 
-
 /* =========================================================
-   8. GET ALL DEPOSITS
+8. GET ALL DEPOSITS
 ========================================================= */
-
 async function getAdminDeposits(request, env) {
   await authenticateAdmin(request, env);
 
@@ -4772,34 +3772,28 @@ async function getAdminDeposits(request, env) {
   return successResponse({
     deposits,
     total: deposits.length,
-
     pending: deposits.filter(
-      item =&gt; item.status === &quot;pending&quot;
+      item => item.status === "pending"
     ).length,
-
     approved: deposits.filter(
-      item =&gt; item.status === &quot;approved&quot;
+      item => item.status === "approved"
     ).length,
-
     rejected: deposits.filter(
-      item =&gt; item.status === &quot;rejected&quot;
+      item => item.status === "rejected"
     ).length
   });
 }
 
-
 /* =========================================================
-   END OF PART 6
-   PART 7 — WITHDRAWAL APPROVAL AND REJECTION
+END OF PART 6
+PART 7 — WITHDRAWAL APPROVAL AND REJECTION
 ========================================================= *//* =========================================================
-   PART 7 — WITHDRAWAL MANAGEMENT
+PART 7 — WITHDRAWAL MANAGEMENT
 ========================================================= */
-
 
 /* =========================================================
-   1. GET ALL WITHDRAWALS
+1. GET ALL WITHDRAWALS
 ========================================================= */
-
 async function getAdminWithdrawals(request, env) {
   await authenticateAdmin(request, env);
 
@@ -4813,30 +3807,24 @@ async function getAdminWithdrawals(request, env) {
   return successResponse({
     withdrawals,
     total: withdrawals.length,
-
     pending: withdrawals.filter(
-      item =&gt; item.status === &quot;pending&quot;
+      item => item.status === "pending"
     ).length,
-
     approved: withdrawals.filter(
-      item =&gt; item.status === &quot;approved&quot;
+      item => item.status === "approved"
     ).length,
-
     rejected: withdrawals.filter(
-      item =&gt; item.status === &quot;rejected&quot;
+      item => item.status === "rejected"
     ).length,
-
     paid: withdrawals.filter(
-      item =&gt; item.status === &quot;paid&quot;
+      item => item.status === "paid"
     ).length
   });
 }
 
-
 /* =========================================================
-   2. APPROVE WITHDRAWAL
+2. APPROVE WITHDRAWAL
 ========================================================= */
-
 async function approveWithdrawal(
   request,
   env,
@@ -4846,7 +3834,7 @@ async function approveWithdrawal(
 
   if (!withdrawalId) {
     throw new APIError(
-      &quot;Withdrawal ID is required.&quot;,
+      "Withdrawal ID is required.",
       400
     );
   }
@@ -4859,14 +3847,14 @@ async function approveWithdrawal(
 
   if (!withdrawal) {
     throw new APIError(
-      &quot;Withdrawal request not found.&quot;,
+      "Withdrawal request not found.",
       404
     );
   }
 
-  if (withdrawal.status !== &quot;pending&quot;) {
+  if (withdrawal.status !== "pending") {
     throw new APIError(
-      &quot;Only pending withdrawals can be approved.&quot;,
+      "Only pending withdrawals can be approved.",
       400
     );
   }
@@ -4878,7 +3866,7 @@ async function approveWithdrawal(
     CONFIG.COLLECTIONS.WITHDRAWALS,
     withdrawalId,
     {
-      status: &quot;approved&quot;,
+      status: "approved",
       approvedBy: admin.uid,
       approvedAt: now,
       updatedAt: now
@@ -4889,7 +3877,7 @@ async function approveWithdrawal(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;WITHDRAWAL_APPROVED&quot;,
+    "WITHDRAWAL_APPROVED",
     withdrawal.uid || withdrawal.userId || null,
     {
       withdrawalId,
@@ -4898,18 +3886,16 @@ async function approveWithdrawal(
   );
 
   return successResponse({
-    message: &quot;Withdrawal approved. Payment must be processed manually.&quot;,
+    message: "Withdrawal approved. Payment must be processed manually.",
     withdrawalId,
-    status: &quot;approved&quot;,
+    status: "approved",
     amount: Number(withdrawal.amount || 0)
   });
 }
 
-
 /* =========================================================
-   3. REJECT WITHDRAWAL
+3. REJECT WITHDRAWAL
 ========================================================= */
-
 async function rejectWithdrawal(
   request,
   env,
@@ -4920,7 +3906,7 @@ async function rejectWithdrawal(
 
   if (!withdrawalId) {
     throw new APIError(
-      &quot;Withdrawal ID is required.&quot;,
+      "Withdrawal ID is required.",
       400
     );
   }
@@ -4933,15 +3919,17 @@ async function rejectWithdrawal(
 
   if (!withdrawal) {
     throw new APIError(
-      &quot;Withdrawal request not found.&quot;,
+      "Withdrawal request not found.",
       404
     );
   }
 
-  if (withdrawal.status !== &quot;pending&quot; &amp;&amp;
-      withdrawal.status !== &quot;approved&quot;) {
+  if (
+    withdrawal.status !== "pending" &&
+    withdrawal.status !== "approved"
+  ) {
     throw new APIError(
-      &quot;This withdrawal cannot be rejected.&quot;,
+      "This withdrawal cannot be rejected.",
       400
     );
   }
@@ -4956,30 +3944,31 @@ async function rejectWithdrawal(
 
   if (!user) {
     throw new APIError(
-      &quot;Withdrawal owner account not found.&quot;,
+      "Withdrawal owner account not found.",
       404
     );
   }
 
   const amount = assertPositiveAmount(withdrawal.amount);
+
   const reason = String(
-    body.reason || &quot;Withdrawal request rejected.&quot;
+    body.reason || "Withdrawal request rejected."
   ).trim();
 
   const now = new Date().toISOString();
-
   const newBalance = getCashBalance(user) + amount;
 
-  const transactionId = `withdrawal_refund_${withdrawalId}`;
+  const transactionId =
+    `withdrawal_refund_${withdrawalId}`;
 
   const transaction = {
     uid,
-    type: &quot;withdrawal_refund&quot;,
-    direction: &quot;credit&quot;,
+    type: "withdrawal_refund",
+    direction: "credit",
     amount,
-    currency: &quot;FC&quot;,
-    status: &quot;completed&quot;,
-    description: &quot;Withdrawal refund&quot;,
+    currency: "FC",
+    status: "completed",
+    description: "Withdrawal refund",
     referenceId: withdrawalId,
     createdAt: now
   };
@@ -4997,11 +3986,11 @@ async function rejectWithdrawal(
         })
       },
       updateMask: {
-        fieldPaths: [&quot;cashBalance&quot;, &quot;updatedAt&quot;]
+        fieldPaths: ["cashBalance", "updatedAt"]
       },
       currentDocument: {
         updateTime: user._updateTime
-              }
+      }
     },
     {
       update: {
@@ -5010,7 +3999,7 @@ async function rejectWithdrawal(
           withdrawalId
         ),
         fields: encodeFirestoreFields({
-          status: &quot;rejected&quot;,
+          status: "rejected",
           rejectionReason: reason,
           rejectedBy: admin.uid,
           rejectedAt: now,
@@ -5019,11 +4008,11 @@ async function rejectWithdrawal(
       },
       updateMask: {
         fieldPaths: [
-          &quot;status&quot;,
-          &quot;rejectionReason&quot;,
-          &quot;rejectedBy&quot;,
-          &quot;rejectedAt&quot;,
-          &quot;updatedAt&quot;
+          "status",
+          "rejectionReason",
+          "rejectedBy",
+          "rejectedAt",
+          "updatedAt"
         ]
       },
       currentDocument: {
@@ -5049,7 +4038,7 @@ async function rejectWithdrawal(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;WITHDRAWAL_REJECTED&quot;,
+    "WITHDRAWAL_REJECTED",
     uid,
     {
       withdrawalId,
@@ -5059,19 +4048,17 @@ async function rejectWithdrawal(
   );
 
   return successResponse({
-    message: &quot;Withdrawal rejected and funds refunded.&quot;,
+    message: "Withdrawal rejected and funds refunded.",
     withdrawalId,
-    status: &quot;rejected&quot;,
+    status: "rejected",
     refundedAmount: amount,
     newBalance
   });
 }
 
-
 /* =========================================================
-   4. MARK WITHDRAWAL AS PAID
+4. MARK WITHDRAWAL AS PAID
 ========================================================= */
-
 async function markWithdrawalAsPaid(
   request,
   env,
@@ -5082,7 +4069,7 @@ async function markWithdrawalAsPaid(
 
   if (!withdrawalId) {
     throw new APIError(
-      &quot;Withdrawal ID is required.&quot;,
+      "Withdrawal ID is required.",
       400
     );
   }
@@ -5095,25 +4082,25 @@ async function markWithdrawalAsPaid(
 
   if (!withdrawal) {
     throw new APIError(
-      &quot;Withdrawal request not found.&quot;,
+      "Withdrawal request not found.",
       404
     );
   }
 
-  if (withdrawal.status !== &quot;approved&quot;) {
+  if (withdrawal.status !== "approved") {
     throw new APIError(
-      &quot;Only approved withdrawals can be marked as paid.&quot;,
+      "Only approved withdrawals can be marked as paid.",
       400
     );
   }
 
   const transferReference = String(
-    body.transferReference || body.reference || &quot;&quot;
+    body.transferReference || body.reference || ""
   ).trim();
 
   if (!transferReference) {
     throw new APIError(
-      &quot;Enter the transfer reference before marking this withdrawal as paid.&quot;,
+      "Enter the transfer reference before marking this withdrawal as paid.",
       400
     );
   }
@@ -5125,7 +4112,7 @@ async function markWithdrawalAsPaid(
     CONFIG.COLLECTIONS.WITHDRAWALS,
     withdrawalId,
     {
-      status: &quot;paid&quot;,
+      status: "paid",
       transferReference,
       paidBy: admin.uid,
       paidAt: now,
@@ -5137,7 +4124,7 @@ async function markWithdrawalAsPaid(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;WITHDRAWAL_MARKED_PAID&quot;,
+    "WITHDRAWAL_MARKED_PAID",
     withdrawal.uid || withdrawal.userId || null,
     {
       withdrawalId,
@@ -5147,19 +4134,17 @@ async function markWithdrawalAsPaid(
   );
 
   return successResponse({
-    message: &quot;Withdrawal marked as paid.&quot;,
+    message: "Withdrawal marked as paid.",
     withdrawalId,
-    status: &quot;paid&quot;,
+    status: "paid",
     transferReference,
     amount: Number(withdrawal.amount || 0)
   });
 }
 
-
 /* =========================================================
-   5. GET WITHDRAWAL DETAILS
+5. GET WITHDRAWAL DETAILS
 ========================================================= */
-
 async function getAdminWithdrawalDetails(
   request,
   env,
@@ -5169,7 +4154,7 @@ async function getAdminWithdrawalDetails(
 
   if (!withdrawalId) {
     throw new APIError(
-      &quot;Withdrawal ID is required.&quot;,
+      "Withdrawal ID is required.",
       400
     );
   }
@@ -5182,7 +4167,7 @@ async function getAdminWithdrawalDetails(
 
   if (!withdrawal) {
     throw new APIError(
-      &quot;Withdrawal request not found.&quot;,
+      "Withdrawal request not found.",
       404
     );
   }
@@ -5200,20 +4185,18 @@ async function getAdminWithdrawalDetails(
     user: user
       ? {
           uid,
-          fullName: user.fullName || user.name || &quot;&quot;,
-          email: user.email || &quot;&quot;,
-          phone: user.phone || &quot;&quot;,
-          status: user.status || &quot;unknown&quot;
+          fullName: user.fullName || user.name || "",
+          email: user.email || "",
+          phone: user.phone || "",
+          status: user.status || "unknown"
         }
       : null
   });
 }
 
-
 /* =========================================================
-   6. GET WITHDRAWAL SUMMARY
+6. GET WITHDRAWAL SUMMARY
 ========================================================= */
-
 async function getWithdrawalSummary(request, env) {
   await authenticateAdmin(request, env);
 
@@ -5223,45 +4206,41 @@ async function getWithdrawalSummary(request, env) {
   );
 
   const pending = withdrawals.filter(
-    item =&gt; item.status === &quot;pending&quot;
+    item => item.status === "pending"
   );
 
   const approved = withdrawals.filter(
-    item =&gt; item.status === &quot;approved&quot;
+    item => item.status === "approved"
   );
 
   const rejected = withdrawals.filter(
-    item =&gt; item.status === &quot;rejected&quot;
+    item => item.status === "rejected"
   );
 
   const paid = withdrawals.filter(
-    item =&gt; item.status === &quot;paid&quot;
+    item => item.status === "paid"
   );
 
-  const sumAmounts = items =&gt;
+  const sumAmounts = items =>
     items.reduce(
-      (sum, item) =&gt; sum + Number(item.amount || 0),
+      (sum, item) => sum + Number(item.amount || 0),
       0
     );
 
   return successResponse({
     totalRequests: withdrawals.length,
-
     pending: {
       count: pending.length,
       amount: sumAmounts(pending)
     },
-
     approved: {
       count: approved.length,
       amount: sumAmounts(approved)
     },
-
     rejected: {
       count: rejected.length,
       amount: sumAmounts(rejected)
     },
-
     paid: {
       count: paid.length,
       amount: sumAmounts(paid)
@@ -5269,19 +4248,14 @@ async function getWithdrawalSummary(request, env) {
   });
 }
 
-
 /* =========================================================
-   END OF PART 7
-   PART 8 — TASKS, NOTIFICATIONS AND ADMIN TOOLS
+END OF PART 7
+PART 8 — TASKS, NOTIFICATIONS AND ADMIN TOOLS
 ========================================================= *//* =========================================================
-   PART 8 — TASKS, NOTIFICATIONS AND ADMIN TOOLS
+PART 8 — TASKS, NOTIFICATIONS AND ADMIN TOOLS
 ========================================================= */
 
-
-/* =========================================================
-   1. GET AVAILABLE MEMBER TASKS
-========================================================= */
-
+/* 1. GET AVAILABLE MEMBER TASKS */
 async function getMemberTasks(request, env) {
   const auth = await authenticateMember(request, env);
 
@@ -5297,15 +4271,15 @@ async function getMemberTasks(request, env) {
 
   const today = new Date().toISOString().slice(0, 10);
 
-  const completedToday = allSubmissions.filter(item =&gt;
-    item.uid === auth.uid &amp;&amp;
-    item.status === &quot;approved&quot; &amp;&amp;
-    String(item.createdAt || &quot;&quot;).slice(0, 10) === today
+  const completedToday = allSubmissions.filter(item =>
+    item.uid === auth.uid &&
+    item.status === "approved" &&
+    String(item.createdAt || "").slice(0, 10) === today
   ).length;
 
   const tasks = allTasks
-    .filter(item =&gt;
-      item.status === &quot;active&quot; &amp;&amp;
+    .filter(item =>
+      item.status === "active" &&
       item.enabled !== false
     )
     .sort(sortNewest);
@@ -5313,7 +4287,6 @@ async function getMemberTasks(request, env) {
   return successResponse({
     tasks,
     total: tasks.length,
-
     dailyProgress: {
       completed: completedToday,
       limit: CONFIG.DAILY_TASK_LIMIT,
@@ -5322,31 +4295,23 @@ async function getMemberTasks(request, env) {
         CONFIG.DAILY_TASK_LIMIT - completedToday
       )
     },
-
     rewardPerTask: CONFIG.TASK_REWARD_POINTS,
-    rewardType: &quot;entertainment_points&quot;,
+    rewardType: "entertainment_points",
     pointsAreCash: false
   });
 }
 
-
-/* =========================================================
-   2. SUBMIT A TASK FOR REVIEW
-========================================================= */
-
+/* 2. SUBMIT A TASK FOR REVIEW */
 async function submitMemberTask(request, env) {
   const auth = await authenticateMember(request, env);
   const body = await readJSON(request);
 
   assertMemberCanTransact(auth.profile);
 
-  const taskId = String(body.taskId || &quot;&quot;).trim();
+  const taskId = String(body.taskId || "").trim();
 
   if (!taskId) {
-    throw new APIError(
-      &quot;Task ID is required.&quot;,
-      400
-    );
+    throw new APIError("Task ID is required.", 400);
   }
 
   const task = await firestoreGet(
@@ -5355,11 +4320,8 @@ async function submitMemberTask(request, env) {
     taskId
   );
 
-  if (!task || task.status !== &quot;active&quot; || task.enabled === false) {
-    throw new APIError(
-      &quot;This task is not available.&quot;,
-      404
-    );
+  if (!task || task.status !== "active" || task.enabled === false) {
+    throw new APIError("This task is not available.", 404);
   }
 
   const allSubmissions = await firestoreGetAll(
@@ -5369,46 +4331,43 @@ async function submitMemberTask(request, env) {
 
   const today = new Date().toISOString().slice(0, 10);
 
-  const todaysSubmissions = allSubmissions.filter(item =&gt;
-    item.uid === auth.uid &amp;&amp;
-    String(item.createdAt || &quot;&quot;).slice(0, 10) === today &amp;&amp;
-    [&quot;pending&quot;, &quot;approved&quot;].includes(item.status)
+  const todaysSubmissions = allSubmissions.filter(item =>
+    item.uid === auth.uid &&
+    String(item.createdAt || "").slice(0, 10) === today &&
+    ["pending", "approved"].includes(item.status)
   );
 
-  if (todaysSubmissions.length &gt;= CONFIG.DAILY_TASK_LIMIT) {
+  if (todaysSubmissions.length >= CONFIG.DAILY_TASK_LIMIT) {
     throw new APIError(
-      &quot;You have reached your daily task limit.&quot;,
+      "You have reached your daily task limit.",
       400
     );
   }
 
   const alreadySubmitted = todaysSubmissions.some(
-    item =&gt; item.taskId === taskId
+    item => item.taskId === taskId
   );
 
   if (alreadySubmitted) {
     throw new APIError(
-      &quot;You have already submitted this task today.&quot;,
+      "You have already submitted this task today.",
       409
     );
   }
 
   const proof = String(
-    body.proof || body.proofUrl || body.description || &quot;&quot;
+    body.proof || body.proofUrl || body.description || ""
   ).trim();
 
-  if (!proof || proof.length &lt; 3) {
+  if (!proof || proof.length < 3) {
     throw new APIError(
-      &quot;Please provide proof of task completion.&quot;,
+      "Please provide proof of task completion.",
       400
     );
   }
 
-  if (proof.length &gt; 2000) {
-    throw new APIError(
-      &quot;Task proof is too long.&quot;,
-      400
-    );
+  if (proof.length > 2000) {
+    throw new APIError("Task proof is too long.", 400);
   }
 
   const submissionId = crypto.randomUUID();
@@ -5417,10 +4376,10 @@ async function submitMemberTask(request, env) {
   const submission = {
     uid: auth.uid,
     taskId,
-    taskTitle: task.title || task.name || &quot;Task&quot;,
+    taskTitle: task.title || task.name || "Task",
     proof,
     rewardPoints: CONFIG.TASK_REWARD_POINTS,
-    status: &quot;pending&quot;,
+    status: "pending",
     createdAt: now,
     updatedAt: now
   };
@@ -5433,18 +4392,14 @@ async function submitMemberTask(request, env) {
   );
 
   return successResponse({
-    message: &quot;Task submitted successfully. Awaiting admin review.&quot;,
+    message: "Task submitted successfully. Awaiting admin review.",
     submissionId,
-    status: &quot;pending&quot;,
+    status: "pending",
     rewardPoints: CONFIG.TASK_REWARD_POINTS
   }, 201);
 }
 
-
-/* =========================================================
-   3. GET MEMBER TASK SUBMISSIONS
-========================================================= */
-
+/* 3. GET MEMBER TASK SUBMISSIONS */
 async function getMemberTaskSubmissions(request, env) {
   const auth = await authenticateMember(request, env);
 
@@ -5454,32 +4409,25 @@ async function getMemberTaskSubmissions(request, env) {
   );
 
   const submissions = allSubmissions
-    .filter(item =&gt; item.uid === auth.uid)
+    .filter(item => item.uid === auth.uid)
     .sort(sortNewest);
 
   return successResponse({
     submissions,
     total: submissions.length,
-
     pending: submissions.filter(
-      item =&gt; item.status === &quot;pending&quot;
+      item => item.status === "pending"
     ).length,
-
     approved: submissions.filter(
-      item =&gt; item.status === &quot;approved&quot;
+      item => item.status === "approved"
     ).length,
-
     rejected: submissions.filter(
-      item =&gt; item.status === &quot;rejected&quot;
+      item => item.status === "rejected"
     ).length
   });
 }
 
-
-/* =========================================================
-   4. GET ALL ADMIN TASKS
-========================================================= */
-
+/* 4. GET ALL ADMIN TASKS */
 async function getAdminTasks(request, env) {
   await authenticateAdmin(request, env);
 
@@ -5496,46 +4444,39 @@ async function getAdminTasks(request, env) {
   });
 }
 
-
-/* =========================================================
-   5. CREATE TASK
-========================================================= */
-
+/* 5. CREATE TASK */
 async function createAdminTask(request, env) {
   const admin = await authenticateAdmin(request, env);
   const body = await readJSON(request);
 
-  const title = String(body.title || body.name || &quot;&quot;).trim();
-  const description = String(body.description || &quot;&quot;).trim();
-  const category = String(body.category || &quot;daily&quot;).trim();
+  const title = String(body.title || body.name || "").trim();
+  const description = String(body.description || "").trim();
+  const category = String(body.category || "daily").trim();
 
-  if (!title || title.length &lt; 3) {
+  if (!title || title.length < 3) {
     throw new APIError(
-      &quot;Task title must contain at least 3 characters.&quot;,
+      "Task title must contain at least 3 characters.",
       400
     );
   }
 
-  if (title.length &gt; 120 || description.length &gt; 2000) {
+  if (title.length > 120 || description.length > 2000) {
     throw new APIError(
-      &quot;Task information is too long.&quot;,
+      "Task information is too long.",
       400
     );
   }
 
   const allowedCategories = [
-    &quot;daily&quot;,
-    &quot;video&quot;,
-    &quot;social&quot;,
-    &quot;survey&quot;,
-    &quot;other&quot;
+    "daily",
+    "video",
+    "social",
+    "survey",
+    "other"
   ];
 
   if (!allowedCategories.includes(category)) {
-    throw new APIError(
-      &quot;Invalid task category.&quot;,
-      400
-    );
+    throw new APIError("Invalid task category.", 400);
   }
 
   const taskId = crypto.randomUUID();
@@ -5547,7 +4488,7 @@ async function createAdminTask(request, env) {
     description,
     category,
     rewardPoints: CONFIG.TASK_REWARD_POINTS,
-    status: &quot;active&quot;,
+    status: "active",
     enabled: true,
     createdBy: admin.uid,
     createdAt: now,
@@ -5564,7 +4505,7 @@ async function createAdminTask(request, env) {
   await createAdminLog(
     env,
     admin.uid,
-    &quot;TASK_CREATED&quot;,
+    "TASK_CREATED",
     null,
     {
       taskId,
@@ -5574,30 +4515,19 @@ async function createAdminTask(request, env) {
   );
 
   return successResponse({
-    message: &quot;Task created successfully.&quot;,
+    message: "Task created successfully.",
     taskId,
     task
   }, 201);
 }
 
-
-/* =========================================================
-   6. UPDATE TASK
-========================================================= */
-
-async function updateAdminTask(
-  request,
-  env,
-  taskId
-) {
+/* 6. UPDATE TASK */
+async function updateAdminTask(request, env, taskId) {
   const admin = await authenticateAdmin(request, env);
   const body = await readJSON(request);
 
   if (!taskId) {
-    throw new APIError(
-      &quot;Task ID is required.&quot;,
-      400
-    );
+    throw new APIError("Task ID is required.", 400);
   }
 
   const task = await firestoreGet(
@@ -5607,10 +4537,7 @@ async function updateAdminTask(
   );
 
   if (!task) {
-    throw new APIError(
-      &quot;Task not found.&quot;,
-      404
-    );
+    throw new APIError("Task not found.", 404);
   }
 
   const updates = {};
@@ -5618,11 +4545,8 @@ async function updateAdminTask(
   if (body.title !== undefined) {
     const title = String(body.title).trim();
 
-    if (title.length &lt; 3 || title.length &gt; 120) {
-      throw new APIError(
-        &quot;Invalid task title.&quot;,
-        400
-      );
+    if (title.length < 3 || title.length > 120) {
+      throw new APIError("Invalid task title.", 400);
     }
 
     updates.title = title;
@@ -5632,9 +4556,9 @@ async function updateAdminTask(
   if (body.description !== undefined) {
     const description = String(body.description).trim();
 
-    if (description.length &gt; 2000) {
+    if (description.length > 2000) {
       throw new APIError(
-        &quot;Task description is too long.&quot;,
+        "Task description is too long.",
         400
       );
     }
@@ -5646,16 +4570,13 @@ async function updateAdminTask(
     const category = String(body.category).trim();
 
     if (![
-      &quot;daily&quot;,
-      &quot;video&quot;,
-      &quot;social&quot;,
-      &quot;survey&quot;,
-      &quot;other&quot;
+      "daily",
+      "video",
+      "social",
+      "survey",
+      "other"
     ].includes(category)) {
-      throw new APIError(
-        &quot;Invalid task category.&quot;,
-        400
-      );
+      throw new APIError("Invalid task category.", 400);
     }
 
     updates.category = category;
@@ -5664,20 +4585,17 @@ async function updateAdminTask(
   if (body.status !== undefined) {
     const status = String(body.status).trim();
 
-    if (![&quot;active&quot;, &quot;inactive&quot;, &quot;disabled&quot;].includes(status)) {
-      throw new APIError(
-        &quot;Invalid task status.&quot;,
-        400
-      );
+    if (!["active", "inactive", "disabled"].includes(status)) {
+      throw new APIError("Invalid task status.", 400);
     }
 
     updates.status = status;
-    updates.enabled = status === &quot;active&quot;;
+    updates.enabled = status === "active";
   }
 
   if (Object.keys(updates).length === 0) {
     throw new APIError(
-      &quot;No valid task updates were provided.&quot;,
+      "No valid task updates were provided.",
       400
     );
   }
@@ -5695,7 +4613,7 @@ async function updateAdminTask(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;TASK_UPDATED&quot;,
+    "TASK_UPDATED",
     null,
     {
       taskId,
@@ -5704,17 +4622,13 @@ async function updateAdminTask(
   );
 
   return successResponse({
-    message: &quot;Task updated successfully.&quot;,
+    message: "Task updated successfully.",
     taskId,
     updatedFields: Object.keys(updates)
   });
 }
 
-
-/* =========================================================
-   7. GET ALL TASK SUBMISSIONS FOR ADMIN
-========================================================= */
-
+/* 7. GET ALL TASK SUBMISSIONS FOR ADMIN */
 async function getAdminTaskSubmissions(request, env) {
   await authenticateAdmin(request, env);
 
@@ -5728,26 +4642,19 @@ async function getAdminTaskSubmissions(request, env) {
   return successResponse({
     submissions,
     total: submissions.length,
-
     pending: submissions.filter(
-      item =&gt; item.status === &quot;pending&quot;
+      item => item.status === "pending"
     ).length,
-
     approved: submissions.filter(
-      item =&gt; item.status === &quot;approved&quot;
+      item => item.status === "approved"
     ).length,
-
     rejected: submissions.filter(
-      item =&gt; item.status === &quot;rejected&quot;
+      item => item.status === "rejected"
     ).length
   });
 }
 
-
-/* =========================================================
-   8. APPROVE TASK SUBMISSION
-========================================================= */
-
+/* 8. APPROVE TASK SUBMISSION */
 async function approveTaskSubmission(
   request,
   env,
@@ -5756,10 +4663,7 @@ async function approveTaskSubmission(
   const admin = await authenticateAdmin(request, env);
 
   if (!submissionId) {
-    throw new APIError(
-      &quot;Submission ID is required.&quot;,
-      400
-    );
+    throw new APIError("Submission ID is required.", 400);
   }
 
   const submission = await firestoreGet(
@@ -5769,15 +4673,12 @@ async function approveTaskSubmission(
   );
 
   if (!submission) {
-    throw new APIError(
-      &quot;Task submission not found.&quot;,
-      404
-    );
+    throw new APIError("Task submission not found.", 404);
   }
 
-  if (submission.status !== &quot;pending&quot;) {
+  if (submission.status !== "pending") {
     throw new APIError(
-      &quot;Only pending task submissions can be approved.&quot;,
+      "Only pending task submissions can be approved.",
       400
     );
   }
@@ -5791,28 +4692,25 @@ async function approveTaskSubmission(
   );
 
   if (!user) {
-    throw new APIError(
-      &quot;Member account not found.&quot;,
-      404
-    );
+    throw new APIError("Member account not found.", 404);
   }
 
   assertMemberCanTransact(user);
 
   const points = CONFIG.TASK_REWARD_POINTS;
   const newBalance = getPointsBalance(user) + points;
-
   const now = new Date().toISOString();
+
   const transactionId = `task_reward_${submissionId}`;
 
   const transaction = {
     uid,
-    type: &quot;task_reward&quot;,
-    direction: &quot;credit&quot;,
+    type: "task_reward",
+    direction: "credit",
     amount: points,
-    currency: &quot;POINTS&quot;,
-    status: &quot;completed&quot;,
-    description: &quot;Approved task reward&quot;,
+    currency: "POINTS",
+    status: "completed",
+    description: "Approved task reward",
     referenceId: submissionId,
     createdAt: now
   };
@@ -5832,9 +4730,9 @@ async function approveTaskSubmission(
       },
       updateMask: {
         fieldPaths: [
-          &quot;entertainmentPoints&quot;,
-          &quot;pointsBalance&quot;,
-          &quot;updatedAt&quot;
+          "entertainmentPoints",
+          "pointsBalance",
+          "updatedAt"
         ]
       },
       currentDocument: {
@@ -5848,7 +4746,7 @@ async function approveTaskSubmission(
           submissionId
         ),
         fields: encodeFirestoreFields({
-          status: &quot;approved&quot;,
+          status: "approved",
           approvedBy: admin.uid,
           approvedAt: now,
           awardedPoints: points,
@@ -5857,11 +4755,11 @@ async function approveTaskSubmission(
       },
       updateMask: {
         fieldPaths: [
-          &quot;status&quot;,
-          &quot;approvedBy&quot;,
-          &quot;approvedAt&quot;,
-          &quot;awardedPoints&quot;,
-          &quot;updatedAt&quot;
+          "status",
+          "approvedBy",
+          "approvedAt",
+          "awardedPoints",
+          "updatedAt"
         ]
       },
       currentDocument: {
@@ -5887,7 +4785,7 @@ async function approveTaskSubmission(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;TASK_SUBMISSION_APPROVED&quot;,
+    "TASK_SUBMISSION_APPROVED",
     uid,
     {
       submissionId,
@@ -5896,7 +4794,7 @@ async function approveTaskSubmission(
   );
 
   return successResponse({
-    message: &quot;Task approved. Entertainment points awarded.&quot;,
+    message: "Task approved. Entertainment points awarded.",
     submissionId,
     uid,
     awardedPoints: points,
@@ -5904,11 +4802,7 @@ async function approveTaskSubmission(
   });
 }
 
-
-/* =========================================================
-   9. REJECT TASK SUBMISSION
-========================================================= */
-
+/* 9. REJECT TASK SUBMISSION */
 async function rejectTaskSubmission(
   request,
   env,
@@ -5918,10 +4812,7 @@ async function rejectTaskSubmission(
   const body = await readJSON(request);
 
   if (!submissionId) {
-    throw new APIError(
-      &quot;Submission ID is required.&quot;,
-      400
-    );
+    throw new APIError("Submission ID is required.", 400);
   }
 
   const submission = await firestoreGet(
@@ -5931,21 +4822,18 @@ async function rejectTaskSubmission(
   );
 
   if (!submission) {
-    throw new APIError(
-      &quot;Task submission not found.&quot;,
-      404
-    );
+    throw new APIError("Task submission not found.", 404);
   }
 
-  if (submission.status !== &quot;pending&quot;) {
+  if (submission.status !== "pending") {
     throw new APIError(
-      &quot;Only pending submissions can be rejected.&quot;,
+      "Only pending submissions can be rejected.",
       400
     );
   }
 
   const reason = String(
-    body.reason || &quot;Task proof was not accepted.&quot;
+    body.reason || "Task proof was not accepted."
   ).trim();
 
   const now = new Date().toISOString();
@@ -5955,7 +4843,7 @@ async function rejectTaskSubmission(
     CONFIG.COLLECTIONS.TASK_SUBMISSIONS,
     submissionId,
     {
-      status: &quot;rejected&quot;,
+      status: "rejected",
       rejectionReason: reason,
       rejectedBy: admin.uid,
       rejectedAt: now,
@@ -5967,7 +4855,7 @@ async function rejectTaskSubmission(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;TASK_SUBMISSION_REJECTED&quot;,
+    "TASK_SUBMISSION_REJECTED",
     submission.uid || null,
     {
       submissionId,
@@ -5976,64 +4864,60 @@ async function rejectTaskSubmission(
   );
 
   return successResponse({
-    message: &quot;Task submission rejected.&quot;,
+    message: "Task submission rejected.",
     submissionId,
-    status: &quot;rejected&quot;,
+    status: "rejected",
     reason
   });
 }
 
-
-/* =========================================================
-   10. CREATE ADMIN NOTIFICATION
-========================================================= */
-
+/* 10. CREATE ADMIN NOTIFICATION */
 async function createAdminNotification(request, env) {
   const admin = await authenticateAdmin(request, env);
   const body = await readJSON(request);
 
-  const title = String(body.title || &quot;&quot;).trim();
-  const message = String(body.message || body.body || &quot;&quot;).trim();
+  const title = String(body.title || "").trim();
+  const message = String(body.message || body.body || "").trim();
 
   const audience = String(
-    body.audience || &quot;all&quot;
-       ).trim();
+    body.audience || "all"
+  ).trim();
 
   const targetUid = body.targetUid
     ? String(body.targetUid).trim()
     : null;
 
-  if (!title || title.length &lt; 2) {
+  if (!title || title.length < 2) {
     throw new APIError(
-      &quot;Notification title is required.&quot;,
+      "Notification title is required.",
       400
     );
   }
 
-  if (!message || message.length &lt; 2) {
+  if (!message || message.length < 2) {
     throw new APIError(
-      &quot;Notification message is required.&quot;,
+      "Notification message is required.",
       400
     );
   }
 
-  if (title.length &gt; 120 || message.length &gt; 2000) {
+  if (title.length > 120 || message.length > 2000) {
     throw new APIError(
-      &quot;Notification content is too long.&quot;,
+      "Notification content is too long.",
       400
     );
   }
 
-  if (![&quot;all&quot;, &quot;member&quot;].includes(audience)) {
+  if (!["all", "member"].includes(audience)) {
     throw new APIError(
-      &quot;Invalid notification audience.&quot;,
+      "Invalid notification audience.",
       400
     );
   }
 
-  if (audience === &quot;member&quot; &amp;&amp; !targetUid) {
+  if (audience === "member" && !targetUid) {
     throw new APIError(
-      &quot;A target member ID is required.&quot;,
+      "A target member ID is required.",
       400
     );
   }
@@ -6047,7 +4931,7 @@ async function createAdminNotification(request, env) {
 
     if (!targetUser) {
       throw new APIError(
-        &quot;Target member not found.&quot;,
+        "Target member not found.",
         404
       );
     }
@@ -6060,8 +4944,8 @@ async function createAdminNotification(request, env) {
     title,
     message,
     audience,
-    uid: audience === &quot;member&quot; ? targetUid : null,
-    targetUid: audience === &quot;member&quot; ? targetUid : null,
+    uid: audience === "member" ? targetUid : null,
+    targetUid: audience === "member" ? targetUid : null,
     read: false,
     createdBy: admin.uid,
     createdAt: now
@@ -6077,7 +4961,7 @@ async function createAdminNotification(request, env) {
   await createAdminLog(
     env,
     admin.uid,
-    &quot;NOTIFICATION_CREATED&quot;,
+    "NOTIFICATION_CREATED",
     targetUid,
     {
       notificationId,
@@ -6087,17 +4971,13 @@ async function createAdminNotification(request, env) {
   );
 
   return successResponse({
-    message: &quot;Notification created successfully.&quot;,
+    message: "Notification created successfully.",
     notificationId,
     audience
   }, 201);
 }
 
-
-/* =========================================================
-   11. DELETE ADMIN NOTIFICATION
-========================================================= */
-
+/* 11. DELETE ADMIN NOTIFICATION */
 async function deleteAdminNotification(
   request,
   env,
@@ -6107,7 +4987,7 @@ async function deleteAdminNotification(
 
   if (!notificationId) {
     throw new APIError(
-      &quot;Notification ID is required.&quot;,
+      "Notification ID is required.",
       400
     );
   }
@@ -6119,10 +4999,7 @@ async function deleteAdminNotification(
   );
 
   if (!notification) {
-    throw new APIError(
-      &quot;Notification not found.&quot;,
-      404
-    );
+    throw new APIError("Notification not found.", 404);
   }
 
   await firestoreDelete(
@@ -6134,7 +5011,7 @@ async function deleteAdminNotification(
   await createAdminLog(
     env,
     admin.uid,
-    &quot;NOTIFICATION_DELETED&quot;,
+    "NOTIFICATION_DELETED",
     notification.targetUid || notification.uid || null,
     {
       notificationId
@@ -6142,16 +5019,12 @@ async function deleteAdminNotification(
   );
 
   return successResponse({
-    message: &quot;Notification deleted successfully.&quot;,
+    message: "Notification deleted successfully.",
     notificationId
   });
 }
 
-
-/* =========================================================
-   12. GET ADMIN SYSTEM SUMMARY
-========================================================= */
-
+/* 12. GET ADMIN SYSTEM SUMMARY */
 async function getAdminSystemSummary(request, env) {
   await authenticateAdmin(request, env);
 
@@ -6173,48 +5046,38 @@ async function getAdminSystemSummary(request, env) {
     system: {
       service: CONFIG.SERVICE,
       version: CONFIG.VERSION,
-      status: &quot;online&quot;,
+      status: "online",
       registrationFee: CONFIG.REGISTRATION_FEE,
       minimumWithdrawal: CONFIG.MIN_WITHDRAWAL,
       taskRewardPoints: CONFIG.TASK_REWARD_POINTS,
       dailyTaskLimit: CONFIG.DAILY_TASK_LIMIT
     },
-
     counts: {
       users: users.length,
       activeUsers: users.filter(
-        item =&gt; item.status === &quot;active&quot;
+        item => item.status === "active"
       ).length,
-
       tasks: tasks.length,
       activeTasks: tasks.filter(
-        item =&gt; item.status === &quot;active&quot;
+        item => item.status === "active"
       ).length,
-
       taskSubmissions: submissions.length,
       pendingSubmissions: submissions.filter(
-        item =&gt; item.status === &quot;pending&quot;
+        item => item.status === "pending"
       ).length,
-
       notifications: notifications.length,
       transactions: transactions.length
     }
   });
 }
 
-
 /* =========================================================
-   END OF PART 8
-   PART 9 — MAIN WORKER, ROUTES AND ERROR HANDLING
+END OF PART 8
 ========================================================= *//* =========================================================
-   PART 9 — MAIN WORKER, API ROUTES AND ERROR HANDLING
+PART 9 — MAIN WORKER, API ROUTES AND ERROR HANDLING
 ========================================================= */
 
-
-/* =========================================================
-   1. ROUTE PARAMETER HELPER
-========================================================= */
-
+/* 1. ROUTE PARAMETER HELPER */
 function getRouteId(path, pattern) {
   const match = path.match(pattern);
 
@@ -6225,236 +5088,198 @@ function getRouteId(path, pattern) {
   try {
     return decodeURIComponent(match[1]);
   } catch {
-    throw new APIError(
-      &quot;Invalid route parameter.&quot;,
-      400
-    );
+    throw new APIError("Invalid route parameter.", 400);
   }
 }
 
-
-/* =========================================================
-   2. METHOD NOT ALLOWED RESPONSE
-========================================================= */
-
+/* 2. METHOD NOT ALLOWED */
 function methodNotAllowed() {
   return new Response(
     JSON.stringify({
       success: false,
-      error: &quot;Method not allowed.&quot;
+      error: "Method not allowed."
     }),
     {
       status: 405,
       headers: {
-        &quot;Content-Type&quot;: &quot;application/json&quot;,
-        &quot;Allow&quot;: &quot;GET, POST, PATCH, DELETE, OPTIONS&quot;
+        "Content-Type": "application/json",
+        "Allow": "GET, POST, PATCH, DELETE, OPTIONS"
       }
     }
   );
 }
 
-
-/* =========================================================
-   3. NOT FOUND RESPONSE
-========================================================= */
-
+/* 3. NOT FOUND */
 function routeNotFound() {
   return new Response(
     JSON.stringify({
       success: false,
-      error: &quot;API endpoint not found.&quot;
+      error: "API endpoint not found."
     }),
     {
       status: 404,
       headers: {
-        &quot;Content-Type&quot;: &quot;application/json&quot;
+        "Content-Type": "application/json"
       }
     }
   );
 }
 
-
-/* =========================================================
-   4. MAIN API ROUTER
-========================================================= */
-
+/* 4. MAIN API ROUTER */
 async function handleAPI(request, env) {
   const url = new URL(request.url);
 
-  // Normalize routes so /admin/users and /api/admin/users resolve identically.
-  let path = url.pathname.replace(/\/+/g, &quot;/&quot;).replace(/\/+$/, &quot;&quot;) || &quot;/&quot;;
-  if (path.startsWith(&quot;/admin/&quot;) || path.startsWith(&quot;/member/&quot;)) {
-    path = &quot;/api&quot; + path;
+  let path = url.pathname
+    .replace(/\/+/g, "/")
+    .replace(/\/+$/, "") || "/";
+
+  if (
+    path.startsWith("/admin/") ||
+    path.startsWith("/member/")
+  ) {
+    path = "/api" + path;
   }
 
-  // Backward-compatible aliases used by older GAEL TECH member pages.
-  if (path === &quot;/api/member&quot;) path = &quot;/api/member/dashboard&quot;;
-  if (path === &quot;/tasks&quot;) path = &quot;/api/member/tasks&quot;;
-  if (path === &quot;/tasks/submit&quot;) path = &quot;/api/member/tasks/submit&quot;;
-  if (path === &quot;/withdrawals&quot;) path = &quot;/api/member/withdrawals&quot;;
+  // Backward-compatible aliases
+  if (path === "/api/member") {
+    path = "/api/member/dashboard";
+  }
+
+  if (path === "/tasks") {
+    path = "/api/member/tasks";
+  }
+
+  if (path === "/tasks/submit") {
+    path = "/api/member/tasks/submit";
+  }
+
+  if (path === "/withdrawals") {
+    path = "/api/member/withdrawals";
+  }
 
   const method = request.method.toUpperCase();
 
-  /* -------------------------------------------------------
-     HEALTH CHECK
-  ------------------------------------------------------- */
-
+  /* HEALTH CHECK */
   if (
-    path === &quot;/&quot; ||
-    path === &quot;/health&quot; ||
-    path === &quot;/api/health&quot;
+    path === "/" ||
+    path === "/health" ||
+    path === "/api/health"
   ) {
-    if (method !== &quot;GET&quot;) {
+    if (method !== "GET") {
       return methodNotAllowed();
     }
 
     return successResponse({
       service: CONFIG.SERVICE,
       version: CONFIG.VERSION,
-      status: &quot;online&quot;,
+      status: "online",
       verificationRequired: false,
       features: [
-        &quot;firebase-authentication&quot;,
-        &quot;member-registration&quot;,
-        &quot;manual-registration-payment&quot;,
-        &quot;admin-user-management&quot;,
-        &quot;registration-payment-approval&quot;,
-        &quot;deposit-management&quot;,
-        &quot;withdrawal-management&quot;,
-        &quot;referral-commissions&quot;,
-        &quot;task-management&quot;,
-        &quot;entertainment-points&quot;,
-        &quot;member-notifications&quot;,
-        &quot;admin-activity-logs&quot;
+        "firebase-authentication",
+        "member-registration",
+        "manual-registration-payment",
+        "admin-user-management",
+        "registration-payment-approval",
+        "deposit-management",
+        "withdrawal-management",
+        "referral-commissions",
+        "task-management",
+        "entertainment-points",
+        "member-notifications",
+        "admin-activity-logs"
       ]
     });
   }
 
-
-  /* =======================================================
-     MEMBER REGISTRATION
-  ======================================================= */
-
+  /* MEMBER REGISTRATION */
   if (
-    path === &quot;/api/member/register&quot; &amp;&amp;
-    method === &quot;POST&quot;
+    path === "/api/member/register" &&
+    method === "POST"
   ) {
     return registerMember(request, env);
   }
 
-
-  /* =======================================================
-     MEMBER PROFILE
-  ======================================================= */
-
+  /* MEMBER PROFILE */
   if (
-    path === &quot;/api/member/profile&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/member/profile" &&
+    method === "GET"
   ) {
     return getMemberProfile(request, env);
   }
 
   if (
-    path === &quot;/api/member/profile&quot; &amp;&amp;
-    method === &quot;PATCH&quot;
+    path === "/api/member/profile" &&
+    method === "PATCH"
   ) {
     return updateMemberProfile(request, env);
   }
 
-
-  /* =======================================================
-     MEMBER DASHBOARD
-  ======================================================= */
-
+  /* MEMBER DASHBOARD */
   if (
-    path === &quot;/api/member/dashboard&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/member/dashboard" &&
+    method === "GET"
   ) {
     return getMemberDashboard(request, env);
   }
 
-
-  /* =======================================================
-     MEMBER REGISTRATION PAYMENT
-  ======================================================= */
-
+  /* REGISTRATION PAYMENT */
   if (
-    path === &quot;/api/member/registration-payment&quot; &amp;&amp;
-    method === &quot;POST&quot;
+    path === "/api/member/registration-payment" &&
+    method === "POST"
   ) {
     return submitRegistrationPayment(request, env);
   }
 
-
-  /* =======================================================
-     MEMBER REFERRALS
-  ======================================================= */
-
+  /* MEMBER REFERRALS */
   if (
-    path === &quot;/api/member/referrals&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/member/referrals" &&
+    method === "GET"
   ) {
     return getMemberReferrals(request, env);
   }
 
-
-  /* =======================================================
-     MEMBER DEPOSITS
-  ======================================================= */
-
+  /* MEMBER DEPOSITS */
   if (
-    path === &quot;/api/member/deposits&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/member/deposits" &&
+    method === "GET"
   ) {
     return getMemberDeposits(request, env);
   }
 
   if (
-    path === &quot;/api/member/deposits&quot; &amp;&amp;
-    method === &quot;POST&quot;
+    path === "/api/member/deposits" &&
+    method === "POST"
   ) {
     return createDepositRequest(request, env);
   }
 
-
-  /* =======================================================
-     MEMBER WITHDRAWALS
-  ======================================================= */
-
+  /* MEMBER WITHDRAWALS */
   if (
-    path === &quot;/api/member/withdrawals&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/member/withdrawals" &&
+    method === "GET"
   ) {
     return getMemberWithdrawals(request, env);
   }
 
   if (
-    path === &quot;/api/member/withdrawals&quot; &amp;&amp;
-    method === &quot;POST&quot;
+    path === "/api/member/withdrawals" &&
+    method === "POST"
   ) {
     return createWithdrawalRequest(request, env);
   }
 
-
-  /* =======================================================
-     MEMBER TRANSACTIONS
-  ======================================================= */
-
+  /* MEMBER TRANSACTIONS */
   if (
-    path === &quot;/api/member/transactions&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/member/transactions" &&
+    method === "GET"
   ) {
     return getMemberTransactions(request, env);
   }
 
-
-  /* =======================================================
-     MEMBER NOTIFICATIONS
-  ======================================================= */
-
+  /* MEMBER NOTIFICATIONS */
   if (
-    path === &quot;/api/member/notifications&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/member/notifications" &&
+    method === "GET"
   ) {
     return getMemberNotifications(request, env);
   }
@@ -6465,8 +5290,8 @@ async function handleAPI(request, env) {
   );
 
   if (
-    memberNotificationReadId &amp;&amp;
-    method === &quot;POST&quot;
+    memberNotificationReadId &&
+    method === "POST"
   ) {
     return markNotificationAsRead(
       request,
@@ -6475,59 +5300,50 @@ async function handleAPI(request, env) {
     );
   }
 
-
-  /* =======================================================
-     MEMBER TASKS
-  ======================================================= */
-
+  /* MEMBER TASKS */
   if (
-    path === &quot;/api/member/tasks&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/member/tasks" &&
+    method === "GET"
   ) {
     return getMemberTasks(request, env);
   }
 
   if (
-    path === &quot;/api/member/tasks/submit&quot; &amp;&amp;
-    method === &quot;POST&quot;
+    path === "/api/member/tasks/submit" &&
+    method === "POST"
   ) {
     return submitMemberTask(request, env);
   }
 
   if (
-    path === &quot;/api/member/task-submissions&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/member/task-submissions" &&
+    method === "GET"
   ) {
     return getMemberTaskSubmissions(request, env);
   }
-/* =======================================================
-   ADMIN DASHBOARD — COMPATIBILITY
-======================================================= */
 
-if (
-  (
-    path === &quot;/api/admin/dashboard&quot; ||
-    path === &quot;/api/admin/overview&quot;
-  ) &amp;&amp;
-  method === &quot;GET&quot;
-) {
-  return getAdminDashboard(request, env);
-}
+  /* ADMIN DASHBOARD */
   if (
-    path === &quot;/api/admin/system&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    (
+      path === "/api/admin/dashboard" ||
+      path === "/api/admin/overview"
+    ) &&
+    method === "GET"
+  ) {
+    return getAdminDashboard(request, env);
+  }
+
+  if (
+    path === "/api/admin/system" &&
+    method === "GET"
   ) {
     return getAdminSystemSummary(request, env);
   }
 
-
-  /* =======================================================
-     ADMIN USERS
-  ======================================================= */
-
+  /* ADMIN USERS */
   if (
-    path === &quot;/api/admin/users&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/admin/users" &&
+    method === "GET"
   ) {
     return getAdminUsers(request, env);
   }
@@ -6538,8 +5354,8 @@ if (
   );
 
   if (
-    adminUserStatusId &amp;&amp;
-    method === &quot;PATCH&quot;
+    adminUserStatusId &&
+    method === "PATCH"
   ) {
     return updateUserStatus(
       request,
@@ -6554,8 +5370,8 @@ if (
   );
 
   if (
-    adminUserDetailsId &amp;&amp;
-    method === &quot;GET&quot;
+    adminUserDetailsId &&
+    method === "GET"
   ) {
     return getAdminUserDetails(
       request,
@@ -6565,8 +5381,8 @@ if (
   }
 
   if (
-    adminUserDetailsId &amp;&amp;
-    method === &quot;PATCH&quot;
+    adminUserDetailsId &&
+    method === "PATCH"
   ) {
     return updateAdminUser(
       request,
@@ -6575,19 +5391,12 @@ if (
     );
   }
 
-
-  /* =======================================================
-     ADMIN REGISTRATION PAYMENTS
-  ======================================================= */
-
+  /* ADMIN REGISTRATION PAYMENTS */
   if (
-    path === &quot;/api/admin/registration-payments&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/admin/registration-payments" &&
+    method === "GET"
   ) {
-    return getAdminRegistrationPayments(
-      request,
-      env
-    );
+    return getAdminRegistrationPayments(request, env);
   }
 
   const registrationPaymentApproveId = getRouteId(
@@ -6596,8 +5405,8 @@ if (
   );
 
   if (
-    registrationPaymentApproveId &amp;&amp;
-    method === &quot;POST&quot;
+    registrationPaymentApproveId &&
+    method === "POST"
   ) {
     return approveRegistrationPayment(
       request,
@@ -6612,8 +5421,8 @@ if (
   );
 
   if (
-    registrationPaymentRejectId &amp;&amp;
-    method === &quot;POST&quot;
+    registrationPaymentRejectId &&
+    method === "POST"
   ) {
     return rejectRegistrationPayment(
       request,
@@ -6622,14 +5431,10 @@ if (
     );
   }
 
-
-  /* =======================================================
-     ADMIN DEPOSITS
-  ======================================================= */
-
+  /* ADMIN DEPOSITS */
   if (
-    path === &quot;/api/admin/deposits&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/admin/deposits" &&
+    method === "GET"
   ) {
     return getAdminDeposits(request, env);
   }
@@ -6640,14 +5445,10 @@ if (
   );
 
   if (
-    depositApproveId &amp;&amp;
-    method === &quot;POST&quot;
+    depositApproveId &&
+    method === "POST"
   ) {
-    return approveDeposit(
-      request,
-      env,
-      depositApproveId
-    );
+    return approveDeposit(request, env, depositApproveId);
   }
 
   const depositRejectId = getRouteId(
@@ -6656,31 +5457,23 @@ if (
   );
 
   if (
-    depositRejectId &amp;&amp;
-    method === &quot;POST&quot;
+    depositRejectId &&
+    method === "POST"
   ) {
-    return rejectDeposit(
-      request,
-      env,
-      depositRejectId
-    );
+    return rejectDeposit(request, env, depositRejectId);
   }
 
-
-  /* =======================================================
-     ADMIN WITHDRAWALS
-  ======================================================= */
-
+  /* ADMIN WITHDRAWALS */
   if (
-    path === &quot;/api/admin/withdrawals&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/admin/withdrawals" &&
+    method === "GET"
   ) {
     return getAdminWithdrawals(request, env);
   }
 
   if (
-    path === &quot;/api/admin/withdrawals/summary&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/admin/withdrawals/summary" &&
+    method === "GET"
   ) {
     return getWithdrawalSummary(request, env);
   }
@@ -6691,8 +5484,8 @@ if (
   );
 
   if (
-    withdrawalApproveId &amp;&amp;
-    method === &quot;POST&quot;
+    withdrawalApproveId &&
+    method === "POST"
   ) {
     return approveWithdrawal(
       request,
@@ -6707,8 +5500,8 @@ if (
   );
 
   if (
-    withdrawalRejectId &amp;&amp;
-    method === &quot;POST&quot;
+    withdrawalRejectId &&
+    method === "POST"
   ) {
     return rejectWithdrawal(
       request,
@@ -6723,8 +5516,8 @@ if (
   );
 
   if (
-    withdrawalPaidId &amp;&amp;
-    method === &quot;POST&quot;
+    withdrawalPaidId &&
+    method === "POST"
   ) {
     return markWithdrawalAsPaid(
       request,
@@ -6739,8 +5532,8 @@ if (
   );
 
   if (
-    withdrawalDetailsId &amp;&amp;
-    method === &quot;GET&quot;
+    withdrawalDetailsId &&
+    method === "GET"
   ) {
     return getAdminWithdrawalDetails(
       request,
@@ -6749,45 +5542,33 @@ if (
     );
   }
 
-
-  /* =======================================================
-     ADMIN REFERRALS
-  ======================================================= */
-
+  /* ADMIN REFERRALS */
   if (
-    path === &quot;/api/admin/referrals&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/admin/referrals" &&
+    method === "GET"
   ) {
     return getAdminReferrals(request, env);
   }
 
-
-  /* =======================================================
-     ADMIN TRANSACTIONS
-  ======================================================= */
-
+  /* ADMIN TRANSACTIONS */
   if (
-    path === &quot;/api/admin/transactions&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/admin/transactions" &&
+    method === "GET"
   ) {
     return getAdminTransactions(request, env);
   }
 
-
-  /* =======================================================
-     ADMIN TASKS
-  ======================================================= */
-
+  /* ADMIN TASKS */
   if (
-    path === &quot;/api/admin/tasks&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/admin/tasks" &&
+    method === "GET"
   ) {
     return getAdminTasks(request, env);
   }
 
   if (
-    path === &quot;/api/admin/tasks&quot; &amp;&amp;
-    method === &quot;POST&quot;
+    path === "/api/admin/tasks" &&
+    method === "POST"
   ) {
     return createAdminTask(request, env);
   }
@@ -6798,8 +5579,8 @@ if (
   );
 
   if (
-    adminTaskId &amp;&amp;
-    method === &quot;PATCH&quot;
+    adminTaskId &&
+    method === "PATCH"
   ) {
     return updateAdminTask(
       request,
@@ -6808,19 +5589,12 @@ if (
     );
   }
 
-
-  /* =======================================================
-     ADMIN TASK SUBMISSIONS
-  ======================================================= */
-
+  /* ADMIN TASK SUBMISSIONS */
   if (
-    path === &quot;/api/admin/task-submissions&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/admin/task-submissions" &&
+    method === "GET"
   ) {
-    return getAdminTaskSubmissions(
-      request,
-      env
-    );
+    return getAdminTaskSubmissions(request, env);
   }
 
   const taskSubmissionApproveId = getRouteId(
@@ -6829,8 +5603,8 @@ if (
   );
 
   if (
-    taskSubmissionApproveId &amp;&amp;
-    method === &quot;POST&quot;
+    taskSubmissionApproveId &&
+    method === "POST"
   ) {
     return approveTaskSubmission(
       request,
@@ -6845,8 +5619,8 @@ if (
   );
 
   if (
-    taskSubmissionRejectId &amp;&amp;
-    method === &quot;POST&quot;
+    taskSubmissionRejectId &&
+    method === "POST"
   ) {
     return rejectTaskSubmission(
       request,
@@ -6855,29 +5629,19 @@ if (
     );
   }
 
-
-  /* =======================================================
-     ADMIN NOTIFICATIONS
-  ======================================================= */
-
+  /* ADMIN NOTIFICATIONS */
   if (
-    path === &quot;/api/admin/notifications&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/admin/notifications" &&
+    method === "GET"
   ) {
-    return getAdminNotifications(
-      request,
-      env
-    );
+    return getAdminNotifications(request, env);
   }
 
   if (
-    path === &quot;/api/admin/notifications&quot; &amp;&amp;
-    method === &quot;POST&quot;
+    path === "/api/admin/notifications" &&
+    method === "POST"
   ) {
-    return createAdminNotification(
-      request,
-      env
-    );
+    return createAdminNotification(request, env);
   }
 
   const adminNotificationDeleteId = getRouteId(
@@ -6886,8 +5650,8 @@ if (
   );
 
   if (
-    adminNotificationDeleteId &amp;&amp;
-    method === &quot;DELETE&quot;
+    adminNotificationDeleteId &&
+    method === "DELETE"
   ) {
     return deleteAdminNotification(
       request,
@@ -6896,38 +5660,26 @@ if (
     );
   }
 
-
-  /* =======================================================
-     ADMIN ACTIVITY LOGS
-  ======================================================= */
-
+  /* ADMIN ACTIVITY LOGS */
   if (
-    path === &quot;/api/admin/activity-logs&quot; &amp;&amp;
-    method === &quot;GET&quot;
+    path === "/api/admin/activity-logs" &&
+    method === "GET"
   ) {
-    return getAdminActivityLogs(
-      request,
-      env
-    );
+    return getAdminActivityLogs(request, env);
   }
-
-
-  /* =======================================================
-     UNKNOWN ROUTE
-  ======================================================= */
 
   return routeNotFound();
 }
 
 /* =========================================================
-   GAEL TECH WORKER — CORRECTED ENTRY POINT
+GAEL TECH WORKER — ENTRY POINT
 ========================================================= */
 
 var worker_default = {
   async fetch(request, env, ctx) {
 
     // CORS preflight
-    if (request.method === &quot;OPTIONS&quot;) {
+    if (request.method === "OPTIONS") {
       return handleOptions(request);
     }
 
@@ -6941,8 +5693,8 @@ var worker_default = {
         headers.set(key, value);
       }
 
-      headers.set(&quot;X-Content-Type-Options&quot;, &quot;nosniff&quot;);
-      headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+      headers.set("X-Content-Type-Options", "nosniff");
+      headers.set("Cache-Control", "no-store");
 
       return new Response(response.body, {
         status: response.status,
@@ -6951,24 +5703,23 @@ var worker_default = {
       });
 
     } catch (error) {
-
-      console.error(&quot;GAEL TECH API ERROR:&quot;, error);
+      console.error("GAEL TECH API ERROR:", error);
 
       const status =
         Number(error.status || error.statusCode) || 500;
 
       const safeStatus =
-        status &gt;= 400 &amp;&amp; status &lt;= 599 ? status : 500;
+        status >= 400 && status <= 599 ? status : 500;
 
       const message =
         safeStatus === 500
-          ? &quot;An internal server error occurred.&quot;
-          : error.message || &quot;Request failed.&quot;;
+          ? "An internal server error occurred."
+          : error.message || "Request failed.";
 
       const headers = new Headers({
-        &quot;Content-Type&quot;: &quot;application/json; charset=utf-8&quot;,
-        &quot;Cache-Control&quot;: &quot;no-store&quot;,
-        &quot;X-Content-Type-Options&quot;: &quot;nosniff&quot;
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff"
       });
 
       const cors = getCORSHeaders(request);
@@ -6993,13 +5744,9 @@ var worker_default = {
 };
 
 /* =========================================================
-   END OF GAEL TECH WORKER
+END OF GAEL TECH WORKER
 ========================================================= */
 
 export {
   worker_default as default
-
 };
-</code></pre>
-</body>
-</html>
