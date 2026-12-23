@@ -11680,20 +11680,6 @@ async function initializeAdminApplication() {
                 "Page rendering error:",
                 pageName,
                 error
-            );
-
-            showPageError(
-                "Unable to load this page. Please refresh and try again."
-            );
-
-            showToast(
-                "Unable to load " + title + ".",
-                "error"
-            );
-
-        }
-
-    }
 
     /* =====================================
        NAVIGATION EVENTS
@@ -11725,13 +11711,7 @@ async function initializeAdminApplication() {
        MOBILE MENU
     ===================================== */
 
-    const mobileMenuButton =
-        $("mobileMenuButton");
-
-    const sidebar =
-        document.querySelector(".sidebar");
-
-    if (mobileMenuButton && sidebar) {
+        if (mobileMenuButton && sidebar) {
 
         mobileMenuButton.addEventListener(
             "click",
@@ -11831,42 +11811,27 @@ async function initializeAdminApplication() {
        INITIALIZE APPLICATION
     ===================================== */
 
-    window.__gaelAdminApplicationInitialized =
-        true;
+    window.__gaelAdminApplicationInitialized = true;
 
     console.log(
         "GAEL TECH Admin Application initialized."
     );
 
-    /* Open Overview first */
-
     await openAdminPage("overview");
-
-    /* Check API connection without blocking login */
 
     if (typeof checkApiConnection === "function") {
 
         checkApiConnection()
             .then(result => {
-
-                console.log(
-                    "Admin API connection result:",
-                    result
-                );
-
+                console.log("Admin API connection result:", result);
             })
             .catch(error => {
-
-                console.warn(
-                    "Admin API connection unavailable:",
-                    error
-                );
-
+                console.warn("Admin API connection unavailable:", error);
             });
 
     }
 
-           }
+        }
 </script>
 
 </body>
