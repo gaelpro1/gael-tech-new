@@ -2153,110 +2153,129 @@ document.addEventListener("DOMContentLoaded", () => {
             currentAdmin = credential.user;
             currentAdminProfile = profile;
 
+// =========================================================
+// GAEL TECH — ADMIN LOGIN SYSTEM
+// =========================================================
+
+const adminLoginForm = document.getElementById("loginForm");
+
+if (!adminLoginForm) {
+    console.error("GAEL TECH: Login form not found.");
+} else {
+
+    console.log("GAEL TECH: Login handler connected.");
+
+    adminLoginForm.addEventListener("submit", async (event) => {
+
+        event.preventDefault();
+
+        const emailInput = document.getElementById("adminEmail");
+        const passwordInput = document.getElementById("adminPassword");
+        const loginError = document.getElementById("loginError");
+
+        const submitButton = adminLoginForm.querySelector(
+            'button[type="submit"]'
+        );
+
+        const email = emailInput?.value.trim().toLowerCase();
+        const password = passwordInput?.value;
+
+        const showError = (message) => {
+            if (loginError) {
+                loginError.textContent = message;
+                loginError.style.display = "block";
+            }
+        };
+
+        if (loginError) {
+            loginError.textContent = "";
+            loginError.style.display = "none";
+        }
+
+        if (!auth) {
+            showError("Firebase authentication is unavailable.");
+            return;
+        }
+
+        if (!email || !password) {
+            showError("Please enter your email and password.");
+            return;
+        }
+
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = "Signing in...";
+        }
+
+        try {
+
+            // Authenticate administrator
+            const credential = await signInWithEmailAndPassword(
+                auth,
+                email,
+                password
+            );
+
+            // Verify administrator permissions
+            const profile = await verifyAdminProfile(
+                credential.user
+            );
+
+            currentAdmin = credential.user;
+            currentAdminProfile = profile;
+
+            // Update administrator identity
             updateAdminIdentity();
 
+            // Initialize dashboard
             const initialized = await initializeAdminPanel();
 
             if (!initialized) {
-                throw new Error("Dashboard initialization failed.");
+                throw new Error(
+                    "Administrator dashboard could not be initialized."
+                );
             }
 
         } catch (error) {
 
-            console.error("ADMIN LOGIN ERROR:", error);
-
-            if (message) {
-                message.textContent =
-                    error.message || "Login failed.";
-            }
+            console.error("GAEL TECH ADMIN LOGIN ERROR:", error);
 
             if (auth.currentUser) {
                 try {
                     await signOut(auth);
-                } catch (e) {
-                    console.error(e);
+                } catch (signOutError) {
+                    console.error(
+                        "Sign-out error:",
+                        signOutError
+                    );
                 }
             }
 
             currentAdmin = null;
             currentAdminProfile = null;
 
+            showError(
+                error.message || "Administrator login failed."
+            );
+
+            showAdminLogin();
+
         } finally {
 
-            button.disabled = false;
-            button.textContent = "Sign In";
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = "Sign In";
+            }
 
         }
 
     });
 
-});
-
-/* =========================================================
-   24. AUTHENTICATION SESSION LISTENER
-========================================================= */
-
-if (auth) {
-
-    onAuthStateChanged(
-        auth,
-        async user => {
-
-            if (!user) {
-
-                currentAdmin = null;
-                currentAdminProfile = null;
-
-                adminPanelInitialized = false;
-                adminInitializationPromise = null;
-
-                showAdminLogin();
-
-                return;
-            }
-
-            try {
-
-                await verifyAdminProfile(user);
-
-                updateAdminIdentity();
-
-                await initializeAdminPanel();
-
-            } catch (error) {
-
-                console.error(
-                    "Admin session verification failed:",
-                    error
-                );
-
-                currentAdmin = null;
-                currentAdminProfile = null;
-
-                adminPanelInitialized = false;
-
-                showAdminLogin();
-
-                try {
-                    await signOut(auth);
-                } catch (signOutError) {
-                    console.error(signOutError);
-                }
-
-                const message = $("#loginMessage");
-
-                if (message) {
-                    message.textContent = error.message;
-                    message.style.color = "#ff7777";
-                }
-
-            }
-
-        }
-    );
-
 }
 
+// =========================================================
+// END OF ADMIN LOGIN SYSTEM
+// =========================================================
 
 /* =========================================================
    25. LOGOUT
