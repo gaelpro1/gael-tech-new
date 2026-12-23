@@ -11476,6 +11476,8 @@ async function initializeAdminApplication() {
 
             if (pageName) {
                 await openAdminPage(pageName);
+                sidebar?.classList.remove("open");
+                mobileMenuButton?.setAttribute("aria-expanded", "false");
             }
 
         });
@@ -11501,11 +11503,19 @@ async function initializeAdminApplication() {
 
         mobileMenuButton.addEventListener("click", () => {
 
-            sidebar?.classList.toggle("open");
+            const isOpen = sidebar?.classList.toggle("open") || false;
+            mobileMenuButton.setAttribute("aria-expanded", String(isOpen));
 
         });
 
     }
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            sidebar?.classList.remove("open");
+            mobileMenuButton?.setAttribute("aria-expanded", "false");
+        }
+    });
 
     /* =====================================
        INITIALIZE LOGOUT
@@ -11607,6 +11617,67 @@ async function initializeAdminApplication() {
 
 }
 
+
+/* =========================================
+   COMPLETE ADMIN MENU REGISTRATION
+========================================= */
+
+// Overview renderer was present but was not registered.
+registerAdminPage("overview", renderOverviewPage);
+
+// These sections are now reachable from the menu. Their live data
+// integrations are intentionally not fabricated; connect them to the
+// matching backend/database collections when those schemas are confirmed.
+function renderModuleStatusPage(title, description, items) {
+    setText("currentPageTitle", title);
+    setHTML("pageContent", `
+        <section class="page-heading">
+            <h2>${title}</h2>
+            <p>${description}</p>
+        </section>
+        <section class="card" style="padding:22px;margin-top:18px;">
+            <h3 style="margin:0 0 10px;">Module status</h3>
+            <p style="color:var(--muted);line-height:1.6;margin:0 0 14px;">
+                This menu item is now connected to the dashboard navigation.
+                Live records and actions have not yet been connected because the
+                exact backend data structure for this module has not been verified.
+            </p>
+            <ul style="padding-left:20px;line-height:1.9;color:var(--text);">
+                ${items.map(item => `<li>${item}</li>`).join("")}
+            </ul>
+        </section>
+    `);
+}
+
+registerAdminPage("tasks", () => renderModuleStatusPage(
+    "Tasks",
+    "Review and manage platform tasks.",
+    ["Task listing and status filters need the platform task collection.", "Task creation, editing and approval actions are not enabled yet."]
+));
+
+registerAdminPage("submissions", () => renderModuleStatusPage(
+    "Submissions",
+    "Review work and task submissions from platform users.",
+    ["Submission records and attached evidence need to be connected.", "Approval and rejection actions are not enabled yet."]
+));
+
+registerAdminPage("notifications", () => renderModuleStatusPage(
+    "Notifications",
+    "Manage messages and announcements sent to platform users.",
+    ["Notification history and delivery status need a verified data source.", "Creating or sending notifications is not enabled yet."]
+));
+
+registerAdminPage("logs", () => renderModuleStatusPage(
+    "Activity Logs",
+    "Review administrative and platform activity.",
+    ["Audit-log records need to be connected to a trusted backend source.", "Logs should be append-only and must not be editable from this panel."]
+));
+
+registerAdminPage("system", () => renderModuleStatusPage(
+    "System Settings",
+    "Review configuration for the GAEL TECH platform.",
+    ["Configuration fields need to be matched to the existing backend settings.", "Sensitive settings are not editable from this placeholder screen."]
+));
 
 /* =========================================
    12. END OF ADMIN APPLICATION
