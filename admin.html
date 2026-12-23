@@ -1644,21 +1644,13 @@ $("adminLoginForm")?.addEventListener(
                 message.textContent = "Checking administrator permissions...";
             }
 
-            const profile = await getAdminProfile(user);
-
-            currentAdmin = user;
-            currentAdminProfile = profile;
-
             if (message) {
-                message.textContent = "Opening administrator dashboard...";
-                message.style.color = "#16803c";
-            }
+    message.textContent =
+        "Opening administrator dashboard...";
+    message.style.color = "#16803c";
+}
 
-            showAdminApplication();
-
-            await initializeAdminApplication();
-
-            adminPanelInitialized = true;
+await initializeAdminPanel();
 
         } catch (error) {
 
