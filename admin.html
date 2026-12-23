@@ -2928,6 +2928,36 @@ async function apiPost(endpoint, data = {}) {
 
 async function apiPatch(endpoint, data = {}) {
 
+    // The Worker exposes explicit POST actions for financial approvals.
+    // Keep user status changes as PATCH, but translate legacy financial
+    // /status calls into the supported approve/reject/paid endpoints.
+    const status = String(data.status || "").toLowerCase();
+    const financialMatch = endpoint.match(
+        /^\/admin\/(registration-payments|deposits|withdrawals)\/([^/]+)\/status$/
+    );
+
+    if (financialMatch) {
+        const collection = financialMatch[1];
+        const recordId = financialMatch[2];
+
+        let action = null;
+        if (status === "approved" || status === "approve") action = "approve";
+        if (status === "rejected" || status === "reject") action = "reject";
+        if (collection === "withdrawals" && (status === "paid" || status === "completed")) action = "paid";
+
+        if (!action) {
+            throw new Error("Unsupported financial status: " + status);
+        }
+
+        return apiRequest(
+            `/admin/${collection}/${recordId}/${action}`,
+            {
+                method: "POST",
+                body: data
+            }
+        );
+    }
+
     return apiRequest(endpoint, {
         method: "PATCH",
         body: data
