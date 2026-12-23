@@ -1578,186 +1578,60 @@ $("togglePassword")?.addEventListener(
 
 
 /* =========================================
-   5. ADMIN LOGIN
+   5. ADMIN LOGIN — SINGLE SUBMIT HANDLER
 ========================================= */
 
-$("adminLoginForm")?.addEventListener(
-    "submit",
-    async (event) => {
+const adminLoginForm = $("adminLoginForm");
 
+if (!adminLoginForm) {
+    console.error("GAEL TECH: adminLoginForm was not found.");
+    setLoginMessage("Login form could not be initialized. Please refresh the page.");
+} else {
+    adminLoginForm.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-        const email = $("adminEmail")?.value
-            .trim()
-            .toLowerCase();
-
-        const password = $("adminPassword")?.value;
-
-        const message = $("loginMessage");
+        const email = $("adminEmail")?.value?.trim().toLowerCase();
+        const password = $("adminPassword")?.value || "";
 
         if (!email || !password) {
-            setLoginMessage(
-                "Please enter your email and password."
-            );
+            setLoginMessage("Please enter your email and password.");
             return;
         }
 
         if (email !== ADMIN_EMAIL.toLowerCase()) {
-            setLoginMessage(
-                "This email is not authorized for administrator access."
-            );
+            setLoginMessage("This email is not authorized for administrator access.");
             return;
         }
 
         setLoginLoading(true);
+        setLoginMessage("Connecting to Firebase...", "loading");
 
-/* =========================================
-   ADMIN LOGIN - DIAGNOSTIC VERSION
-========================================= */
+        try {
+            const credential = await signInWithEmailAndPassword(auth, email, password);
+            const user = credential.user;
 
-const adminLoginForm = $("adminLoginForm");
-       alert("GAEL TECH ADMIN JAVASCRIPT IS RUNNING");
+            setLoginMessage("Checking email verification...", "loading");
+            await user.reload();
 
-console.log("Admin form:", adminLoginForm);
-console.log("Firebase Auth:", auth);
-
-if (!adminLoginForm) {
-
-    console.error("Admin login form was not found.");
-
-} else {
-
-    adminLoginForm.addEventListener(
-        "submit",
-        async (event) => {
-
-            event.preventDefault();
-
-            const message = $("loginMessage");
-            const loginButton = $("loginButton");
-
-            function displayLoginMessage(text, type = "error") {
-
-                if (!message) return;
-
-                message.textContent = text;
-
-                message.style.display = "block";
-
-                message.style.color =
-                    type === "success"
-                        ? "#16803c"
-                        : type === "loading"
-                            ? "#b8860b"
-                            : "#dc2626";
-
+            if (!user.emailVerified) {
+                await signOut(auth);
+                throw new Error("Administrator email is not verified. Please verify the email first.");
             }
 
-            try {
-
-                const email = $("adminEmail")?.value
-                    .trim()
-                    .toLowerCase();
-
-                const password =
-                    $("adminPassword")?.value;
-
-                if (!email || !password) {
-
-                    displayLoginMessage(
-                        "Please enter your email and password."
-                    );
-
-                    return;
-
-                }
-
-                if (
-                    email !== ADMIN_EMAIL.toLowerCase()
-                ) {
-
-                    displayLoginMessage(
-                        "This email is not authorized for administrator access."
-                    );
-
-                    return;
-
-                }
-
-                if (loginButton) {
-                    loginButton.disabled = true;
-                    loginButton.textContent = "Signing in...";
-                }
-
-                displayLoginMessage(
-                    "Connecting to Firebase...",
-                    "loading"
-                );
-
-                const credential =
-                    await signInWithEmailAndPassword(
-                        auth,
-                        email,
-                        password
-                    );
-
-                const user = credential.user;
-
-                displayLoginMessage(
-                    "Checking email verification...",
-                    "loading"
-                );
-
-                await user.reload();
-
-                if (!user.emailVerified) {
-
-                    await signOut(auth);
-
-                    throw new Error(
-                        "Administrator email is not verified."
-                    );
-
-                }
-
-                displayLoginMessage(
-                    "Verifying administrator permissions...",
-                    "loading"
-                );
-
-                displayLoginMessage(
-                    "Opening administrator dashboard...",
-                    "success"
-                );
-
-                await initializeAdminPanel();
-
-            } catch (error) {
-
-                console.error(
-                    "GAEL TECH ADMIN LOGIN ERROR:",
-                    error
-                );
-
-                displayLoginMessage(
-                    (error.code ? error.code + ": " : "") +
-                    (error.message || "Login failed.")
-                );
-
-            } finally {
-
-                if (loginButton) {
-                    loginButton.disabled = false;
-                    loginButton.textContent =
-                        "Sign In to Admin Panel";
-                }
-
-            }
-
+            setLoginMessage("Verifying administrator permissions...", "loading");
+            await initializeAdminPanel();
+            setLoginMessage("Administrator dashboard opened.", "success");
+        } catch (error) {
+            console.error("GAEL TECH ADMIN LOGIN ERROR:", error);
+            const code = error?.code ? error.code + ": " : "";
+            setLoginMessage(code + (error?.message || "Login failed."));
+        } finally {
+            setLoginLoading(false);
         }
-    );
-
+    });
 }
+
+
 /* =========================================
    6. UPDATE ADMIN IDENTITY
 ========================================= */
@@ -2723,16 +2597,10 @@ function getApiUrl(endpoint) {
 
     const base = API_BASE_URL.replace(/\/+$/, "");
 
-    let path = String(endpoint || "");
+    const path = String(endpoint || "");
 
     if (!path.startsWith("/")) {
         throw new Error("Invalid API endpoint.");
-    }
-
-    // The Cloudflare Worker registers application routes under /api.
-    // Keep the health check at /health, but prefix member/admin routes.
-    if (path !== "/health" && path !== "/" && !path.startsWith("/api/")) {
-        path = "/api" + path;
     }
 
     return base + path;
