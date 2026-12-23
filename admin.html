@@ -744,60 +744,6 @@ tbody tr:hover {
     }
 }
 
-
-/* GAEL-TECH 2.0 — professional administration refinement */
-:root {
-  --background:#f3f5f9; --surface:#fff; --surface-soft:#f8fafc;
-  --text:#17243b; --muted:#77849a; --border:#e7ecf3;
-  --primary:#c89b3c; --primary-dark:#9c7425; --primary-light:#fbf2dc;
-  --shadow:0 9px 28px rgba(20,32,52,.055); --radius:16px;
-}
-body { background:#f3f5f9 !important; color:#17243b !important; }
-.admin-sidebar,.sidebar {
-  background:linear-gradient(180deg,#17243b 0%,#101a2c 100%) !important;
-  box-shadow:12px 0 36px rgba(16,26,44,.08);
-}
-.admin-sidebar .brand-logo,.sidebar .brand-logo {
-  background:linear-gradient(135deg,#e6c777,#b9872d) !important;color:#17243b !important;
-}
-.admin-sidebar .nav-item,.sidebar .nav-item { border-radius:10px !important; transition:.18s ease; }
-.admin-sidebar .nav-item:hover,.sidebar .nav-item:hover { background:rgba(255,255,255,.08) !important; }
-.admin-sidebar .nav-item.active,.sidebar .nav-item.active {
-  background:rgba(201,155,60,.19) !important;color:#ffe5a3 !important;
-  box-shadow:inset 3px 0 #d7b45e;
-}
-.admin-topbar {
-  background:rgba(255,255,255,.96) !important; border-bottom:1px solid #e7ecf3 !important;
-  box-shadow:0 5px 24px rgba(23,32,51,.035); backdrop-filter:blur(12px);
-}
-.admin-topbar h1,.page-heading h2 { color:#17243b !important; letter-spacing:-.035em; }
-.page-content { max-width:1700px !important; padding:30px clamp(16px,2.5vw,38px) !important; }
-.page-heading { margin-bottom:25px !important; }
-.page-heading h2 { font-size:clamp(21px,2vw,27px) !important; font-weight:800 !important; }
-.page-heading p { color:#7b899d !important; font-size:12px !important; }
-.card,.table-card,.stat-card,.statistic-card,.overview-card,.dashboard-card {
-  border:1px solid #e7ecf3 !important; border-radius:16px !important;
-  box-shadow:0 8px 26px rgba(23,36,59,.045) !important;
-}
-.statistic-card,.stat-card { min-height:112px; }
-.data-table { border-collapse:separate !important; border-spacing:0 !important; }
-.data-table thead th {
-  background:#f7f9fc !important; color:#69788d !important;
-  font-size:10px !important; text-transform:uppercase; letter-spacing:.07em;
-}
-.data-table th,.data-table td { border-color:#edf0f5 !important; }
-.form-control { border-radius:10px !important; border-color:#e1e7ef !important; min-height:42px; }
-.form-control:focus { border-color:#c89b3c !important; box-shadow:0 0 0 3px rgba(200,155,60,.12) !important; }
-.btn { border-radius:10px !important; font-weight:700 !important; }
-.btn-primary { box-shadow:0 5px 14px rgba(200,155,60,.18); }
-.badge { border-radius:30px !important; }
-@media(max-width:800px) {
- .admin-main { margin-left:0 !important; }
- .admin-topbar { padding:0 15px !important; }
- .page-content { padding:18px 13px !important; }
- .table-responsive { overflow-x:auto; -webkit-overflow-scrolling:touch; }
-}
-
 </style>
 </head><body>
 
@@ -1412,7 +1358,7 @@ let currentSystemInformation = {};
 ========================================= */
 
 const API_BASE_URL =
-    "https://gael-tech-backend.gaelmpango080.workers.dev";
+    "https://gael-tech-admin-v4.gaelmpango080.workers.dev";
 
 
 /* =========================================

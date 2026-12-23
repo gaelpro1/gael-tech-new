@@ -5793,36 +5793,7 @@ var worker_default = {
     }
 
     try {
-      // Keep the health endpoint at the Worker entry point as well as in
-      // the API router. This makes deployment checks independent of any
-      // member/admin route aliases and accepts an optional trailing slash.
-      const requestUrl = new URL(request.url);
-      const healthPath = requestUrl.pathname.replace(/\/+$/, "") || "/";
-      const isHealthPath = ["/", "/health", "/api", "/api/health"].includes(healthPath);
-
-      const response =
-        request.method.toUpperCase() === "GET" && isHealthPath
-          ? successResponse({
-              service: CONFIG.SERVICE,
-              version: CONFIG.VERSION,
-              status: "online",
-              verificationRequired: false,
-              features: [
-                "firebase-authentication",
-                "member-registration",
-                "manual-registration-payment",
-                "admin-user-management",
-                "registration-payment-approval",
-                "deposit-management",
-                "withdrawal-management",
-                "referral-commissions",
-                "task-management",
-                "entertainment-points",
-                "member-notifications",
-                "admin-activity-logs"
-              ]
-            })
-          : await handleAPI(request, env);
+      const response = await handleAPI(request, env);
 
       const headers = new Headers(response.headers);
       const cors = getCORSHeaders(request);
