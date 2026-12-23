@@ -1611,71 +1611,149 @@ $("adminLoginForm")?.addEventListener(
 
         setLoginLoading(true);
 
-        if (message) {
-            message.textContent = "Connecting to Firebase...";
-            message.style.color = "#b8860b";
+/* =========================================
+   ADMIN LOGIN - DIAGNOSTIC VERSION
+========================================= */
+
+const adminLoginForm = $("adminLoginForm");
+
+if (!adminLoginForm) {
+
+    console.error("Admin login form was not found.");
+
+} else {
+
+    adminLoginForm.addEventListener(
+        "submit",
+        async (event) => {
+
+            event.preventDefault();
+
+            const message = $("loginMessage");
+            const loginButton = $("loginButton");
+
+            function displayLoginMessage(text, type = "error") {
+
+                if (!message) return;
+
+                message.textContent = text;
+
+                message.style.display = "block";
+
+                message.style.color =
+                    type === "success"
+                        ? "#16803c"
+                        : type === "loading"
+                            ? "#b8860b"
+                            : "#dc2626";
+
+            }
+
+            try {
+
+                const email = $("adminEmail")?.value
+                    .trim()
+                    .toLowerCase();
+
+                const password =
+                    $("adminPassword")?.value;
+
+                if (!email || !password) {
+
+                    displayLoginMessage(
+                        "Please enter your email and password."
+                    );
+
+                    return;
+
+                }
+
+                if (
+                    email !== ADMIN_EMAIL.toLowerCase()
+                ) {
+
+                    displayLoginMessage(
+                        "This email is not authorized for administrator access."
+                    );
+
+                    return;
+
+                }
+
+                if (loginButton) {
+                    loginButton.disabled = true;
+                    loginButton.textContent = "Signing in...";
+                }
+
+                displayLoginMessage(
+                    "Connecting to Firebase...",
+                    "loading"
+                );
+
+                const credential =
+                    await signInWithEmailAndPassword(
+                        auth,
+                        email,
+                        password
+                    );
+
+                const user = credential.user;
+
+                displayLoginMessage(
+                    "Checking email verification...",
+                    "loading"
+                );
+
+                await user.reload();
+
+                if (!user.emailVerified) {
+
+                    await signOut(auth);
+
+                    throw new Error(
+                        "Administrator email is not verified."
+                    );
+
+                }
+
+                displayLoginMessage(
+                    "Verifying administrator permissions...",
+                    "loading"
+                );
+
+                displayLoginMessage(
+                    "Opening administrator dashboard...",
+                    "success"
+                );
+
+                await initializeAdminPanel();
+
+            } catch (error) {
+
+                console.error(
+                    "GAEL TECH ADMIN LOGIN ERROR:",
+                    error
+                );
+
+                displayLoginMessage(
+                    (error.code ? error.code + ": " : "") +
+                    (error.message || "Login failed.")
+                );
+
+            } finally {
+
+                if (loginButton) {
+                    loginButton.disabled = false;
+                    loginButton.textContent =
+                        "Sign In to Admin Panel";
+                }
+
+            }
+
         }
+    );
 
-        try {
-
-            const credential =
-                await signInWithEmailAndPassword(
-                    auth,
-                    email,
-                    password
-                );
-
-            const user = credential.user;
-
-            if (message) {
-                message.textContent = "Checking administrator email...";
-            }
-
-            await user.reload();
-
-            if (!user.emailVerified) {
-                await signOut(auth);
-                throw new Error(
-                    "Your administrator email is not verified."
-                );
-            }
-
-            if (message) {
-                message.textContent = "Checking administrator permissions...";
-            }
-
-            if (message) {
-    message.textContent =
-        "Opening administrator dashboard...";
-    message.style.color = "#16803c";
 }
-
-await initializeAdminPanel();
-
-        } catch (error) {
-
-            console.error(
-                "ADMIN LOGIN DIAGNOSTIC:",
-                error
-            );
-
-            if (message) {
-                message.textContent =
-                    error.code
-                        ? error.code + ": " + error.message
-                        : error.message || "Administrator login failed.";
-
-                message.style.color = "#dc2626";
-            }
-
-        } finally {
-
-            setLoginLoading(false);
-
-        }
-
-    }
-);
 /* =========================================
    6. UPDATE ADMIN IDENTITY
 ========================================= */
