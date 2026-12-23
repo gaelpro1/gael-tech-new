@@ -2094,35 +2094,51 @@ function updateAdminIdentity() {
 }
 
 
-/* =========================================================
-   23. ADMIN LOGIN FORM
-========================================================= */
-console.log("GAEL TECH ADMIN SCRIPT REACHED LOGIN");
-   
-   const adminLoginForm = $("#adminLoginForm");
+// ==========================================
+// GAEL TECH ADMIN LOGIN
+// ==========================================
 
-if (adminLoginForm) {
+document.addEventListener("DOMContentLoaded", () => {
 
-    adminLoginForm.addEventListener("submit", async (event) => {
+    console.log("GAEL TECH ADMIN LOGIN READY");
+
+    const form = document.getElementById("adminLoginForm");
+
+    if (!form) {
+        console.error("Admin login form not found.");
+        return;
+    }
+
+    form.addEventListener("submit", async (event) => {
 
         event.preventDefault();
 
+        console.log("ADMIN LOGIN BUTTON CLICKED");
+
+        const email = document.getElementById("adminEmail")?.value
+            .trim().toLowerCase();
+
+        const password = document.getElementById("adminPassword")?.value;
+
+        const message = document.getElementById("loginMessage");
+        const button = document.getElementById("loginButton");
+
         if (!auth) {
-            setLoginLoading(false, "Firebase authentication is unavailable.");
+            if (message) message.textContent =
+                "Firebase authentication is unavailable.";
             return;
         }
-
-        const email = $("#adminEmail")?.value.trim().toLowerCase();
-        const password = $("#adminPassword")?.value;
 
         if (!email || !password) {
-            setLoginLoading(false, "Enter your email and password.");
+            if (message) message.textContent =
+                "Enter your email and password.";
             return;
         }
 
-        setLoginLoading(true, "Authenticating administrator...");
-
         try {
+
+            button.disabled = true;
+            button.textContent = "Signing in...";
 
             const credential = await signInWithEmailAndPassword(
                 auth,
@@ -2130,7 +2146,9 @@ if (adminLoginForm) {
                 password
             );
 
-            const profile = await verifyAdminProfile(credential.user);
+            const profile = await verifyAdminProfile(
+                credential.user
+            );
 
             currentAdmin = credential.user;
             currentAdminProfile = profile;
@@ -2140,39 +2158,39 @@ if (adminLoginForm) {
             const initialized = await initializeAdminPanel();
 
             if (!initialized) {
-                throw new Error("Administrator dashboard initialization failed.");
+                throw new Error("Dashboard initialization failed.");
             }
 
         } catch (error) {
 
-            console.error("Admin login error:", error);
+            console.error("ADMIN LOGIN ERROR:", error);
+
+            if (message) {
+                message.textContent =
+                    error.message || "Login failed.";
+            }
 
             if (auth.currentUser) {
                 try {
                     await signOut(auth);
-                } catch (signOutError) {
-                    console.error("Sign-out error:", signOutError);
+                } catch (e) {
+                    console.error(e);
                 }
             }
 
             currentAdmin = null;
             currentAdminProfile = null;
 
-            showAdminLogin();
+        } finally {
 
-            setLoginLoading(
-                false,
-                error.message || "Unable to sign in."
-            );
+            button.disabled = false;
+            button.textContent = "Sign In";
 
         }
 
-    }
- );
-   console.log("GAEL TECH ADMIN SCRIPT REACHED LOGIN");
+    });
 
-}
-
+});
 
 /* =========================================================
    24. AUTHENTICATION SESSION LISTENER
