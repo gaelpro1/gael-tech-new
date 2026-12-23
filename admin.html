@@ -9876,15 +9876,32 @@ if (!validateAdminInterface()) {
 
 
 /* END OF PART 10A/2 *//* =========================================
-   PART 10B/2 — FINAL DOCUMENT CLOSING
+   /* =========================================
+   PART 10B — APPLICATION STARTUP FIX
 ========================================= */
 
-/* Final application status */
-console.info("GAEL TECH Admin Control Center loaded.");
+// Ensure the login interface is visible initially.
+try {
 
-/* =========================================
-   END OF ADMIN JAVASCRIPT
-========================================= */
+    const loginScreen = document.getElementById("loginScreen");
+
+    if (loginScreen) {
+        loginScreen.style.display = "flex";
+    }
+
+    const pageContent = document.getElementById("pageContent");
+
+    if (pageContent) {
+        pageContent.innerHTML = "";
+    }
+
+    console.info("GAEL TECH Admin startup initialized.");
+
+} catch (error) {
+
+    console.error("Admin startup error:", error);
+
+}
 
 </script>
 
