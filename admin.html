@@ -4258,6 +4258,345 @@ async function loadActivityLogs() {
 /* =========================================================
    END OF PART 8/10
 ========================================================= *//* =========================================================
+   PART 9/10 — SYSTEM SETTINGS & ADMIN INITIALIZATION
+========================================================= */
+
+/* -----------------------------
+   SYSTEM SETTINGS
+----------------------------- */
+
+async function renderSystemSettings() {
+    setText("currentPageTitle", "System Settings");
+
+    setHTML("pageContent", `
+        <div class="page-header">
+            <div>
+                <h2>System Settings</h2>
+                <p>Manage platform information and administrative preferences.</p>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="card-header">
+                <h3>Platform Information</h3>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="settingPlatformName">Platform Name</label>
+                    <input id="settingPlatformName"
+                           type="text"
+                           value="GAEL TECH">
+                </div>
+
+                <div class="form-group">
+                    <label for="settingRegistrationFee">Registration Fee (FC)</label>
+                    <input id="settingRegistrationFee"
+                           type="number"
+                           min="0"
+                           value="5000">
+                </div>
+
+                <div class="form-group">
+                    <label for="settingReferralLevel1">Level 1 Commission (FC)</label>
+                    <input id="settingReferralLevel1"
+                           type="number"
+                           min="0"
+                           value="1500">
+                </div>
+
+                <div class="form-group">
+                    <label for="settingReferralLevel2">Level 2 Commission (FC)</label>
+                    <input id="settingReferralLevel2"
+                           type="number"
+                           min="0"
+                           value="750">
+                </div>
+
+                <div class="form-group">
+                    <label for="settingReferralLevel3">Level 3 Commission (FC)</label>
+                    <input id="settingReferralLevel3"
+                           type="number"
+                           min="0"
+                           value="300">
+                </div>
+
+                <div class="form-group">
+                    <label for="settingTaskPoints">Points Per Approved Task</label>
+                    <input id="settingTaskPoints"
+                           type="number"
+                           min="0"
+                           value="50">
+                </div>
+
+                <div class="form-group">
+                    <label for="settingDailyTaskLimit">Maximum Tasks Per Day</label>
+                    <input id="settingDailyTaskLimit"
+                           type="number"
+                           min="1"
+                           value="3">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn-primary"
+                        id="saveSystemSettingsButton"
+                        type="button">
+                    Save Settings
+                </button>
+            </div>
+
+            <div id="settingsMessage"></div>
+        </div>
+
+        <div class="content-card">
+            <div class="card-header">
+                <h3>Payment Methods</h3>
+            </div>
+
+            <div class="settings-payment-methods">
+                <label><input type="checkbox" checked disabled> Airtel Money</label>
+                <label><input type="checkbox" checked disabled> M-Pesa</label>
+                <label><input type="checkbox" checked disabled> Orange Money</label>
+                <label><input type="checkbox" checked disabled> Afrimoney</label>
+            </div>
+
+            <p class="muted-text">
+                Payment method availability is managed by the platform's payment configuration.
+            </p>
+        </div>
+
+        <div class="content-card">
+            <div class="card-header">
+                <h3>Administrator Account</h3>
+            </div>
+
+            <div class="settings-admin-info">
+                <p><strong>Administrator:</strong>
+                    ${escapeHTML(
+                        currentAdminProfile?.fullName ||
+                        currentAdminProfile?.name ||
+                        "GAEL MPANGO"
+                    )}
+                </p>
+
+                <p><strong>Email:</strong>
+                    ${escapeHTML(currentAdmin?.email || "")}
+                </p>
+
+                <p><strong>Account status:</strong>
+                    <span class="status-badge status-active">Authenticated</span>
+                </p>
+            </div>
+        </div>
+    `);
+
+    const saveButton = $("saveSystemSettingsButton");
+
+    if (saveButton) {
+        saveButton.addEventListener("click", saveSystemSettings);
+    }
+
+    await loadSystemSettings();
+}
+
+
+async function loadSystemSettings() {
+    try {
+        const result = await apiGet("/api/admin/settings");
+
+        const settings = result?.settings || result?.data || result || {};
+
+        const fields = {
+            settingPlatformName: settings.platformName,
+            settingRegistrationFee: settings.registrationFee,
+            settingReferralLevel1: settings.referralLevel1,
+            settingReferralLevel2: settings.referralLevel2,
+            settingReferralLevel3: settings.referralLevel3,
+            settingTaskPoints: settings.taskPoints,
+            settingDailyTaskLimit: settings.dailyTaskLimit
+        };
+
+        Object.entries(fields).forEach(([id, value]) => {
+            const field = $(id);
+
+            if (field && value !== undefined && value !== null) {
+                field.value = value;
+            }
+        });
+
+    } catch (error) {
+        console.warn("Could not load system settings:", error);
+    }
+}
+
+
+async function saveSystemSettings() {
+    const button = $("saveSystemSettingsButton");
+    const message = $("settingsMessage");
+
+    const settings = {
+        platformName: $("settingPlatformName")?.value.trim() || "GAEL TECH",
+        registrationFee: Number($("settingRegistrationFee")?.value),
+        referralLevel1: Number($("settingReferralLevel1")?.value),
+        referralLevel2: Number($("settingReferralLevel2")?.value),
+        referralLevel3: Number($("settingReferralLevel3")?.value),
+        taskPoints: Number($("settingTaskPoints")?.value),
+        dailyTaskLimit: Number($("settingDailyTaskLimit")?.value)
+    };
+
+    const numericValues = [
+        settings.registrationFee,
+        settings.referralLevel1,
+        settings.referralLevel2,
+        settings.referralLevel3,
+        settings.taskPoints,
+        settings.dailyTaskLimit
+    ];
+
+    if (
+        !settings.platformName ||
+        numericValues.some(value => !Number.isFinite(value) || value < 0) ||
+        settings.dailyTaskLimit < 1
+    ) {
+        showAdminMessage(
+            "settingsMessage",
+            "Please enter valid settings values.",
+            "error"
+        );
+        return;
+    }
+
+    try {
+        if (button) {
+            button.disabled = true;
+            button.textContent = "Saving...";
+        }
+
+        await apiPost("/api/admin/settings", settings);
+
+        showAdminMessage(
+            "settingsMessage",
+            "Settings saved successfully.",
+            "success"
+        );
+
+    } catch (error) {
+        showAdminMessage(
+            "settingsMessage",
+            error.message || "Unable to save settings.",
+            "error"
+        );
+
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = "Save Settings";
+        }
+    }
+}
+
+
+/* -----------------------------
+   ADMIN INITIALIZATION
+----------------------------- */
+
+async function initializeAdminPanel() {
+    if (adminInitializationPromise) {
+        return adminInitializationPromise;
+    }
+
+    adminInitializationPromise = (async () => {
+        if (!currentAdmin) {
+            throw new Error("Administrator is not authenticated.");
+        }
+
+        if (!currentAdminProfile) {
+            currentAdminProfile = await verifyAdminProfile(currentAdmin);
+        }
+
+        const loginScreen = $("loginScreen");
+        const adminApp = $("adminApp");
+
+        if (loginScreen) {
+            loginScreen.style.display = "none";
+        }
+
+        if (adminApp) {
+            adminApp.style.display = "flex";
+        }
+
+        updateAdminIdentity();
+
+        const logoutButton = $("logoutButton");
+
+        if (logoutButton && !logoutButton.dataset.listenerAttached) {
+            logoutButton.dataset.listenerAttached = "true";
+
+            logoutButton.addEventListener("click", async () => {
+                try {
+                    logoutButton.disabled = true;
+                    await signOut(auth);
+                } catch (error) {
+                    console.error("Logout error:", error);
+                    showAdminMessage(
+                        "loginMessage",
+                        "Unable to sign out. Please try again.",
+                        "error"
+                    );
+                } finally {
+                    logoutButton.disabled = false;
+                }
+            });
+        }
+
+        adminPanelInitialized = true;
+
+        await navigateToPage("overview");
+
+        return true;
+    })();
+
+    try {
+        return await adminInitializationPromise;
+    } catch (error) {
+        adminInitializationPromise = null;
+        adminPanelInitialized = false;
+        throw error;
+    }
+}
+
+
+/* -----------------------------
+   AUTHENTICATION SCREEN RESET
+----------------------------- */
+
+function showAdminLoginScreen() {
+    currentAdmin = null;
+    currentAdminProfile = null;
+    adminPanelInitialized = false;
+    adminInitializationPromise = null;
+
+    const loginScreen = $("loginScreen");
+    const adminApp = $("adminApp");
+
+    if (loginScreen) {
+        loginScreen.style.display = "flex";
+    }
+
+    if (adminApp) {
+        adminApp.style.display = "none";
+    }
+
+    const passwordField = $("adminPassword");
+
+    if (passwordField) {
+        passwordField.value = "";
+    }
+}
+
+
+/* =========================================================
    PART 10/10 — FINAL INITIALIZATION
 ========================================================= */
 
