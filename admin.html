@@ -4599,6 +4599,144 @@ async function initializeAdminPanel() {
 ========================================================= */
 
 /* Close the Firebase module script */
+   /* =========================================
+   GAEL TECH — OVERVIEW PAGE
+========================================= */
+
+async function renderOverview() {
+
+    setText("currentPageTitle", "Overview");
+
+    setHTML("pageContent", `
+        <div class="page-header">
+            <div>
+                <h2>Platform Overview</h2>
+                <p>Welcome to GAEL TECH Administration.</p>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <h3>Total Users</h3>
+                <div class="stat-value" id="overviewTotalUsers">—</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>Active Users</h3>
+                <div class="stat-value" id="overviewActiveUsers">—</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>Pending Payments</h3>
+                <div class="stat-value" id="overviewPendingPayments">—</div>
+            </div>
+
+            <div class="stat-card">
+                <h3>Withdrawals</h3>
+                <div class="stat-value" id="overviewWithdrawals">—</div>
+            </div>
+
+        </div>
+
+        <div class="content-card">
+            <div class="card-header">
+                <h3>Recent Users</h3>
+            </div>
+
+            <div id="overviewRecentUsers">
+                Loading users...
+            </div>
+        </div>
+
+        <div id="overviewMessage"></div>
+    `);
+
+    try {
+
+        const results = await Promise.allSettled([
+            apiGet("/api/admin/overview"),
+            apiGet("/api/admin/users")
+        ]);
+
+        let overview = {};
+        let users = [];
+
+        if (results[0].status === "fulfilled") {
+            const data = results[0].value;
+            overview = data?.overview || data?.stats || data || {};
+        }
+
+        if (results[1].status === "fulfilled") {
+            users = extractArray(results[1].value);
+            usersData = users;
+        }
+
+        const totalUsers =
+            overview.totalUsers ?? users.length;
+
+        const activeUsers =
+            overview.activeUsers ??
+            users.filter(user =>
+                normalizeStatus(getUserStatus(user)) === "active"
+            ).length;
+
+        const pendingPayments =
+            overview.pendingPayments ??
+            overview.pendingRegistrationPayments ??
+            0;
+
+        const withdrawals =
+            overview.totalWithdrawals ??
+            overview.pendingWithdrawals ??
+            0;
+
+        setText("overviewTotalUsers", formatNumber(totalUsers));
+        setText("overviewActiveUsers", formatNumber(activeUsers));
+        setText("overviewPendingPayments", formatNumber(pendingPayments));
+        setText("overviewWithdrawals", formatNumber(withdrawals));
+
+        const recentUsers = users.slice(0, 8);
+
+        if (recentUsers.length) {
+
+            const rows = recentUsers.map(user => [
+                escapeHTML(getUserName(user)),
+                escapeHTML(getUserEmail(user)),
+                statusBadge(getUserStatus(user)),
+                escapeHTML(formatDate(getUserDate(user)))
+            ]);
+
+            setHTML(
+                "overviewRecentUsers",
+                renderTable(
+                    ["Member", "Email", "Status", "Registration Date"],
+                    rows,
+                    "No users found."
+                )
+            );
+
+        } else {
+
+            setHTML(
+                "overviewRecentUsers",
+                `<p class="muted-text">No users found.</p>`
+            );
+        }
+
+    } catch (error) {
+
+        console.error("Overview loading error:", error);
+
+        setHTML(
+            "overviewMessage",
+            `<div class="error-banner">
+                Unable to load overview information.
+                ${escapeHTML(error.message)}
+            </div>`
+        );
+    }
+}
 </script>
 
 </body>
