@@ -1593,29 +1593,28 @@ $("adminLoginForm")?.addEventListener(
 
         const password = $("adminPassword")?.value;
 
-        if (!email || !password) {
+        const message = $("loginMessage");
 
+        if (!email || !password) {
             setLoginMessage(
                 "Please enter your email and password."
             );
-
             return;
-
         }
 
         if (email !== ADMIN_EMAIL.toLowerCase()) {
-
             setLoginMessage(
                 "This email is not authorized for administrator access."
             );
-
             return;
-
         }
 
         setLoginLoading(true);
 
-        setLoginMessage("");
+        if (message) {
+            message.textContent = "Connecting to Firebase...";
+            message.style.color = "#b8860b";
+        }
 
         try {
 
@@ -1628,42 +1627,54 @@ $("adminLoginForm")?.addEventListener(
 
             const user = credential.user;
 
+            if (message) {
+                message.textContent = "Checking administrator email...";
+            }
+
             await user.reload();
 
             if (!user.emailVerified) {
-
                 await signOut(auth);
-
                 throw new Error(
                     "Your administrator email is not verified."
                 );
-
             }
 
-            const profile =
-                await getAdminProfile(user);
+            if (message) {
+                message.textContent = "Checking administrator permissions...";
+            }
+
+            const profile = await getAdminProfile(user);
 
             currentAdmin = user;
-
             currentAdminProfile = profile;
 
-            setLoginMessage(
-                "Login successful. Opening administrator panel...",
-                "success"
-            );
+            if (message) {
+                message.textContent = "Opening administrator dashboard...";
+                message.style.color = "#16803c";
+            }
 
-            await initializeAdminPanel();
+            showAdminApplication();
+
+            await initializeAdminApplication();
+
+            adminPanelInitialized = true;
 
         } catch (error) {
 
             console.error(
-                "Administrator login error:",
+                "ADMIN LOGIN DIAGNOSTIC:",
                 error
             );
 
-            setLoginMessage(
-                getErrorMessage(error)
-            );
+            if (message) {
+                message.textContent =
+                    error.code
+                        ? error.code + ": " + error.message
+                        : error.message || "Administrator login failed.";
+
+                message.style.color = "#dc2626";
+            }
 
         } finally {
 
@@ -1673,8 +1684,6 @@ $("adminLoginForm")?.addEventListener(
 
     }
 );
-
-
 /* =========================================
    6. UPDATE ADMIN IDENTITY
 ========================================= */
