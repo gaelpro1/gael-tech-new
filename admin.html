@@ -1490,14 +1490,13 @@ function showAdminApplication() {
    8. LOGIN BUTTON STATE
 ===================================================== */
 
-function setLoginLoading(loading, message = "") {
+function setLoginLoading(loading, message = "", type = "error") {
 
     const button = $("#loginButton");
     const messageElement = $("#loginMessage");
 
     if (button) {
         button.disabled = loading;
-
         button.textContent = loading
             ? "SIGNING IN..."
             : "SIGN IN";
@@ -1506,9 +1505,10 @@ function setLoginLoading(loading, message = "") {
     if (messageElement) {
         messageElement.textContent = message;
 
-        messageElement.style.color = loading
-            ? "#b88724"
-            : "#dc4545";
+        messageElement.style.color =
+            type === "success" ? "#159957" :
+            type === "error" ? "#dc4545" :
+            "#b88724";
     }
 }
 
