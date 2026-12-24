@@ -207,7 +207,7 @@ button:disabled {
       <input id="phone" type="tel" placeholder="+243..." required>
 
       <label for="sponsorCode">Code de parrainage</label>
-      <input id="sponsorCode" type="text" required>
+      <input id="sponsorCode" type="text" autocomplete="off" placeholder="Optional — leave blank if you do not have a linked code">
 
       <label for="password">Mot de passe</label>
       <input id="password" type="password" minlength="6" required autocomplete="new-password">
@@ -279,10 +279,10 @@ form.addEventListener("submit", async (event) => {
     const sponsorCode = document.getElementById("sponsorCode").value.trim().toUpperCase();
     const password = document.getElementById("password").value;
     const confirmPassword = document.getElementById("confirmPassword").value;
-    if (name.length < 2 || !email || !sponsorCode) throw new Error("Veuillez remplir tous les champs obligatoires.");
+    if (name.length < 2 || !email) throw new Error("Veuillez remplir tous les champs obligatoires.");
     if (password.length < 6) throw new Error("Le mot de passe doit contenir au moins 6 caractères.");
     if (password !== confirmPassword) throw new Error("Les mots de passe ne correspondent pas.");
-    if (!/^[A-Z0-9]{6,20}$/.test(sponsorCode)) throw new Error("Le code de parrainage est invalide.");
+    if (sponsorCode && !/^[A-Z0-9]{6,20}$/.test(sponsorCode)) throw new Error("Le code de parrainage est invalide.");
     const credential = await auth.createUserWithEmailAndPassword(email, password);
     await credential.user.updateProfile({ displayName: name });
     const token = await credential.user.getIdToken(true);
@@ -296,6 +296,7 @@ form.addEventListener("submit", async (event) => {
       throw new Error(result.message || "L'inscription n'a pas pu être finalisée.");
     }
     if (result.referralCode) sessionStorage.setItem("gaelTechMyReferralCode", result.referralCode);
+    if (result.referralWarning) console.info(result.referralWarning);
     await auth.signOut();
     showMessage("Compte créé avec succès. Connectez-vous pour continuer vers le paiement et l'activation du compte.", "success");
     setTimeout(() => location.href = "login.html?next=payment.html", 1800);

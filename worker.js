@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "18.3",
+  VERSION: "18.4",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -1779,7 +1779,11 @@ async function registerMember(request, env) {
     );
   }
 
+  // Referral codes are optional while the referral directory is being linked.
+  // Only attach a sponsor when the code resolves to a real, usable member.
   let sponsorUid = null;
+  let linkedReferralCode = null;
+  let referralWarning = null;
 
   if (suppliedReferralCode) {
     const referralOwner = await getReferralOwner(
@@ -1787,37 +1791,39 @@ async function registerMember(request, env) {
       suppliedReferralCode
     );
 
-    sponsorUid = referralOwner.uid;
+    const candidateUid = String(referralOwner.uid || "").trim();
+    const looksLikeRealUid =
+      candidateUid.length >= 6 &&
+      candidateUid.length <= 128 &&
+      /^[A-Za-z0-9_-]+$/.test(candidateUid);
 
-    if (sponsorUid === uid) {
+    if (looksLikeRealUid && candidateUid === uid) {
       throw new APIError(
-        "You cannot use your own referral code.",
-        400
+        400,
+        "You cannot use your own referral code."
       );
     }
 
-    const sponsorProfile = await firestoreGet(
-      env,
-      CONFIG.COLLECTIONS.USERS,
-      sponsorUid
-    );
+    const sponsorProfile = looksLikeRealUid
+      ? await firestoreGet(env, CONFIG.COLLECTIONS.USERS, candidateUid)
+      : null;
 
     if (!sponsorProfile) {
-      throw new APIError(
-        "The referral account could not be found.",
-        400
-      );
-    }
-
-    if (
+      // Do not block a valid member registration because a legacy referral
+      // code points to a placeholder or an account that has not been linked.
+      referralWarning = "Referral code is not linked to an active member; registration continued without a sponsor.";
+    } else if (
       ["suspended", "blocked", "banned"].includes(
         sponsorProfile.data.status
       )
     ) {
       throw new APIError(
-        "This referral account cannot be used.",
-        400
+        400,
+        "This referral account cannot be used."
       );
+    } else {
+      sponsorUid = candidateUid;
+      linkedReferralCode = referralOwner.code;
     }
   }
 
@@ -1841,7 +1847,7 @@ async function registerMember(request, env) {
     pointsBalance: 0,
     referralCode,
     sponsorUid,
-    sponsorCode: suppliedReferralCode || null,
+    sponsorCode: linkedReferralCode,
     createdAt: now,
     updatedAt: now
   };
@@ -1885,7 +1891,7 @@ async function registerMember(request, env) {
     const referralRecord = {
       sponsorUid,
       referredUid: uid,
-      referralCode: suppliedReferralCode,
+      referralCode: linkedReferralCode,
       status: "pending",
       commissionStatus: "pending",
       createdAt: now,
@@ -1915,6 +1921,8 @@ async function registerMember(request, env) {
     registrationFee: CONFIG.REGISTRATION_FEE,
     registrationStatus: "pending",
     paymentStatus: "pending",
+    referralLinked: Boolean(sponsorUid),
+    referralWarning,
     status: "pending"
   }, 201);
 }
