@@ -1032,6 +1032,10 @@ input, select, textarea { max-width:100%; }
                 <span>Transactions</span>
             </button>
 
+            <button type="button" class="nav-item" data-page="reports">
+                <span class="nav-icon">▥</span><span>Financial Reports & Export</span>
+            </button>
+
 
             <div class="sidebar-label">PLATFORM MANAGEMENT</div>
 
@@ -1072,6 +1076,10 @@ input, select, textarea { max-width:100%; }
             >
                 <span class="nav-icon">♧</span>
                 <span>Notifications</span>
+            </button>
+
+            <button type="button" class="nav-item" data-page="support">
+                <span class="nav-icon">✉</span><span>Support Center</span>
             </button>
 
             <button
@@ -2579,6 +2587,10 @@ const PAGE_TITLES = {
     withdrawals: "Withdrawals",
 
     transactions: "Transactions",
+
+    reports: "Financial Reports & Export",
+
+    support: "Support Center",
 
     referrals: "Referrals",
 
@@ -11709,6 +11721,42 @@ registerAdminPage('submissions',renderSubmissionsWorkspace);
 registerAdminPage('notifications',renderNotificationsWorkspace);
 registerAdminPage('logs',renderLogsWorkspace);
 registerAdminPage('system',renderSystemWorkspace);
+
+// v20.0 — reports use existing authenticated endpoints; totals are gross
+// transaction flows, not accounting profit or independently verified bank balances.
+let adminReportCache = {};
+function adminAmount(record){const n=Number(record?.amount ?? record?.total ?? record?.value ?? 0);return Number.isFinite(n)?n:0;}
+function adminMoney(n){return `${Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2})} ${adminEscape('USD')}`;}
+function adminCsvDownload(filename, rows){
+  if(!Array.isArray(rows)||!rows.length){showToast('There are no records to export.','warning');return;}
+  const keys=[...new Set(rows.flatMap(r=>Object.keys(r||{})))];
+  const cell=v=>{let x=typeof v==='object'&&v!==null?JSON.stringify(v):String(v??'');return '"'+x.replace(/"/g,'""')+'"';};
+  const csv='\uFEFF'+[keys.map(cell).join(','),...rows.map(r=>keys.map(k=>cell(r?.[k])).join(','))].join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+}
+async function renderReportsWorkspace(){
+  adminWorkspaceShell('Financial Reports & Export','Review gross recorded cash flows and export records from the authenticated administration API.',[['Deposits','Loading…'],['Withdrawals','Loading…'],['Transactions','Loading…'],['Registration payments','Loading…']],'<p>Loading financial records…</p>');
+  try{
+    const [d,w,t,r,u,ref,task,sub,logs]=await Promise.all([loadApiRecords('/admin/deposits',['deposits']),loadApiRecords('/admin/withdrawals',['withdrawals']),loadApiRecords('/admin/transactions',['transactions']),loadApiRecords('/admin/registration-payments',['payments','registrationPayments']),loadApiRecords('/admin/users',['users','members']),loadApiRecords('/admin/referrals',['referrals']),loadApiRecords('/admin/tasks',['tasks']),loadApiRecords('/admin/task-submissions',['submissions']),loadApiRecords('/admin/activity-logs',['logs'])]);
+    adminReportCache={deposits:d,withdrawals:w,transactions:t,registrationPayments:r,users:u,referrals:ref,tasks:task,submissions:sub,activityLogs:logs};
+    const sum=a=>a.reduce((n,x)=>n+adminAmount(x),0);
+    const pending=a=>a.filter(x=>String(x.status||'').toLowerCase()==='pending').length;
+    const fmt=adminMoney;
+    const content=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px"><button class="btn btn-primary" onclick="adminExportReport('deposits')">Export deposits CSV</button><button class="btn btn-primary" onclick="adminExportReport('withdrawals')">Export withdrawals CSV</button><button class="btn btn-primary" onclick="adminExportReport('transactions')">Export transactions CSV</button><button class="btn btn-primary" onclick="adminExportReport('registrationPayments')">Export registration payments CSV</button><button class="btn btn-primary" onclick="adminExportReport('users')">Export users CSV</button><button class="btn btn-primary" onclick="adminExportReport('referrals')">Export referrals CSV</button><button class="btn btn-primary" onclick="adminExportReport('tasks')">Export tasks CSV</button><button class="btn btn-primary" onclick="adminExportReport('submissions')">Export submissions CSV</button><button class="btn btn-primary" onclick="adminExportReport('activityLogs')">Export audit logs CSV</button><button class="btn btn-secondary" onclick="adminExportAllReports()">Export all datasets</button></div>
+      <h3 style="margin:12px 0">Cash-flow summary</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:12px 0 22px">${[['Recorded deposits',fmt(sum(d))],['Recorded withdrawals',fmt(sum(w))],['Registration payments',fmt(sum(r))],['Transactions recorded',t.length]].map((x,i)=>`<div style="padding:16px;border-radius:12px;background:${['#eaf2ff','#fff0ed','#eaf8f0','#f2edff'][i]};color:#252b3a"><small>${x[0]}</small><strong style="display:block;font-size:21px;margin-top:7px">${x[1]}</strong></div>`).join('')}</div>
+      <h3 style="margin:12px 0">Pending review</h3>${adminTable(['Queue','Pending','Total records'],[['Deposits',pending(d),d.length],['Withdrawals',pending(w),w.length],['Registration payments',pending(r),r.length]].map(x=>`<tr><td style="padding:12px">${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join(''),'No financial records found.')}
+      <p style="font-size:12px;color:var(--muted);margin-top:16px">Important: these are sums of records returned by the Worker. They are not profit, bank reconciliation, proof of settlement, or a guarantee that wallet balances match external payment providers. Review transaction status and duplicate references before making financial decisions.</p>`;
+    adminWorkspaceShell('Financial Reports & Export','Authenticated reports from existing payment and transaction records.',[['Deposits',d.length],['Withdrawals',w.length],['Transactions',t.length],['Members',u.length]],content);
+  }catch(e){adminWorkspaceShell('Financial Reports & Export','Financial reporting is unavailable until the API returns the required records.',[['Report status','Error']],`<p>${adminEscape(e.message)}</p><button class="btn btn-primary" onclick="renderReportsWorkspace()">Retry</button>`);}
+}
+function adminExportReport(key){adminCsvDownload(`gael-tech-${key}-${new Date().toISOString().slice(0,10)}.csv`,adminReportCache[key]||[]);}
+function adminExportAllReports(){const keys=Object.keys(adminReportCache);if(!keys.length)return showToast('Load reports before exporting.','warning');keys.forEach(k=>adminExportReport(k));}
+async function renderSupportWorkspace(){
+  const email='gaelmpango080@gmail.com';
+  adminWorkspaceShell('Support Center','Central place for administrator support. A ticket inbox is not connected to the backend yet, so do not treat email as an in-app ticket record.',[['Ticket inbox','Not connected'],['Support email',email],['Member support','Email / FAQ']],`<div style="padding:20px;border-radius:14px;background:#f4f1ff"><h3>Support escalation</h3><p style="margin:10px 0;color:var(--muted)">Contact the platform support address to handle account access, payment disputes, technical incidents, and member complaints. Include the member UID and relevant transaction reference; never request passwords or authentication codes.</p><a class="btn btn-primary" href="mailto:${email}?subject=GAEL%20TECH%20Admin%20Support">Compose support email</a></div><div style="margin-top:18px"><h3>Still required for a complete ticket workflow</h3><ul style="padding:14px 22px;line-height:1.9;color:var(--muted)"><li>Authenticated member ticket submission and attachments.</li><li>Admin assignment, priority, status, and private notes.</li><li>Member-visible replies and ticket history.</li><li>Audit logs and notification delivery.</li></ul><p style="font-size:12px;color:var(--muted)">This panel intentionally does not fabricate tickets or display an empty inbox as if ticket management were operational.</p></div>`);
+}
+registerAdminPage('reports',renderReportsWorkspace);
+registerAdminPage('support',renderSupportWorkspace);
 
 /* =========================================
    12. END OF ADMIN APPLICATION
