@@ -1,12 +1,12 @@
 /* =========================================================
-   GAEL TECH API — VERSION 18.1
+   GAEL TECH API — VERSION 18.2
    PART 1/9 — CONFIGURATION & CORE FUNCTIONS
 ========================================================= */
 
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "18.1",
+  VERSION: "18.2",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -318,9 +318,30 @@ async function getFirebaseIdentity(request, env) {
   }
 
   const result = await response.json().catch(() => ({}));
+  const firebaseError = String(result?.error?.message || "").toUpperCase();
   const user = Array.isArray(result.users) ? result.users[0] : null;
-  if (!response.ok || !user || !user.localId) {
-    throw new APIError(401, "Firebase session is invalid or expired.");
+
+  // Distinguish a bad/blocked Web API key from an expired user token.
+  // This makes production authentication failures diagnosable instead of
+  // reporting every Firebase Identity Toolkit error as an expired session.
+  if (!response.ok) {
+    if (firebaseError.includes("API_KEY_INVALID") ||
+        firebaseError.includes("API_KEY_SERVICE_BLOCKED") ||
+        firebaseError.includes("API_KEY_HTTP_REFERRER_BLOCKED")) {
+      throw new APIError(500, "Firebase Web API key is invalid or restricted. Check the API key in worker.js and its Google Cloud API/referrer restrictions.");
+    }
+    if (firebaseError.includes("INVALID_ID_TOKEN") ||
+        firebaseError.includes("USER_NOT_FOUND") ||
+        firebaseError.includes("USER_DISABLED") ||
+        firebaseError.includes("TOKEN_EXPIRED")) {
+      throw new APIError(401, "Firebase session is invalid or expired. Sign out and sign in again.");
+    }
+    console.error("Firebase Identity Toolkit lookup failed:", firebaseError || response.status);
+    throw new APIError(502, "Firebase authentication verification failed. Check the Firebase Identity Toolkit API and Worker logs.");
+  }
+
+  if (!user || !user.localId) {
+    throw new APIError(401, "Firebase session is invalid or expired. Sign out and sign in again.");
   }
 
   return {
@@ -620,6 +641,87 @@ async function getGoogleAccessToken(env) {
 
   return data.access_token;
 
+}
+
+
+/* =========================================================
+   FIRESTORE REST PATHS AND VALUE SERIALIZATION
+========================================================= */
+
+function firestoreCollectionURL(collection) {
+  const collectionId = String(collection || "").trim();
+  if (!collectionId || collectionId.includes("/")) {
+    throw new APIError(500, "Invalid Firestore collection name.");
+  }
+  return `https://firestore.googleapis.com/v1/projects/${CONFIG.FIREBASE_PROJECT_ID}/databases/(default)/documents/${encodeURIComponent(collectionId)}`;
+}
+
+function firestoreDocumentName(collection, documentId) {
+  const collectionId = String(collection || "").trim();
+  const id = String(documentId || "").trim();
+  if (!collectionId || collectionId.includes("/") || !id || id.includes("/")) {
+    throw new APIError(500, "Invalid Firestore document path.");
+  }
+  return `projects/${CONFIG.FIREBASE_PROJECT_ID}/databases/(default)/documents/${encodeURIComponent(collectionId)}/${encodeURIComponent(id)}`;
+}
+
+function encodeFirestoreValue(value) {
+  if (value === null || value === undefined) return { nullValue: null };
+  if (value instanceof Date) return { timestampValue: value.toISOString() };
+  if (typeof value === "boolean") return { booleanValue: value };
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return { nullValue: null };
+    return Number.isInteger(value)
+      ? { integerValue: String(value) }
+      : { doubleValue: value };
+  }
+  if (Array.isArray(value)) {
+    return { arrayValue: { values: value.map(encodeFirestoreValue) } };
+  }
+  if (typeof value === "object") {
+    const fields = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (item !== undefined) fields[key] = encodeFirestoreValue(item);
+    }
+    return { mapValue: { fields } };
+  }
+  return { stringValue: String(value) };
+}
+
+function encodeFirestoreFields(data) {
+  const fields = {};
+  for (const [key, value] of Object.entries(data || {})) {
+    if (value !== undefined) fields[key] = encodeFirestoreValue(value);
+  }
+  return fields;
+}
+
+function decodeFirestoreValue(value) {
+  if (!value || typeof value !== "object") return null;
+  if (Object.prototype.hasOwnProperty.call(value, "nullValue")) return null;
+  if (Object.prototype.hasOwnProperty.call(value, "stringValue")) return value.stringValue;
+  if (Object.prototype.hasOwnProperty.call(value, "booleanValue")) return value.booleanValue;
+  if (Object.prototype.hasOwnProperty.call(value, "integerValue")) return Number(value.integerValue);
+  if (Object.prototype.hasOwnProperty.call(value, "doubleValue")) return Number(value.doubleValue);
+  if (Object.prototype.hasOwnProperty.call(value, "timestampValue")) return value.timestampValue;
+  if (Object.prototype.hasOwnProperty.call(value, "referenceValue")) return value.referenceValue;
+  if (Object.prototype.hasOwnProperty.call(value, "bytesValue")) return value.bytesValue;
+  if (Object.prototype.hasOwnProperty.call(value, "geoPointValue")) return value.geoPointValue;
+  if (value.arrayValue) return (value.arrayValue.values || []).map(decodeFirestoreValue);
+  if (value.mapValue) return decodeFirestoreFields(value.mapValue.fields || {});
+  return null;
+}
+
+function decodeFirestoreFields(fields) {
+  const decoded = {};
+  for (const [key, value] of Object.entries(fields || {})) {
+    decoded[key] = decodeFirestoreValue(value);
+  }
+  return decoded;
+}
+
+function decodeFirestoreDocument(document) {
+  return decodeFirestoreFields(document?.fields || {});
 }
 
 
