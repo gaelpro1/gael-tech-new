@@ -267,6 +267,25 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
 @media(max-width:800px){body{padding:14px!important}.shell{display:block;min-height:0;max-width:600px;border-radius:23px}.hero{display:none}.form-side{padding:32px 30px}.container{max-width:100%!important}}
 @media(max-width:430px){.form-side{padding:27px 20px}.header h1{font-size:27px!important}.fee-box{padding:17px!important}}
 
+
+/* v22.4 — payment destination cards shown before payment confirmation */
+.payment-instructions{margin:0 0 22px}
+.instructions-heading{margin:0 0 16px}
+.instructions-kicker,.form-step-heading>span{display:block;color:#7763d8;font-size:10px;font-weight:900;letter-spacing:.12em;margin-bottom:8px}
+.instructions-heading h2{font-size:21px;line-height:1.2;margin:0 0 8px;color:#292052}
+.instructions-heading p{font-size:12px;line-height:1.65;color:#777895}
+.payment-method-card{padding:16px;border:1px solid #e8e5f5;border-radius:17px;background:#fff;margin:12px 0;box-shadow:0 8px 20px rgba(45,35,100,.055)}
+.orange-card{border-left:5px solid #f97316}.airtel-card{border-left:5px solid #dc2626}.mpesa-card{border-left:5px solid #16a34a}
+.method-top{display:flex;align-items:center;gap:11px}.method-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:#f0edff;color:#6246ea;font-weight:950;font-size:16px}.method-top strong{display:block;font-size:12px;letter-spacing:.07em;color:#292052}.method-top small{display:block;margin-top:3px;font-size:10px;color:#85819f}
+.account-number{font-size:21px;font-weight:900;letter-spacing:.025em;color:#282052;margin:15px 0 5px}.account-holder{font-size:11px;color:#777895;line-height:1.5}.account-holder strong{color:#39345f}
+.method-actions{display:grid;grid-template-columns:.85fr 1.15fr;gap:8px;margin-top:13px}.method-actions button{min-height:39px;margin:0!important;padding:9px 8px!important;font-size:10px!important;border-radius:10px!important;box-shadow:none!important}.method-actions .copy-number{background:#f0edff!important;color:#5638c8!important}.method-actions .choose-method{background:linear-gradient(105deg,#6246ea,#3478ee)!important;color:#fff!important}
+.instructions-note{padding:12px 13px;border-radius:12px;background:#f8f7ff;border:1px solid #e8e2ff;color:#77739a;font-size:10px;line-height:1.7}
+.continue-payment{margin-top:14px!important}
+.form-step-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.form-step-heading>span{margin:0}
+.form-step-heading .back-to-options{width:auto;min-height:0;margin:0!important;padding:8px 10px!important;background:#f0edff!important;color:#5638c8!important;box-shadow:none!important;font-size:10px!important;border-radius:9px!important}
+@media(max-width:430px){.payment-method-card{padding:13px}.account-number{font-size:19px}.method-actions{grid-template-columns:1fr}.form-step-heading{align-items:flex-start;flex-direction:column}}
+
 </style>
 </head>
 
@@ -304,7 +323,41 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
     <div id="message" class="message"></div>
     <div id="paymentStatus" class="payment-status"></div>
 
-    <form id="paymentForm">
+    <!-- v22.4: payment destinations shown before the existing confirmation form -->
+    <section id="paymentInstructions" class="payment-instructions" aria-labelledby="paymentInstructionsTitle">
+      <div class="instructions-heading">
+        <span class="instructions-kicker">ÉTAPE 1 · EFFECTUEZ LE TRANSFERT</span>
+        <h2 id="paymentInstructionsTitle">Choisissez votre moyen de paiement</h2>
+        <p>Envoyez exactement <strong>5 000 FC</strong> vers l'un des comptes ci-dessous. Vérifiez bien le nom du bénéficiaire avant de confirmer le transfert.</p>
+      </div>
+
+      <div class="payment-method-card orange-card">
+        <div class="method-top"><span class="method-icon">O</span><div><strong>ORANGE MONEY</strong><small>Transfert mobile</small></div></div>
+        <div class="account-number">+243 844 127 359</div>
+        <div class="account-holder">Titulaire : <strong>JACQUES MUTOKAMBALI</strong></div>
+        <div class="method-actions"><button type="button" class="copy-number" data-number="+243844127359">Copier le numéro</button><button type="button" class="choose-method" data-method="Orange Money">J'ai payé avec Orange</button></div>
+      </div>
+
+      <div class="payment-method-card airtel-card">
+        <div class="method-top"><span class="method-icon">A</span><div><strong>AIRTEL MONEY</strong><small>Transfert mobile</small></div></div>
+        <div class="account-number">+243 979 972 304</div>
+        <div class="account-holder">Titulaire : <strong>RENE MOÏSE</strong></div>
+        <div class="method-actions"><button type="button" class="copy-number" data-number="+243979972304">Copier le numéro</button><button type="button" class="choose-method" data-method="Airtel Money">J'ai payé avec Airtel</button></div>
+      </div>
+
+      <div class="payment-method-card mpesa-card">
+        <div class="method-top"><span class="method-icon">M</span><div><strong>M-PESA</strong><small>Transfert mobile</small></div></div>
+        <div class="account-number">+243 831 718 151</div>
+        <div class="account-holder">Titulaire : <strong>GAËL MPANGO</strong></div>
+        <div class="method-actions"><button type="button" class="copy-number" data-number="+243831718151">Copier le numéro</button><button type="button" class="choose-method" data-method="M-Pesa">J'ai payé avec M-Pesa</button></div>
+      </div>
+
+      <div class="instructions-note">🔐 Après le transfert, gardez votre référence de transaction. Vous en aurez besoin à l'étape de confirmation. L'activation reste soumise à la vérification de l'administration.</div>
+      <button type="button" id="continuePayment" class="continue-payment">J'ai effectué le paiement — continuer</button>
+    </section>
+
+    <form id="paymentForm" style="display:none">
+      <div class="form-step-heading"><span>ÉTAPE 2 · CONFIRMATION</span><button type="button" id="backToPaymentOptions" class="back-to-options">← Voir les numéros de paiement</button></div>
 
       <label for="paymentMethod">Méthode de paiement</label>
       <select id="paymentMethod" required>
@@ -312,7 +365,6 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
         <option value="Airtel Money">Airtel Money</option>
         <option value="M-Pesa">M-Pesa</option>
         <option value="Orange Money">Orange Money</option>
-        <option value="Afrimoney">Afrimoney</option>
       </select>
 
       <label for="payerName">Nom du payeur</label>
@@ -399,6 +451,7 @@ let submitting = false;
 let userUnsubscribe = null;
 let paymentUnsubscribe = null;
 let activationRedirecting = false;
+let paymentFlowUnlocked = false;
 
 /* PART 2 CONTINUES HERE */function showMessage(text, type = "info") {
   message.textContent = text;
@@ -420,8 +473,46 @@ function hideForm() {
 }
 
 function showForm() {
-  form.style.display = "block";
+  form.style.display = paymentFlowUnlocked ? "block" : "none";
 }
+
+function openPaymentConfirmation(method = "") {
+  paymentFlowUnlocked = true;
+  const instructions = document.getElementById("paymentInstructions");
+  instructions.style.display = "none";
+  if (method) document.getElementById("paymentMethod").value = method;
+  showForm();
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function returnToPaymentInstructions() {
+  paymentFlowUnlocked = false;
+  form.style.display = "none";
+  document.getElementById("paymentInstructions").style.display = "block";
+  document.getElementById("paymentInstructions").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// Payment account actions: copy the destination number or continue with its method selected.
+document.querySelectorAll(".copy-number").forEach(copyButton => {
+  copyButton.addEventListener("click", async () => {
+    const number = copyButton.dataset.number || "";
+    try {
+      await navigator.clipboard.writeText(number);
+      const oldText = copyButton.textContent;
+      copyButton.textContent = "Numéro copié ✓";
+      setTimeout(() => { copyButton.textContent = oldText; }, 1800);
+    } catch (error) {
+      window.prompt("Copiez ce numéro de paiement :", number);
+    }
+  });
+});
+
+document.querySelectorAll(".choose-method").forEach(chooseButton => {
+  chooseButton.addEventListener("click", () => openPaymentConfirmation(chooseButton.dataset.method));
+});
+
+document.getElementById("continuePayment").addEventListener("click", () => openPaymentConfirmation());
+document.getElementById("backToPaymentOptions").addEventListener("click", returnToPaymentInstructions);
 
 function isAccountActivated(profile) {
   if (!profile) return false;
@@ -553,6 +644,7 @@ function listenToPayment(uid) {
 
       if (paymentStatus === "pending") {
         alreadySubmitted = true;
+        document.getElementById("paymentInstructions").style.display = "none";
         hideForm();
 
         showStatus(
@@ -562,6 +654,7 @@ function listenToPayment(uid) {
 
       } else if (paymentStatus === "approved") {
         alreadySubmitted = true;
+        document.getElementById("paymentInstructions").style.display = "none";
         hideForm();
 
         showStatus(
@@ -700,6 +793,7 @@ form.addEventListener("submit", async event => {
     }
 
     alreadySubmitted = true;
+    document.getElementById("paymentInstructions").style.display = "none";
     hideForm();
 
     showStatus(
@@ -731,6 +825,9 @@ auth.onAuthStateChanged(async user => {
   profileLoaded = false;
   alreadySubmitted = false;
   activationRedirecting = false;
+  paymentFlowUnlocked = false;
+  form.style.display = "none";
+  document.getElementById("paymentInstructions").style.display = "block";
 
   if (!user) {
     window.location.replace(

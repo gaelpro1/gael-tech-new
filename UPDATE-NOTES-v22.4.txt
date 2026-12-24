@@ -1,0 +1,35 @@
+GAEL TECH v22.4 — Payment Instructions Before Confirmation
+
+This release is built on the latest v22.3.2 archive and retains the previously delivered v22.3 / v22.3.1 / v22.3.2 updates.
+
+Payment page update
+- Added Orange Money, Airtel Money, and M-Pesa destination accounts at the top of payment.html.
+- Displays the supplied beneficiary names and payment numbers:
+  - Orange Money: +243 844 127 359 — JACQUES MUTOKAMBALI
+  - Airtel Money: +243 979 972 304 — RENE MOÏSE
+  - M-Pesa: +243 831 718 151 — GAËL MPANGO
+- Added copy-number buttons for each destination.
+- Added a continue action that reveals the existing payment confirmation form only after the payment instructions.
+- Choosing a payment method from its card automatically selects that method in the existing form.
+- Added a return button so users can review the payment destination before submitting.
+- Preserved the existing Worker payment submission endpoint, amount (5,000 FC), authentication, and admin verification status handling.
+- The payment destinations are hidden after a payment is submitted or is already pending/approved, to avoid prompting a second transfer.
+
+Preserved previous updates
+- Mandatory referral code on registration; referral links populate the registration form.
+- Member referral code generation and referral validation rules remain in worker.js.
+- Active member task board and admin task management/review flows remain included.
+- Admin overview and existing member/admin dashboard updates remain included.
+- v22.3.2 canonical referral URL generation remains in index.html.
+- Firebase configuration, Firestore rules, and Cloudflare FIREBASE_SERVICE_ACCOUNT secret were not changed.
+
+Validation performed locally
+- node --check worker.js passed.
+- Inline JavaScript syntax check for payment.html passed.
+- Existing 25 local backend smoke tests passed.
+- ZIP integrity check passed.
+
+Important limitations
+- These are local checks only. Live Firebase, Cloudflare, mobile-money transfer, and browser end-to-end tests were not performed.
+- The known live referral issue reported in Cloudflare logs remains unresolved: the Worker resolved a sponsor UID whose Firestore users/{uid} document was missing. This release does not weaken referral validation or bypass that check. The actual Firestore referral-code mapping and member document structure still need inspection before a safe backend fix.
+- Deploy payment.html and index.html/register.html/admin.html as needed from the archive to GitHub Pages, and deploy worker.js to the existing Cloudflare Worker only if backend changes are made. This v22.4 payment-page change itself requires only payment.html on the website.
