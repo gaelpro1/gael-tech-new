@@ -3519,13 +3519,13 @@ function renderMemberProfile() {
 
   if (referralInput && referralCode !== "—") {
 
-    const baseUrl = location.origin +
-      location.pathname.replace(/\/[^/]*$/, "/");
-
-    referralInput.value =
-      baseUrl +
-      "register.html?ref=" +
-      encodeURIComponent(referralCode);
+    // Use the canonical GitHub Pages site URL so referral links always
+    // open the public registration page, regardless of the current route.
+    const registrationUrl = new URL(
+      "https://gaelpro1.github.io/gael-tech-new/register.html"
+    );
+    registrationUrl.searchParams.set("ref", referralCode.trim());
+    referralInput.value = registrationUrl.toString();
 
   }
 

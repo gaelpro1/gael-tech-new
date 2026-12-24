@@ -1897,6 +1897,11 @@ async function registerMember(request, env) {
 
   await firestoreCommit(env, writes);
 
+  // Registration now requires a verified sponsor, so there is no warning
+  // fallback. Keep the response field explicit (never reference an
+  // undeclared variable after the Firestore transaction has committed).
+  const referralWarning = null;
+
   return successResponse({
     message: "Registration completed. Payment approval is required.",
     uid,
