@@ -19,8 +19,8 @@ The API CORS origin is the origin `https://gaelpro1.github.io` (a Pages project 
 
 ## 2. Cloudflare Worker backend
 
-Worker name in `wrangler.toml`: `gael-tech-backend`.
-Configured workers.dev host: `gael-tech-backend.gaelmpango080.workers.dev`.
+Worker name in `wrangler.toml`: `gael-tech-admin-v4`.
+Configured workers.dev host: `gael-tech-admin-v4.gaelmpango080.workers.dev`.
 
 Before deploying, sign in to the Cloudflare account that owns this Worker. Install/use Wrangler, then from this directory run:
 
@@ -34,7 +34,7 @@ When prompted for `FIREBASE_SERVICE_ACCOUNT`, paste the service-account JSON for
 
 Verify:
 
-`https://gael-tech-backend.gaelmpango080.workers.dev/health`
+`https://gael-tech-admin-v4.gaelmpango080.workers.dev/health`
 
 Expected response is JSON indicating `success: true` and `status: online`.
 

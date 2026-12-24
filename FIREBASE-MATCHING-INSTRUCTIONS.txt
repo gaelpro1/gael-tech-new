@@ -1,0 +1,16 @@
+GAEL TECH — FIREBASE CONFIGURATION MATCH
+
+All client pages and worker.js use the same Firebase project configuration:
+Project ID: gael-tech
+Auth domain: gael-tech.firebaseapp.com
+Database URL: https://gael-tech-default-rtdb.europe-west1.firebasedatabase.app
+Web API key: use the value already present in firebaseConfig in the HTML files and CONFIG.FIREBASE_WEB_API_KEY in worker.js.
+
+IMPORTANT DEPLOYMENT STEPS
+1. Replace the website files in your GitHub repository with the matching files in this package. Keep the folder structure and filenames.
+2. In Cloudflare Workers, open gael-tech-admin-v4 and replace its worker.js code with the worker.js from this package, then Deploy.
+3. The Worker code now uses its CONFIG.FIREBASE_WEB_API_KEY directly. A stale FIREBASE_WEB_API_KEY Cloudflare variable will no longer override it. You may also remove that old variable if you prefer.
+4. In Firebase Console, confirm Authentication is enabled and the sign-in provider you use (Email/Password, etc.) is enabled.
+5. Sign out of GAEL TECH, clear the site data/cache for gaelpro1.github.io if the old page remains cached, then sign in again.
+
+Do not share Firebase service-account private keys. The Web API key in Firebase client configuration is not a service-account secret.

@@ -3621,7 +3621,7 @@ if (auth) {
 
     currentUser = user;
 
-    apiToken = await user.getIdToken(true);
+    apiToken = await user.getIdToken();
 
     await loadMemberData();
 
