@@ -1062,6 +1062,14 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
 .stats-grid{gap:18px!important}.stat-card,.content-card,.task-card{border-radius:22px!important;border:1px solid #e9e6f6!important;box-shadow:0 14px 35px rgba(44,35,95,.075)!important}.stat-card{position:relative;overflow:hidden;padding:22px!important}.stat-card:after{content:'';position:absolute;width:110px;height:110px;right:-45px;bottom:-55px;border-radius:50%;background:rgba(111,83,232,.07)}.stat-card:nth-child(2){background:linear-gradient(145deg,#fff,#f0fffa)!important}.stat-card:nth-child(3){background:linear-gradient(145deg,#fff,#fff8e9)!important}.stat-card:nth-child(4){background:linear-gradient(145deg,#fff,#fff1f7)!important}.content-card{padding:22px!important;background:rgba(255,255,255,.96)!important}.content-grid{gap:20px!important}.task-card{background:linear-gradient(145deg,#fff,#f8f6ff)!important;padding:19px!important}.stat-value{font-weight:850!important;letter-spacing:-.04em!important}.stat-icon{box-shadow:0 8px 18px rgba(72,51,145,.10)}
 @media(max-width:640px){.welcome-card{padding:25px!important;min-height:230px!important}.stats-grid{gap:12px!important}.stat-card{padding:16px!important}}
 
+
+/* v19.0 member deposits and notifications */
+.nav-count{margin-left:auto;min-width:22px;padding:3px 7px;border-radius:20px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;text-align:center}
+#depositForm .form-group{margin-bottom:15px}#depositForm label{display:block;margin-bottom:7px;font-size:12px;font-weight:700;color:#475569}#depositForm .form-control{width:100%;min-height:44px;padding:11px 13px;border:1px solid #dce2ee;border-radius:11px;background:#fff;color:#1e293b}
+#depositForm .form-control:focus{outline:2px solid #c4b5fd;border-color:#7656ed}
+#depositMessage:empty{display:none}#depositMessage.success{display:block;color:#047857;background:#ecfdf5;padding:11px;border-radius:10px;margin:10px 0}#depositMessage.error{display:block;color:#b91c1c;background:#fef2f2;padding:11px;border-radius:10px;margin:10px 0}
+@media(max-width:600px){#depositForm .btn{width:100%}.notification-item{padding:14px!important}}
+
 </style>
 </head>
 
@@ -1119,12 +1127,23 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
         <span>Portefeuille</span>
       </button>
 
+      <button class="nav-item" data-page="deposits">
+        <span class="nav-icon">＋</span>
+        <span>Dépôts</span>
+      </button>
+
       <button class="nav-item" data-page="withdrawals">
         <span class="nav-icon">↗</span>
         <span>Retraits</span>
       </button>
 
       <div class="nav-label">Compte</div>
+
+      <button class="nav-item" data-page="notifications">
+        <span class="nav-icon">🔔</span>
+        <span>Notifications</span>
+        <span class="nav-count" id="notificationUnreadBadge" hidden>0</span>
+      </button>
 
       <button class="nav-item" data-page="profile">
         <span class="nav-icon">♙</span>
@@ -2651,6 +2670,38 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
 
     </section>
 
+
+    <!-- =====================================
+         DEPOSITS PAGE
+    ====================================== -->
+    <section class="page-section" id="deposits">
+      <div class="section-heading"><div><h2>Mes dépôts</h2><p>Soumettez une preuve de paiement et suivez la validation de vos dépôts.</p></div><button type="button" class="btn btn-light" id="refreshDepositsButton">↻ Actualiser</button></div>
+      <div class="content-grid">
+        <div class="content-card"><div class="card-header"><div><h3 class="card-title">Nouvelle demande de dépôt</h3><p class="card-description">Le dépôt sera crédité uniquement après vérification par l'administration.</p></div><span class="stat-icon">💳</span></div>
+          <form id="depositForm">
+            <div class="form-group"><label for="depositAmount">Montant (FC)</label><input class="form-control" id="depositAmount" type="number" min="1" step="1" required placeholder="Exemple : 10000"></div>
+            <div class="form-group"><label for="depositMethod">Méthode de paiement</label><select class="form-control" id="depositMethod" required><option value="">Choisir une méthode</option><option>Airtel Money</option><option>M-Pesa</option><option>Orange Money</option><option>Afrimoney</option></select></div>
+            <div class="form-group"><label for="depositReference">Référence de transaction</label><input class="form-control" id="depositReference" type="text" minlength="3" maxlength="120" required placeholder="Référence reçue après paiement"></div>
+            <div id="depositMessage" class="message-box" role="status" aria-live="polite"></div>
+            <button class="btn btn-primary" id="depositSubmitButton" type="submit">Envoyer la demande</button>
+          </form>
+        </div>
+        <div class="content-card"><div class="card-header"><div><h3 class="card-title">À savoir</h3><p class="card-description">Traitement sécurisé des demandes.</p></div><span class="stat-icon">🛡️</span></div>
+          <div class="notice"><span>ℹ️</span><div>Conservez votre reçu et saisissez la référence exacte. N'envoyez jamais votre code PIN ou votre mot de passe. Une demande en attente n'est pas encore un solde disponible.</div></div>
+          <div class="stats-grid" style="margin-top:16px"><div class="stat-card"><div class="stat-label">Demandes envoyées</div><div class="stat-value" id="depositTotal">0</div></div><div class="stat-card"><div class="stat-label">En attente</div><div class="stat-value" id="depositPending">0</div></div></div>
+        </div>
+      </div>
+      <div class="content-card" style="margin-top:20px"><div class="card-header"><div><h3 class="card-title">Historique des dépôts</h3><p class="card-description">Statut et détails de vos demandes.</p></div></div><div class="table-responsive"><table class="data-table"><thead><tr><th>Référence</th><th>Méthode</th><th>Montant</th><th>Statut</th><th>Date</th></tr></thead><tbody id="depositsTable"><tr><td colspan="5"><div class="empty-state">Chargement des dépôts…</div></td></tr></tbody></table></div></div>
+    </section>
+
+    <!-- =====================================
+         NOTIFICATIONS PAGE
+    ====================================== -->
+    <section class="page-section" id="notifications">
+      <div class="section-heading"><div><h2>Mes notifications</h2><p>Messages et annonces envoyés par l'équipe GAEL TECH.</p></div><button type="button" class="btn btn-light" id="refreshNotificationsButton">↻ Actualiser</button></div>
+      <div class="stats-grid"><div class="stat-card"><div class="stat-label">Notifications reçues</div><div class="stat-value" id="notificationTotal">0</div></div><div class="stat-card"><div class="stat-label">Non lues</div><div class="stat-value" id="notificationUnread">0</div></div></div>
+      <div class="content-card" style="margin-top:20px"><div id="notificationsList"><div class="empty-state">Chargement des notifications…</div></div></div>
+    </section>
 
     <!-- =====================================
          PROFILE PAGE
@@ -4268,7 +4319,9 @@ const pageTitles = {
   tasks: "Tâches",
   activities: "Activités",
   wallet: "Portefeuille",
+  deposits: "Mes dépôts",
   withdrawals: "Retraits",
+  notifications: "Notifications",
   profile: "Mon profil"
 };
 
@@ -4429,6 +4482,82 @@ refreshMemberData = async function() {
   }
 };
 
+
+// ================================================
+// MEMBER DEPOSITS + NOTIFICATIONS
+// ================================================
+let memberDeposits = [];
+let memberNotifications = [];
+
+function statusLabel(value) {
+  const status = String(value || "pending").toLowerCase();
+  const labels = { approved: "Approuvé", paid: "Payé", pending: "En attente", rejected: "Refusé", cancelled: "Annulé" };
+  return labels[status] || escapeHTML(status);
+}
+
+function renderDeposits() {
+  const rows = byId("depositsTable");
+  if (!rows) return;
+  setText("depositTotal", memberDeposits.length);
+  setText("depositPending", memberDeposits.filter(x => String(x.status).toLowerCase() === "pending").length);
+  if (!memberDeposits.length) { rows.innerHTML = '<tr><td colspan="5"><div class="empty-state">Aucun dépôt enregistré.</div></td></tr>'; return; }
+  rows.innerHTML = memberDeposits.map(item => `<tr><td>${escapeHTML(item.reference || item.id || "—")}</td><td>${escapeHTML(item.method || "—")}</td><td>${formatFC(item.amount)}</td><td><span class="status status-neutral">${statusLabel(item.status)}</span></td><td>${formatDate(item.createdAt)}</td></tr>`).join("");
+}
+
+async function loadDeposits() {
+  try { const result = await workerRequest("/member/deposits"); memberDeposits = Array.isArray(result.deposits) ? result.deposits : []; renderDeposits(); }
+  catch (error) { const el = byId("depositsTable"); if (el) el.innerHTML = `<tr><td colspan="5"><div class="empty-state">${escapeHTML(error.message)}</div></td></tr>`; }
+}
+
+function renderNotifications() {
+  const list = byId("notificationsList"); if (!list) return;
+  const unread = memberNotifications.filter(n => n.read !== true).length;
+  setText("notificationTotal", memberNotifications.length); setText("notificationUnread", unread);
+  const badge = byId("notificationUnreadBadge"); if (badge) { badge.hidden = unread === 0; badge.textContent = String(unread); }
+  if (!memberNotifications.length) { list.innerHTML = '<div class="empty-state">Aucune notification pour le moment.</div>'; return; }
+  list.innerHTML = memberNotifications.map(n => {
+    const id = n.id || n.documentId || n.notificationId || "";
+    return `<article class="notification-item" style="padding:18px;border-bottom:1px solid #edf0f6;${n.read === true ? "opacity:.72" : "border-left:4px solid #6547e8;background:#faf9ff"}"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>${escapeHTML(n.title || n.subject || "Notification GAEL TECH")}</strong><small>${formatDate(n.createdAt)}</small></div><p style="margin:10px 0;color:#64748b;line-height:1.7">${escapeHTML(n.message || n.body || n.content || "")}</p><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><small>${n.read === true ? "Déjà lue" : "Non lue"}</small>${n.read === true || !id ? "" : `<button type="button" class="btn btn-light" data-read-notification="${escapeHTML(id)}">Marquer comme lue</button>`}</div></article>`;
+  }).join("");
+}
+
+async function loadNotifications() {
+  try { const result = await workerRequest("/member/notifications"); memberNotifications = Array.isArray(result.notifications) ? result.notifications : []; renderNotifications(); }
+  catch (error) { const el = byId("notificationsList"); if (el) el.innerHTML = `<div class="empty-state">${escapeHTML(error.message)}</div>`; }
+}
+
+byId("depositForm")?.addEventListener("submit", async event => {
+  event.preventDefault(); const button = byId("depositSubmitButton"); const message = byId("depositMessage");
+  button.disabled = true; button.textContent = "Envoi en cours…"; message.textContent = ""; message.className = "message-box";
+  try {
+    const payload = { amount: Number(byId("depositAmount").value), method: byId("depositMethod").value, reference: byId("depositReference").value.trim() };
+    await workerRequest("/member/deposits", { method: "POST", body: payload });
+    message.textContent = "Votre demande de dépôt a été envoyée pour vérification."; message.classList.add("success");
+    event.target.reset(); await loadDeposits();
+  } catch (error) { message.textContent = error.message; message.classList.add("error"); }
+  finally { button.disabled = false; button.textContent = "Envoyer la demande"; }
+});
+
+byId("refreshDepositsButton")?.addEventListener("click", loadDeposits);
+byId("refreshNotificationsButton")?.addEventListener("click", loadNotifications);
+byId("notificationsList")?.addEventListener("click", async event => {
+  const button = event.target.closest("[data-read-notification]"); if (!button) return;
+  const id = button.getAttribute("data-read-notification"); button.disabled = true;
+  try { await workerRequest(`/member/notifications/${encodeURIComponent(id)}/read`, { method: "POST", body: {} }); await loadNotifications(); }
+  catch (error) { button.disabled = false; alert(error.message); }
+});
+
+const previousLoadMemberDataForExtras = loadMemberData;
+loadMemberData = async function() {
+  await previousLoadMemberDataForExtras();
+  if (currentUser && byId("appContainer")?.classList.contains("ready")) await Promise.all([loadDeposits(), loadNotifications()]);
+};
+
+const previousRefreshMemberDataForExtras = refreshMemberData;
+refreshMemberData = async function() {
+  await previousRefreshMemberDataForExtras();
+  if (currentUser) await Promise.all([loadDeposits(), loadNotifications()]);
+};
 
 // ================================================
 // INITIAL PAGE
