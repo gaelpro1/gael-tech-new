@@ -86,3 +86,35 @@ If any step fails, capture the exact page, browser error, and Worker logs. Do no
 - Password changes use Firebase reauthentication and `updatePassword`; password reset remains available from login.
 - Member help/FAQ is included in the dashboard and links to the existing administrator contact address.
 - Terms and privacy information pages are included. Review and legally approve these documents before public launch.
+
+
+Customer service contact configured in the member support area, admin Support Center, login, registration, payment, terms and privacy pages: WhatsApp +243 844 127 359 (https://wa.me/243844127359). Confirm the number is registered on WhatsApp and controlled by GAEL TECH before publishing.
+
+
+## GAEL TECH Admin v21.0 additions
+
+- Member support tickets are stored in the Firestore `supportTickets` collection.
+- Members create and view their own tickets through `/member/support-tickets`.
+- The configured administrator reviews, replies, and updates status through `/admin/support-tickets`.
+- Ticket updates are recorded in the existing `adminLogs` audit collection.
+- Financial reports can export support ticket records alongside the other datasets.
+
+Deploy order: deploy the updated `worker.js` to the existing Cloudflare Worker first, then publish the updated frontend files to GitHub Pages. Keep the existing `FIREBASE_SERVICE_ACCOUNT` secret and Firebase configuration unchanged. Do not add broad Firestore client write permissions; ticket writes are performed by the authenticated Worker using the existing service account.
+
+Still intentionally not enabled in v21.0: multi-administrator role provisioning (requires a secure Firebase custom-claims/admin identity design), editable payment-method configuration (requires a controlled server-side settings schema and migration), receipt file uploads (requires Firebase Storage bucket/rules and upload limits), and automated scheduled backups. The current CSV export is a manual data export, not an automated backup or recovery system.
+
+## Member Dashboard v22.0 additions
+- Deposit proof upload to Firebase Storage (`deposit-proofs/{uid}/...`), with the proof URL/path recorded on the deposit request.
+- Referral pending count and commission history; copy referral code/link controls.
+- Wallet recent-movement cards, CSV statement export and print action.
+- Withdrawal history includes available rejection reason/payment date fields when returned by the backend.
+- Member support ticket conversation thread and member replies.
+- Mark-all-notifications-read control.
+
+### Required Firebase Storage setup for deposit receipts
+1. In Firebase Console, open Storage and confirm Storage is enabled for the `gael-tech` project.
+2. Publish the included `firebase.storage.rules` ruleset.
+3. The rules allow the authenticated member to upload/read their own receipt and allow `gaelmpango080@gmail.com` to read receipts for review. No overwrite/delete is allowed from the client.
+4. Deploy the updated `worker.js` to the existing Cloudflare Worker. The Worker now saves `proofUrl` and `proofPath` on deposit requests and supports authenticated member replies to their own support tickets.
+
+If Storage is not enabled or the rules are not published, receipt upload will fail safely and the deposit request will not be submitted.

@@ -9,6 +9,9 @@ const cases = [
   ['member tasks require login', 'GET', '/member/tasks', 401],
   ['member task submit requires login', 'POST', '/member/tasks/submit', 401],
   ['member withdrawals require login', 'POST', '/member/withdrawals', 401],
+  ['member support tickets require login', 'GET', '/member/support-tickets', 401],
+  ['member support ticket creation requires login', 'POST', '/member/support-tickets', 401],
+  ['member support ticket reply requires login', 'POST', '/member/support-tickets/test-ticket/reply', 401],
   ['admin overview requires login', 'GET', '/admin/overview', 401],
   ['admin users require login', 'GET', '/admin/users', 401],
   ['admin user status requires login', 'PATCH', '/admin/users/test/status', 401],
@@ -20,6 +23,8 @@ const cases = [
   ['admin withdrawal approval requires login', 'POST', '/admin/withdrawals/test/approve', 401],
   ['admin transactions require login', 'GET', '/admin/transactions', 401],
   ['admin referrals require login', 'GET', '/admin/referrals', 401],
+  ['admin support inbox requires login', 'GET', '/admin/support-tickets', 401],
+  ['admin support reply requires login', 'PATCH', '/admin/support-tickets/test-ticket', 401],
 ];
 
 let failures = 0;

@@ -6689,6 +6689,7 @@ function renderDepositsTable() {
                         >
                             View
                         </button>
+                        ${deposit.proofUrl ? `<a class="btn btn-small btn-secondary" href="${escapeAttribute(deposit.proofUrl)}" target="_blank" rel="noopener noreferrer">View receipt</a>` : `<span class="muted">No receipt</span>`}
 
                         ${
                             status === "pending"

@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "18.4",
+  VERSION: "21.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -56,7 +56,8 @@ const CONFIG = Object.freeze({
     TASKS: "tasks",
     TASK_SUBMISSIONS: "taskSubmissions",
     NOTIFICATIONS: "notifications",
-    ADMIN_LOGS: "adminLogs"
+    ADMIN_LOGS: "adminLogs",
+    SUPPORT_TICKETS: "supportTickets"
 
   }),
 
@@ -2340,6 +2341,15 @@ async function createDepositRequest(request, env) {
     );
   }
 
+  const proofUrl = safeString(body.proofUrl || "", 2000);
+  const proofPath = safeString(body.proofPath || "", 500);
+  if (proofUrl) {
+    let parsedProof;
+    try { parsedProof = new URL(proofUrl); } catch { throw new APIError(400, "Invalid payment proof URL."); }
+    if (parsedProof.protocol !== "https:" || parsedProof.hostname !== "firebasestorage.googleapis.com" || !proofPath.startsWith(`deposit-proofs/${auth.uid}/`)) {
+      throw new APIError(400, "Payment proof must be uploaded to your secure Firebase folder.");
+    }
+  }
   const depositId = crypto.randomUUID();
   const now = new Date().toISOString();
 
@@ -2350,6 +2360,8 @@ async function createDepositRequest(request, env) {
     currency: "FC",
     method,
     reference,
+    proofUrl,
+    proofPath,
     status: "pending",
     createdAt: now,
     updatedAt: now
@@ -2698,6 +2710,94 @@ async function createAdminLog(
   );
 
   return logId;
+}
+
+/* =========================================================
+SUPPORT TICKET WORKFLOW
+========================================================= */
+async function getMemberSupportTickets(request, env) {
+  const auth = await authenticateMember(request, env);
+  const all = await firestoreGetAll(env, CONFIG.COLLECTIONS.SUPPORT_TICKETS);
+  const tickets = all.filter(x => x.uid === auth.uid).sort(sortNewest);
+  return successResponse({ tickets, total: tickets.length });
+}
+
+async function createMemberSupportTicket(request, env) {
+  const auth = await authenticateMember(request, env);
+  const body = await readJSON(request);
+  const subject = requireString(body.subject, "subject", 120);
+  const message = requireString(body.message, "message", 3000);
+  const category = safeString(body.category || "general", 40);
+  if (message.length < 10) throw new APIError(400, "Please provide at least 10 characters describing the issue.");
+  const id = generateId();
+  const now = nowISO();
+  const ticket = {
+    uid: auth.uid,
+    email: auth.email,
+    subject,
+    category,
+    message,
+    status: "open",
+    priority: "normal",
+    messages: [{ sender: "member", uid: auth.uid, message, createdAt: now }],
+    createdAt: now,
+    updatedAt: now
+  };
+  await firestoreCreate(env, CONFIG.COLLECTIONS.SUPPORT_TICKETS, id, ticket);
+  return successResponse({ message: "Support request created.", ticket: { id, ...ticket } }, 201);
+}
+
+async function replyMemberSupportTicket(request, env, ticketId) {
+  const auth = await authenticateMember(request, env);
+  const existing = await firestoreGet(env, CONFIG.COLLECTIONS.SUPPORT_TICKETS, ticketId);
+  if (!existing || existing.data.uid !== auth.uid) throw new APIError(404, "Support ticket not found.");
+  const body = await readJSON(request);
+  const message = requireString(body.message, "message", 3000);
+  if (message.length < 2) throw new APIError(400, "Reply is too short.");
+  if (["resolved", "closed"].includes(String(existing.data.status || "").toLowerCase())) throw new APIError(409, "This ticket is closed. Create a new request for further help.");
+  const messages = Array.isArray(existing.data.messages) ? existing.data.messages.slice(-49) : [];
+  messages.push({ sender: "member", uid: auth.uid, message, createdAt: nowISO() });
+  await firestoreUpdate(env, CONFIG.COLLECTIONS.SUPPORT_TICKETS, ticketId, { messages, status: "open", updatedAt: nowISO() }, existing.updateTime);
+  return successResponse({ message: "Reply sent." });
+}
+
+async function getAdminSupportTickets(request, env) {
+  await authenticateAdmin(request, env);
+  const tickets = await firestoreGetAll(env, CONFIG.COLLECTIONS.SUPPORT_TICKETS);
+  tickets.sort(sortNewest);
+  return successResponse({ tickets, total: tickets.length, open: tickets.filter(x => x.status === "open").length });
+}
+
+async function updateAdminSupportTicket(request, env, ticketId) {
+  const admin = await authenticateAdmin(request, env);
+  const existing = await firestoreGet(env, CONFIG.COLLECTIONS.SUPPORT_TICKETS, ticketId);
+  if (!existing) throw new APIError(404, "Support ticket not found.");
+  const body = await readJSON(request);
+  const patch = {};
+  const allowedStatuses = ["open", "in_progress", "waiting_member", "resolved", "closed"];
+  const allowedPriorities = ["low", "normal", "high", "urgent"];
+  if (body.status !== undefined) {
+    const status = safeString(body.status, 30).toLowerCase();
+    if (!allowedStatuses.includes(status)) throw new APIError(400, "Invalid ticket status.");
+    patch.status = status;
+  }
+  if (body.priority !== undefined) {
+    const priority = safeString(body.priority, 20).toLowerCase();
+    if (!allowedPriorities.includes(priority)) throw new APIError(400, "Invalid ticket priority.");
+    patch.priority = priority;
+  }
+  if (body.reply !== undefined) {
+    const reply = requireString(body.reply, "reply", 3000);
+    if (reply.length < 2) throw new APIError(400, "Reply is too short.");
+    const messages = Array.isArray(existing.data.messages) ? existing.data.messages.slice(-49) : [];
+    messages.push({ sender: "admin", uid: admin.uid, email: admin.email, message: reply, createdAt: nowISO() });
+    patch.messages = messages;
+  }
+  if (!Object.keys(patch).length) throw new APIError(400, "No supported ticket changes supplied.");
+  patch.updatedAt = nowISO();
+  await firestoreUpdate(env, CONFIG.COLLECTIONS.SUPPORT_TICKETS, ticketId, patch, existing.updateTime);
+  await createAdminLog(env, admin.uid, "support_ticket_updated", ticketId, { status: patch.status || existing.data.status, priority: patch.priority || existing.data.priority });
+  return successResponse({ message: "Support ticket updated.", ticket: { id: ticketId, ...existing.data, ...patch } });
 }
 
 /* =========================================================
@@ -5425,7 +5525,9 @@ async function handleAPI(request, env) {
         "task-management",
         "entertainment-points",
         "member-notifications",
-        "admin-activity-logs"
+        "admin-activity-logs",
+        "member-support-tickets",
+        "admin-support-ticket-management"
       ]
     });
   }
@@ -5559,6 +5661,27 @@ async function handleAPI(request, env) {
     method === "GET"
   ) {
     return getMemberTaskSubmissions(request, env);
+  }
+
+  /* MEMBER SUPPORT TICKETS */
+  if (path === "/api/member/support-tickets" && method === "GET") {
+    return getMemberSupportTickets(request, env);
+  }
+  if (path === "/api/member/support-tickets" && method === "POST") {
+    return createMemberSupportTicket(request, env);
+  }
+  const memberSupportTicketId = getRouteId(path, /^\/api\/member\/support-tickets\/([^/]+)\/reply$/);
+  if (memberSupportTicketId && method === "POST") {
+    return replyMemberSupportTicket(request, env, memberSupportTicketId);
+  }
+
+  /* ADMIN SUPPORT TICKETS */
+  if (path === "/api/admin/support-tickets" && method === "GET") {
+    return getAdminSupportTickets(request, env);
+  }
+  const adminSupportTicketId = getRouteId(path, /^\/api\/admin\/support-tickets\/([^/]+)$/);
+  if (adminSupportTicketId && method === "PATCH") {
+    return updateAdminSupportTicket(request, env, adminSupportTicketId);
   }
 
   /* ADMIN DASHBOARD */
