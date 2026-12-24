@@ -62,7 +62,7 @@ button{grid-column:1/-1;width:100%;height:52px;border:0;border-radius:13px;backg
       <div class="field"><label for="name">Nom complet</label><input id="name" type="text" placeholder="Votre nom complet" required autocomplete="name"></div>
       <div class="field"><label for="phone">Numéro de téléphone</label><input id="phone" type="tel" placeholder="+243..." required autocomplete="tel"></div>
       <div class="field span-2"><label for="email">Adresse e-mail</label><input id="email" type="email" placeholder="exemple@email.com" required autocomplete="email"></div>
-      <div class="field span-2"><label for="sponsorCode">Code de parrainage <span style="font-weight:500;color:#999db0">(facultatif)</span></label><input id="sponsorCode" type="text" autocomplete="off" placeholder="Saisissez un code si vous en avez un"><div class="field-hint">Vous pouvez laisser ce champ vide si vous n'avez pas de code.</div></div>
+      <div class="field span-2"><label for="sponsorCode">Code de parrainage <span style="font-weight:700;color:#dc5a35">(obligatoire)</span></label><input id="sponsorCode" type="text" required minlength="12" maxlength="12" pattern="GT[A-Z0-9]{10}" autocomplete="off" placeholder="Code ajouté automatiquement par votre lien"><div class="field-hint">Le code est automatiquement rempli lorsque vous ouvrez un lien de parrainage. Un code valide est obligatoire pour créer un compte.</div></div>
       <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" minlength="6" required autocomplete="new-password" placeholder="6 caractères minimum"></div>
       <div class="field"><label for="confirmPassword">Confirmer le mot de passe</label><input id="confirmPassword" type="password" minlength="6" required autocomplete="new-password" placeholder="Répétez le mot de passe"></div>
       <div class="payment-box"><div class="fee-icon">₣</div><div><strong>Frais d'inscription : 5 000 FC</strong>Après votre inscription, votre compte restera en attente jusqu'à l'approbation manuelle de votre paiement.</div></div>
@@ -95,6 +95,13 @@ const WORKER_URL = "https://gael-tech-admin-v4.gaelmpango080.workers.dev";
 const form = document.getElementById("registerForm");
 const button = document.getElementById("registerButton");
 const message = document.getElementById("message");
+const sponsorField = document.getElementById("sponsorCode");
+const referralParams = new URLSearchParams(location.search);
+const referralFromLink = (referralParams.get("ref") || referralParams.get("referral") || referralParams.get("sponsor") || sessionStorage.getItem("gaelTechSponsorCode") || "").trim().toUpperCase();
+if (referralFromLink) {
+  sponsorField.value = referralFromLink;
+  sessionStorage.setItem("gaelTechSponsorCode", referralFromLink);
+}
 function showMessage(text, type) { message.textContent = text; message.className = type; message.style.display = "block"; }
 function normalizePhone(value) {
   let phone = String(value || "").replace(/[^\d+]/g, "");
@@ -119,7 +126,8 @@ form.addEventListener("submit", async (event) => {
     if (name.length < 2 || !email) throw new Error("Veuillez remplir tous les champs obligatoires.");
     if (password.length < 6) throw new Error("Le mot de passe doit contenir au moins 6 caractères.");
     if (password !== confirmPassword) throw new Error("Les mots de passe ne correspondent pas.");
-    if (sponsorCode && !/^[A-Z0-9]{6,20}$/.test(sponsorCode)) throw new Error("Le code de parrainage est invalide.");
+    if (!sponsorCode) throw new Error("Un code de parrainage est obligatoire pour créer un compte.");
+    if (!/^GT[A-Z0-9]{10}$/.test(sponsorCode)) throw new Error("Le code de parrainage doit être un code GAEL TECH valide.");
     const credential = await auth.createUserWithEmailAndPassword(email, password);
     await credential.user.updateProfile({ displayName: name });
     const token = await credential.user.getIdToken(true);
@@ -133,6 +141,7 @@ form.addEventListener("submit", async (event) => {
       throw new Error(result.message || "L'inscription n'a pas pu être finalisée.");
     }
     if (result.referralCode) sessionStorage.setItem("gaelTechMyReferralCode", result.referralCode);
+    sessionStorage.removeItem("gaelTechSponsorCode");
     if (result.referralWarning) console.info(result.referralWarning);
     await auth.signOut();
     showMessage("Compte créé avec succès. Connectez-vous pour continuer vers le paiement et l'activation du compte.", "success");

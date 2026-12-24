@@ -3524,7 +3524,7 @@ function renderMemberProfile() {
 
     referralInput.value =
       baseUrl +
-      "login.html?ref=" +
+      "register.html?ref=" +
       encodeURIComponent(referralCode);
 
   }
@@ -3781,7 +3781,7 @@ function getTaskCategory(task) {
 }
 
 function getTaskId(task) {
-  return task.id || task.campaignId || task.campaign_id || "";
+  return task.id || task.taskId || task.campaignId || task.campaign_id || "";
 }
 
 function getTaskTitle(task) {
@@ -3833,7 +3833,7 @@ function renderTasks() {
 
           <p>${escapeHTML(getTaskDescription(task))}</p>
 
-          <p><strong>Récompense :</strong> 50 points bonus</p>
+          <p><strong>Récompense :</strong> ${escapeHTML(task.rewardPoints || 50)} points bonus</p>
 
           <form class="task-submit-form" data-task-index="${index}">
             <label for="taskProof${index}">Preuve ou commentaire</label>
@@ -3865,7 +3865,7 @@ function renderTasks() {
   const remaining = Math.max(0, 3 - approvedTasksToday);
 
   setText("tasksToday", String(approvedTasksToday));
-  setText("tasksPageProgressText", `${approvedTasksToday} / 3 tâches approuvées`);
+  setText("tasksPageProgressText", `${approvedTasksToday} / 3 soumissions utilisées aujourd'hui`);
   setText("taskProgressText", `${remaining} tâche(s) restante(s) aujourd'hui`);
 
   const progress = Math.min(100, approvedTasksToday / 3 * 100);
@@ -3881,23 +3881,18 @@ async function loadTasks() {
   try {
     const result = await workerRequest("/member/tasks");
 
-    currentTasks = Array.isArray(result.campaigns)
-      ? result.campaigns
-      : Array.isArray(result.tasks)
-        ? result.tasks
-        : [];
+    currentTasks = Array.isArray(result.tasks)
+      ? result.tasks
+      : Array.isArray(result.campaigns) ? result.campaigns : [];
 
-    taskLimits = result.limits || {};
+    taskLimits = result.dailyProgress || result.limits || {};
+    approvedTasksToday = Number(taskLimits.used ?? taskLimits.approvedToday ?? result.approvedToday ?? result.approvedTasksToday ?? 0);
 
-    approvedTasksToday = Number(
-      taskLimits.approvedToday ??
-      result.approvedToday ??
-      result.approvedTasksToday ??
-      0
-    );
-
-    if (Array.isArray(result.taskSubmissions)) {
-      memberTaskSubmissions = result.taskSubmissions;
+    if (Array.isArray(result.submissions)) {
+      memberTaskSubmissions = result.submissions;
+    } else {
+      const submissionsResult = await workerRequest("/member/task-submissions");
+      memberTaskSubmissions = Array.isArray(submissionsResult.submissions) ? submissionsResult.submissions : [];
     }
 
     renderTasks();
@@ -3941,11 +3936,11 @@ function renderTaskSubmissions() {
 
   table.innerHTML = submissions.map(item => `
     <tr>
-      <td>${escapeHTML(item.title || item.campaignTitle || item.campaignId || "Tâche")}</td>
+      <td>${escapeHTML(item.taskTitle || item.title || item.campaignTitle || item.taskId || item.campaignId || "Tâche")}</td>
       <td>${escapeHTML(formatDate(item.createdAt || item.submittedAt))}</td>
       <td>${escapeHTML(getStatusLabel(item.status))}</td>
       <td>50 points</td>
-      <td>${escapeHTML(item.adminNote || item.note || "—")}</td>
+      <td>${escapeHTML(item.rejectionReason || item.adminNote || item.note || "—")}</td>
     </tr>
   `).join("");
 }
@@ -4000,7 +3995,7 @@ byId("tasksContainer")?.addEventListener("submit", async event => {
     await workerRequest("/member/tasks/submit", {
       method: "POST",
       body: {
-        campaignId,
+        taskId: campaignId,
         proof
       }
     });

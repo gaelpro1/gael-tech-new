@@ -1782,53 +1782,33 @@ async function registerMember(request, env) {
     );
   }
 
-  // Referral codes are optional while the referral directory is being linked.
-  // Only attach a sponsor when the code resolves to a real, usable member.
-  let sponsorUid = null;
-  let linkedReferralCode = null;
-  let referralWarning = null;
-
-  if (suppliedReferralCode) {
-    const referralOwner = await getReferralOwner(
-      env,
-      suppliedReferralCode
-    );
-
-    const candidateUid = String(referralOwner.uid || "").trim();
-    const looksLikeRealUid =
-      candidateUid.length >= 6 &&
-      candidateUid.length <= 128 &&
-      /^[A-Za-z0-9_-]+$/.test(candidateUid);
-
-    if (looksLikeRealUid && candidateUid === uid) {
-      throw new APIError(
-        400,
-        "You cannot use your own referral code."
-      );
-    }
-
-    const sponsorProfile = looksLikeRealUid
-      ? await firestoreGet(env, CONFIG.COLLECTIONS.USERS, candidateUid)
-      : null;
-
-    if (!sponsorProfile) {
-      // Do not block a valid member registration because a legacy referral
-      // code points to a placeholder or an account that has not been linked.
-      referralWarning = "Referral code is not linked to an active member; registration continued without a sponsor.";
-    } else if (
-      ["suspended", "blocked", "banned"].includes(
-        sponsorProfile.data.status
-      )
-    ) {
-      throw new APIError(
-        400,
-        "This referral account cannot be used."
-      );
-    } else {
-      sponsorUid = candidateUid;
-      linkedReferralCode = referralOwner.code;
-    }
+  // A valid, linked sponsor referral code is mandatory for every registration.
+  if (!suppliedReferralCode) {
+    throw new APIError(400, "A referral code is required to create an account.");
   }
+
+  const referralOwner = await getReferralOwner(env, suppliedReferralCode);
+  const candidateUid = String(referralOwner.uid || "").trim();
+  const looksLikeRealUid = candidateUid.length >= 6 &&
+    candidateUid.length <= 128 && /^[A-Za-z0-9_-]+$/.test(candidateUid);
+
+  if (!looksLikeRealUid) {
+    throw new APIError(400, "This referral code is not linked to a valid member.");
+  }
+  if (candidateUid === uid) {
+    throw new APIError(400, "You cannot use your own referral code.");
+  }
+
+  const sponsorProfile = await firestoreGet(env, CONFIG.COLLECTIONS.USERS, candidateUid);
+  if (!sponsorProfile) {
+    throw new APIError(400, "This referral code is not linked to an existing member.");
+  }
+  if (["suspended", "blocked", "banned"].includes(String(sponsorProfile.status || sponsorProfile.data?.status || "").toLowerCase())) {
+    throw new APIError(400, "This referral account cannot be used.");
+  }
+
+  const sponsorUid = candidateUid;
+  const linkedReferralCode = referralOwner.code;
 
   const referralCode = generateReferralCode();
   const now = new Date().toISOString();
@@ -3709,7 +3689,7 @@ async function approveRegistrationPayment(
         ]
       },
       currentDocument: {
-        updateTime: user._updateTime
+        updateTime: user.updateTime
       }
     }
   ];
@@ -3717,7 +3697,7 @@ async function approveRegistrationPayment(
   await firestoreCommit(env, writes);
 
   const updatedUser = {
-    ...user,
+    ...user.data,
     ...activatedUser,
     uid
   };
@@ -4629,11 +4609,12 @@ async function getMemberTasks(request, env) {
 
   const today = new Date().toISOString().slice(0, 10);
 
-  const completedToday = allSubmissions.filter(item =>
-    item.uid === auth.uid &&
-    item.status === "approved" &&
-    String(item.createdAt || "").slice(0, 10) === today
-  ).length;
+  const memberSubmissions = allSubmissions.filter(item => item.uid === auth.uid);
+  const todaysSubmissions = memberSubmissions.filter(item =>
+    String(item.createdAt || "").slice(0, 10) === today &&
+    ["pending", "approved"].includes(item.status)
+  );
+  const completedToday = todaysSubmissions.filter(item => item.status === "approved").length;
 
   const tasks = allTasks
     .filter(item =>
@@ -4647,12 +4628,12 @@ async function getMemberTasks(request, env) {
     total: tasks.length,
     dailyProgress: {
       completed: completedToday,
+      used: todaysSubmissions.length,
+      pending: todaysSubmissions.filter(item => item.status === "pending").length,
       limit: CONFIG.DAILY_TASK_LIMIT,
-      remaining: Math.max(
-        0,
-        CONFIG.DAILY_TASK_LIMIT - completedToday
-      )
+      remaining: Math.max(0, CONFIG.DAILY_TASK_LIMIT - todaysSubmissions.length)
     },
+    submissions: memberSubmissions.sort(sortNewest),
     rewardPerTask: CONFIG.TASK_REWARD_POINTS,
     rewardType: "entertainment_points",
     pointsAreCash: false
@@ -4666,17 +4647,18 @@ async function submitMemberTask(request, env) {
 
   assertMemberCanTransact(auth.profile);
 
-  const taskId = String(body.taskId || "").trim();
+  const taskId = String(body.taskId || body.campaignId || "").trim();
 
   if (!taskId) {
     throw new APIError("Task ID is required.", 400);
   }
 
-  const task = await firestoreGet(
+  const taskDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.TASKS,
     taskId
   );
+  const task = taskDocument?.data || null;
 
   if (!task || task.status !== "active" || task.enabled === false) {
     throw new APIError("This task is not available.", 404);
@@ -4888,11 +4870,12 @@ async function updateAdminTask(request, env, taskId) {
     throw new APIError("Task ID is required.", 400);
   }
 
-  const task = await firestoreGet(
+  const taskDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.TASKS,
     taskId
   );
+  const task = taskDocument?.data || null;
 
   if (!task) {
     throw new APIError("Task not found.", 404);
@@ -4965,7 +4948,7 @@ async function updateAdminTask(request, env, taskId) {
     CONFIG.COLLECTIONS.TASKS,
     taskId,
     updates,
-    task._updateTime
+    taskDocument.updateTime
   );
 
   await createAdminLog(
@@ -4997,18 +4980,18 @@ async function getAdminTaskSubmissions(request, env) {
 
   submissions.sort(sortNewest);
 
+  const enrichedSubmissions = await Promise.all(submissions.map(async item => {
+    const memberDocument = item.uid ? await firestoreGet(env, CONFIG.COLLECTIONS.USERS, item.uid).catch(() => null) : null;
+    const member = memberDocument?.data || {};
+    return { ...item, memberName: member.fullName || member.name || item.uid || "Member", memberEmail: member.email || "" };
+  }));
+
   return successResponse({
-    submissions,
+    submissions: enrichedSubmissions,
     total: submissions.length,
-    pending: submissions.filter(
-      item => item.status === "pending"
-    ).length,
-    approved: submissions.filter(
-      item => item.status === "approved"
-    ).length,
-    rejected: submissions.filter(
-      item => item.status === "rejected"
-    ).length
+    pending: submissions.filter(item => item.status === "pending").length,
+    approved: submissions.filter(item => item.status === "approved").length,
+    rejected: submissions.filter(item => item.status === "rejected").length
   });
 }
 
@@ -5024,11 +5007,12 @@ async function approveTaskSubmission(
     throw new APIError("Submission ID is required.", 400);
   }
 
-  const submission = await firestoreGet(
+  const submissionDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.TASK_SUBMISSIONS,
     submissionId
   );
+  const submission = submissionDocument?.data || null;
 
   if (!submission) {
     throw new APIError("Task submission not found.", 404);
@@ -5043,11 +5027,12 @@ async function approveTaskSubmission(
 
   const uid = submission.uid;
 
-  const user = await firestoreGet(
+  const userDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.USERS,
     uid
   );
+  const user = userDocument?.data || null;
 
   if (!user) {
     throw new APIError("Member account not found.", 404);
@@ -5094,7 +5079,7 @@ async function approveTaskSubmission(
         ]
       },
       currentDocument: {
-        updateTime: user._updateTime
+        updateTime: userDocument.updateTime
       }
     },
     {
@@ -5121,7 +5106,7 @@ async function approveTaskSubmission(
         ]
       },
       currentDocument: {
-        updateTime: submission._updateTime
+        updateTime: submissionDocument.updateTime
       }
     },
     {
@@ -5173,11 +5158,12 @@ async function rejectTaskSubmission(
     throw new APIError("Submission ID is required.", 400);
   }
 
-  const submission = await firestoreGet(
+  const submissionDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.TASK_SUBMISSIONS,
     submissionId
   );
+  const submission = submissionDocument?.data || null;
 
   if (!submission) {
     throw new APIError("Task submission not found.", 404);
@@ -5207,7 +5193,7 @@ async function rejectTaskSubmission(
       rejectedAt: now,
       updatedAt: now
     },
-    submission._updateTime
+    submissionDocument.updateTime
   );
 
   await createAdminLog(
