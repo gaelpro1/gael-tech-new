@@ -3642,37 +3642,29 @@ async function loadOverviewData() {
 
         const response = await apiGet("/admin/overview");
 
-        const data =
-            response.data ||
-            response.overview ||
-            response;
+        // The Worker returns { success, statistics, recentUsers, ... }.
+        // Read the nested statistics object instead of treating the response
+        // envelope as the statistics payload (which made every card show 0).
+        const payload = response.data || response.overview || response;
+        const stats = payload.statistics || payload.stats || payload;
 
         dashboardStatistics = {
-
-            totalUsers: Number(data.totalUsers || 0),
-
-            activeUsers: Number(data.activeUsers || 0),
-
-            pendingUsers: Number(data.pendingUsers || 0),
-
-            suspendedUsers: Number(data.suspendedUsers || 0),
-
-            totalReferrals: Number(data.totalReferrals || 0),
-
-            totalDeposits: Number(data.totalDeposits || 0),
-
-            totalWithdrawals: Number(data.totalWithdrawals || 0),
-
-            pendingPayments: Number(data.pendingPayments || 0)
-
+            totalUsers: Number(stats.totalUsers ?? 0),
+            activeUsers: Number(stats.activeUsers ?? 0),
+            pendingUsers: Number(stats.pendingUsers ?? 0),
+            suspendedUsers: Number(stats.suspendedUsers ?? 0),
+            totalReferrals: Number(stats.totalReferrals ?? 0),
+            totalDeposits: Number(stats.totalApprovedDeposits ?? stats.totalDeposits ?? 0),
+            totalWithdrawals: Number(stats.totalPaidWithdrawals ?? stats.totalWithdrawals ?? 0),
+            pendingPayments: Number(stats.pendingPayments ?? 0)
         };
 
         updateOverviewStatistics();
 
-        if (Array.isArray(data.recentUsers)) {
+        if (Array.isArray(payload.recentUsers)) {
 
             currentUsers = normalizeRecords(
-                data.recentUsers
+                payload.recentUsers
             );
 
             renderOverviewRecentUsers();
