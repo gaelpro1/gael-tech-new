@@ -300,7 +300,7 @@ async function getFirebaseIdentity(request, env) {
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) throw new APIError(401, "A Firebase ID token is required.");
 
-  const apiKey = env.FIREBASE_WEB_API_KEY || CONFIG.FIREBASE_WEB_API_KEY;
+  const apiKey = CONFIG.FIREBASE_WEB_API_KEY;
   if (!apiKey) throw new APIError(500, "Firebase Web API key is not configured.");
 
   let response;
