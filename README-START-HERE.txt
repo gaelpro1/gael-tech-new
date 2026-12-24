@@ -24,6 +24,6 @@ IMPORTANT:
 LIVE SITE BASE:
   https://gaelpro1.github.io/gael-tech-new/
 WORKER BASE CONFIGURED IN FRONTEND:
-  https://gael-tech-backend.gaelmpango080.workers.dev
+  https://gael-tech-admin-v4.gaelmpango080.workers.dev
 HEALTH CHECK AFTER DEPLOYMENT:
-  https://gael-tech-backend.gaelmpango080.workers.dev/health
+  https://gael-tech-admin-v4.gaelmpango080.workers.dev/health

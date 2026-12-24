@@ -34,7 +34,7 @@ When prompted for `FIREBASE_SERVICE_ACCOUNT`, paste the service-account JSON for
 
 Verify:
 
-`https://gael-tech-backend.gaelmpango080.workers.dev/health`
+`https://gael-tech-admin-v4.gaelmpango080.workers.dev/health`
 
 Expected response is JSON indicating `success: true` and `status: online`.
 
