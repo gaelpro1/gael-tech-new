@@ -12,256 +12,65 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  padding: 25px 15px;
-  min-height: 100vh;
-  background: #f5f3ff;
-  font-family: Inter, sans-serif;
-  color: #1f2937;
-}
-
-.container {
-  width: 100%;
-  max-width: 470px;
-  margin: auto;
-}
-
-.header {
-  text-align: center;
-  margin-bottom: 25px;
-}
-
-.logo {
-  font-size: 30px;
-  font-weight: 800;
-  color: #6d28d9;
-}
-
-.subtitle {
-  color: #64748b;
-  font-size: 14px;
-  margin-top: 7px;
-}
-
-.card {
-  background: white;
-  padding: 25px;
-  border-radius: 18px;
-  box-shadow: 0 8px 30px rgba(30, 20, 70, .08);
-}
-
-h2 {
-  margin: 0 0 20px;
-  font-size: 21px;
-}
-
-label {
-  display: block;
-  font-size: 13px;
-  font-weight: 700;
-  margin: 15px 0 7px;
-}
-
-input {
-  width: 100%;
-  padding: 14px;
-  border: 1px solid #ddd6fe;
-  border-radius: 10px;
-  font-size: 14px;
-  outline: none;
-}
-
-input:focus {
-  border-color: #7c3aed;
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, .1);
-}
-
-button {
-  width: 100%;
-  padding: 14px;
-  margin-top: 17px;
-  border: none;
-  border-radius: 10px;
-  background: #6d28d9;
-  color: white;
-  font-size: 14px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: .6;
-  cursor: not-allowed;
-}
-
-.secondary {
-  background: #ede9fe;
-  color: #5b21b6;
-}
-
-.notice {
-  margin-top: 18px;
-  padding: 14px;
-  border-radius: 10px;
-  background: #f5f3ff;
-  color: #5b21b6;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-#message {
-  display: none;
-  margin-bottom: 15px;
-  padding: 13px;
-  border-radius: 9px;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.success {
-  display: block !important;
-  background: #dcfce7;
-  color: #166534;
-}
-
-.error {
-  display: block !important;
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-#verificationBox {
-  display: none;
-}
-
-#phoneCodeArea {
-  display: none;
-}
-
-#phoneStatus {
-  font-size: 13px;
-  line-height: 1.6;
-  margin-top: 12px;
-  color: #6d28d9;
-}
-
-#recaptcha-container {
-  margin-top: 15px;
-}
-
-.footer {
-  text-align: center;
-  margin-top: 20px;
-  font-size: 13px;
-  color: #64748b;
-}
-
-.footer a {
-  color: #6d28d9;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.payment-box {
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
-  color: #9a3412;
-  padding: 13px;
-  border-radius: 10px;
-  font-size: 13px;
-  line-height: 1.6;
-  margin-top: 18px;
-}
-
-
-/* v18.8 — SHARED GAEL TECH MEMBER-DASHBOARD DESIGN */
-:root{font-family:Inter,system-ui,sans-serif!important;color:#20213a!important}
-html,body{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
-body{background:radial-gradient(ellipse at 8% 0,rgba(120,92,255,.18),transparent 32%),radial-gradient(ellipse at 95% 12%,rgba(255,111,174,.15),transparent 30%),linear-gradient(145deg,#f7f7ff,#f1f4ff)!important;color:#20213a!important}
-.container{position:relative!important;isolation:isolate;width:min(100%,560px)!important;margin:clamp(14px,5vh,48px) auto!important;padding:0!important;border:1px solid #e8e3fa!important;border-radius:26px!important;background:rgba(255,255,255,.97)!important;box-shadow:0 22px 55px rgba(65,45,150,.14)!important;overflow:hidden!important}
-.container:before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:9px;background:linear-gradient(90deg,#6546e8,#2878ee,#ec4899,#f59e0b)!important}
-.container>.card{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:30px!important}
-.header{padding:30px 28px 0!important;margin-bottom:20px!important}
-.logo{color:#6246ea!important;font-weight:900!important;letter-spacing:.06em!important}
-.logo span{color:#21164e!important}
-.subtitle,.description,.header p{color:#77739a!important;line-height:1.7!important}
-.badge{background:linear-gradient(135deg,#eeeaff,#ffe8f3)!important;border:1px solid #e3dafa!important;color:#5638c8!important;border-radius:30px!important;font-weight:800!important}
-h1,h2{color:#282052!important;font-weight:850!important;letter-spacing:-.035em!important}
-input,select,textarea{width:100%;max-width:100%;border:1px solid #e4e1f2!important;border-radius:12px!important;background:#fff!important;padding:13px 14px!important;font:inherit!important;transition:border-color .2s,box-shadow .2s!important}
-input:focus,select:focus,textarea:focus{outline:none!important;border-color:#8a72f2!important;box-shadow:0 0 0 4px rgba(101,70,232,.12)!important}
-button,.btn,button[type=submit]{border:0!important;border-radius:13px!important;background:linear-gradient(115deg,#6246ea,#9878ff)!important;color:#fff!important;font-weight:800!important;box-shadow:0 9px 20px rgba(98,70,234,.22)!important;transition:transform .2s,box-shadow .2s!important}
-button:hover,.btn:hover{transform:translateY(-2px)!important;box-shadow:0 13px 26px rgba(98,70,234,.28)!important}
-button.secondary,.secondary{background:#eeeaff!important;color:#4930c7!important;box-shadow:none!important}
-a{color:#6246ea}
-.notice,.message,.payment-box,.fee-box,.payment-status{border-radius:14px!important}
-.fee-box{background:linear-gradient(135deg,#eeeaff,#e9f5ff)!important;border:1px solid #dcd5ff!important;color:#4b35a6!important;box-shadow:inset 0 1px 0 #fff}
-.fee-box strong{color:#6246ea!important;font-size:clamp(25px,6vw,32px)!important}
-.payment-box{background:linear-gradient(135deg,#fff5e8,#fff0f7)!important;border:1px solid #ffdfc2!important;color:#8f4c28!important}
-.footer,.foot{color:#8883a4!important}
-@media(max-width:600px){body{padding:14px!important}.container{margin:10px auto!important;border-radius:20px!important}.container>.card{padding:22px 18px!important}.header{padding:27px 18px 0!important}.logo{font-size:clamp(24px,7vw,31px)!important}}
-
+:root{--ink:#171b3b;--muted:#777d99;--purple:#6848e8;--blue:#3478ee;--line:#e8eaf4;--bg:#f5f6ff;--green:#16865b}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+body{min-height:100vh;padding:34px 22px;background:radial-gradient(circle at 8% 8%,#e6e1ff 0,transparent 28%),radial-gradient(circle at 95% 90%,#ffe5f1 0,transparent 25%),linear-gradient(135deg,#f7f8ff,#f0f3ff);display:grid;place-items:center}
+.container{width:min(100%,1080px);min-height:680px;display:grid;grid-template-columns:.88fr 1.12fr;background:#fff;border:1px solid rgba(224,226,244,.9);border-radius:30px;overflow:hidden;box-shadow:0 28px 80px rgba(48,42,110,.15)}
+.hero{position:relative;overflow:hidden;padding:52px 44px;background:linear-gradient(145deg,#332080 0%,#6045d8 52%,#3479e9 100%);color:white;display:flex;flex-direction:column;justify-content:space-between}
+.hero:before,.hero:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.15);border-radius:50%;pointer-events:none}.hero:before{width:440px;height:440px;right:-220px;top:-100px}.hero:after{width:320px;height:320px;left:-180px;bottom:-120px}
+.brand{position:relative;z-index:1;display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.08em;font-size:20px}.brand-mark{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);display:grid;place-items:center;font-size:20px}
+.hero-copy{position:relative;z-index:1;margin:55px 0}.eyebrow{display:inline-flex;padding:8px 12px;border:1px solid rgba(255,255,255,.25);border-radius:30px;background:rgba(255,255,255,.12);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(34px,4vw,49px);line-height:1.12;letter-spacing:-.055em;margin:22px 0 16px;color:white}.hero-copy p{max-width:390px;color:rgba(255,255,255,.78);font-size:14px;line-height:1.9;margin:0}.benefits{position:relative;z-index:1;display:grid;gap:15px;margin-top:30px}.benefit{display:flex;align-items:center;gap:12px;color:#fff;font-size:13px;font-weight:600}.check{width:27px;height:27px;border-radius:9px;background:rgba(255,255,255,.16);display:grid;place-items:center;color:#bdf6db}.hero-foot{position:relative;z-index:1;color:rgba(255,255,255,.58);font-size:11px;line-height:1.7}
+.form-side{padding:44px clamp(24px,5vw,66px);display:flex;flex-direction:column;justify-content:center}.mobile-brand{display:none}.form-heading{margin-bottom:25px}.form-heading .tag{color:var(--purple);font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}.form-heading h2{font-size:30px;letter-spacing:-.045em;margin:9px 0 8px;color:var(--ink)}.form-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+#message{display:none;margin:0 0 17px;padding:13px 15px;border-radius:12px;font-size:13px;line-height:1.55}.success{display:block!important;background:#e8fbf2;color:#08764b;border:1px solid #b9efd6}.error{display:block!important;background:#fff0f0;color:#a52e39;border:1px solid #ffd0d0}
+#registerForm{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#registerForm h2{grid-column:1/-1;display:none} .field{min-width:0}label{display:block;font-size:12px;font-weight:750;color:#383d5c;margin:0 0 8px}input{width:100%;height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:#fbfcff;color:var(--ink);font:500 13px Inter, sans-serif;outline:none;transition:.2s;margin-bottom:17px}input::placeholder{color:#a4a8bb}input:focus{border-color:#8b77f1;background:#fff;box-shadow:0 0 0 4px rgba(104,72,232,.10)}
+#sponsorCode,#password,#confirmPassword{letter-spacing:.01em}.span-2{grid-column:1/-1}.field-hint{font-size:10px;color:#9297ad;margin:-10px 0 14px;line-height:1.5}
+.payment-box{grid-column:1/-1;display:flex;gap:13px;align-items:center;padding:15px 16px;border:1px solid #ffdfb8;border-radius:15px;background:linear-gradient(110deg,#fff7e9,#fff1f5);color:#88502b;font-size:11px;line-height:1.65;margin:1px 0 18px}.fee-icon{flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:#ffe4bd;display:grid;place-items:center;font-size:18px}.payment-box strong{display:block;color:#9b4e16;font-size:15px;margin-bottom:2px}
+button{grid-column:1/-1;width:100%;height:52px;border:0;border-radius:13px;background:linear-gradient(105deg,var(--purple),var(--blue));color:#fff;font:800 13px Inter,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 10px 22px rgba(91,75,219,.23);transition:transform .2s,box-shadow .2s}button:hover{transform:translateY(-2px);box-shadow:0 14px 26px rgba(91,75,219,.3)}button:disabled{opacity:.65;cursor:wait;transform:none}.footer{text-align:center;margin-top:22px;color:var(--muted);font-size:12px}.footer a{color:var(--purple);font-weight:800;text-decoration:none;margin-left:4px}.footer a:hover{text-decoration:underline}.secure-note{text-align:center;color:#a0a4b7;font-size:10px;margin-top:14px}
+@media(max-width:760px){body{padding:14px;background:linear-gradient(145deg,#f1efff,#f7f8ff)}.container{display:block;min-height:0;max-width:560px;border-radius:22px}.hero{display:none}.form-side{padding:28px 22px 25px}.mobile-brand{display:flex;align-items:center;gap:10px;margin-bottom:25px;color:#292052;font-size:17px;font-weight:900;letter-spacing:.06em}.mobile-brand .brand-mark{background:linear-gradient(135deg,var(--purple),var(--blue));color:white;border:0}.form-heading h2{font-size:27px}}
+@media(max-width:430px){#registerForm{grid-template-columns:1fr;gap:0}.span-2,.payment-box,button,#registerForm h2{grid-column:1}.form-side{padding:24px 18px}.form-heading{margin-bottom:21px}input{height:47px}.payment-box{align-items:flex-start}}
 </style>
 </head>
 
 <body>
 
 <div class="container">
-
-  <div class="header">
-    <div class="logo">GAEL TECH</div>
-    <div class="subtitle">Créez votre compte membre</div>
-  </div>
-
-  <div class="card">
-
-    <div id="message"></div>
-
-    <form id="registerForm">
-
-      <h2>Créer un compte</h2>
-
-      <label for="name">Nom complet</label>
-      <input id="name" type="text" required autocomplete="name">
-
-      <label for="email">Adresse e-mail</label>
-      <input id="email" type="email" required autocomplete="email">
-
-      <label for="phone">Numéro de téléphone</label>
-      <input id="phone" type="tel" placeholder="+243..." required>
-
-      <label for="sponsorCode">Code de parrainage</label>
-      <input id="sponsorCode" type="text" autocomplete="off" placeholder="Optional — leave blank if you do not have a linked code">
-
-      <label for="password">Mot de passe</label>
-      <input id="password" type="password" minlength="6" required autocomplete="new-password">
-
-      <label for="confirmPassword">Confirmer le mot de passe</label>
-      <input id="confirmPassword" type="password" minlength="6" required autocomplete="new-password">
-
-      <div class="payment-box">
-        <strong>Frais d'inscription : 5 000 FC</strong><br>
-        Après votre inscription, votre compte restera en attente jusqu'à l'approbation manuelle de votre paiement.
+  <aside class="hero">
+    <div class="brand"><div class="brand-mark">G</div><span>GAEL TECH</span></div>
+    <div class="hero-copy">
+      <span class="eyebrow">Bienvenue dans la communauté</span>
+      <h1>Votre prochaine étape commence ici.</h1>
+      <p>Créez votre espace membre GAEL TECH et accédez à votre tableau de bord, vos activités et votre portefeuille en toute simplicité.</p>
+      <div class="benefits">
+        <div class="benefit"><span class="check">✓</span> Un espace membre personnel</div>
+        <div class="benefit"><span class="check">✓</span> Suivi clair de vos activités et paiements</div>
+        <div class="benefit"><span class="check">✓</span> Assistance et notifications du compte</div>
       </div>
+    </div>
+    <div class="hero-foot">GAEL TECH · Plateforme membre<br>Inscription simple · Espace sécurisé</div>
+  </aside>
 
-      <button type="submit" id="registerButton">
-        CRÉER MON COMPTE
-      </button>
-
+  <main class="form-side">
+    <div class="mobile-brand"><div class="brand-mark">G</div><span>GAEL TECH</span></div>
+    <div class="form-heading">
+      <div class="tag">Commencez maintenant</div>
+      <h2>Créer votre compte</h2>
+      <p>Remplissez les informations ci-dessous pour rejoindre GAEL TECH.</p>
+    </div>
+    <div id="message" role="alert" aria-live="polite"></div>
+    <form id="registerForm">
+      <h2>Créer un compte</h2>
+      <div class="field"><label for="name">Nom complet</label><input id="name" type="text" placeholder="Votre nom complet" required autocomplete="name"></div>
+      <div class="field"><label for="phone">Numéro de téléphone</label><input id="phone" type="tel" placeholder="+243..." required autocomplete="tel"></div>
+      <div class="field span-2"><label for="email">Adresse e-mail</label><input id="email" type="email" placeholder="exemple@email.com" required autocomplete="email"></div>
+      <div class="field span-2"><label for="sponsorCode">Code de parrainage <span style="font-weight:500;color:#999db0">(facultatif)</span></label><input id="sponsorCode" type="text" autocomplete="off" placeholder="Saisissez un code si vous en avez un"><div class="field-hint">Vous pouvez laisser ce champ vide si vous n'avez pas de code.</div></div>
+      <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" minlength="6" required autocomplete="new-password" placeholder="6 caractères minimum"></div>
+      <div class="field"><label for="confirmPassword">Confirmer le mot de passe</label><input id="confirmPassword" type="password" minlength="6" required autocomplete="new-password" placeholder="Répétez le mot de passe"></div>
+      <div class="payment-box"><div class="fee-icon">₣</div><div><strong>Frais d'inscription : 5 000 FC</strong>Après votre inscription, votre compte restera en attente jusqu'à l'approbation manuelle de votre paiement.</div></div>
+      <button type="submit" id="registerButton">CRÉER MON COMPTE <span aria-hidden="true">→</span></button>
     </form>
-
-
-  </div>
-
-  <div class="footer">
-    Vous avez déjà un compte ?
-    <a href="login.html">Se connecter</a>
-  </div>
-
+    <div class="footer">Vous avez déjà un compte ? <a href="login.html">Se connecter</a></div>
+    <div class="secure-note">Vos informations sont utilisées pour créer votre compte membre.</div>
+  </main>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
