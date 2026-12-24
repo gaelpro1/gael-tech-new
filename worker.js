@@ -2863,6 +2863,9 @@ async function getAdminDashboard(request, env) {
     item => item.status === "pending"
   );
 
+  const pendingPayments = [...pendingRegistrationPayments, ...pendingDeposits]
+    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
   const paidWithdrawals = withdrawals.filter(
     item => item.status === "paid"
   );
@@ -2923,6 +2926,7 @@ async function getAdminDashboard(request, env) {
 
       totalTransactions: transactions.length,
       totalNotifications: notifications.length,
+      pendingPayments,
 
       totalRegistrationRevenue,
       totalApprovedDeposits,
