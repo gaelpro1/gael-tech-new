@@ -939,8 +939,10 @@ async function firestoreGetAll(
         const decoded =
           decodeFirestoreDocument(document);
 
+        const documentId = String(document.name || "").split("/").pop();
         return {
           ...decoded,
+          id: documentId,
           _updateTime: document.updateTime
         };
 

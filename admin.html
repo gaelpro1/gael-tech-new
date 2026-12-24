@@ -11664,132 +11664,51 @@ async function initializeAdminApplication() {
 // Overview renderer was present but was not registered.
 registerAdminPage("overview", renderOverviewPage);
 
-// Complete content layouts for the remaining administration sections.
-// These screens provide clear workflows and honest empty states; live records
-// and write actions remain disabled until their backend schemas are verified.
-function renderAdminWorkspace(config) {
-    setText("currentPageTitle", config.title);
-    const metricCards = config.metrics.map(metric => `
-        <article class="card" style="padding:18px;min-width:0;">
-            <div style="font-size:13px;color:var(--muted);">${metric.label}</div>
-            <div style="font-size:25px;font-weight:700;margin-top:8px;">—</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:6px;">Awaiting connected data</div>
-        </article>
-    `).join("");
-    const rows = config.columns.map(column => `<th style="text-align:left;padding:13px 14px;white-space:nowrap;">${column}</th>`).join("");
-    setHTML("pageContent", `
-        <section class="page-heading" style="margin-bottom:18px;">
-            <div style="display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;">
-                <div>
-                    <h2 style="margin:0 0 7px;">${config.title}</h2>
-                    <p style="margin:0;color:var(--muted);line-height:1.6;max-width:760px;">${config.description}</p>
-                </div>
-                <span style="display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;background:rgba(190,145,42,.12);color:var(--accent,#a77b19);font-size:12px;font-weight:700;">● SETUP REQUIRED</span>
-            </div>
-        </section>
-        <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:18px;">${metricCards}</section>
-        <section class="card" style="padding:18px;margin-bottom:18px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-                <div>
-                    <h3 style="margin:0 0 5px;">${config.workflowTitle}</h3>
-                    <p style="margin:0;color:var(--muted);font-size:13px;">${config.workflowText}</p>
-                </div>
-                <button type="button" class="btn btn-primary" disabled title="Available after backend integration" style="opacity:.55;cursor:not-allowed;">${config.actionLabel}</button>
-            </div>
-            <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:16px;">
-                ${config.steps.map((step, i) => `<div style="flex:1 1 145px;padding:12px;border:1px solid var(--border,#e5e7eb);border-radius:10px;"><div style="font-size:11px;color:var(--muted);font-weight:700;">STEP ${i+1}</div><div style="font-weight:600;margin-top:5px;">${step}</div></div>`).join("")}
-            </div>
-        </section>
-        <section class="card" style="padding:0;overflow:hidden;">
-            <div style="padding:17px 18px;border-bottom:1px solid var(--border,#e5e7eb);">
-                <h3 style="margin:0 0 5px;">${config.tableTitle}</h3>
-                <p style="margin:0;color:var(--muted);font-size:13px;">${config.tableText}</p>
-            </div>
-            <div style="overflow-x:auto;">
-                <table style="width:100%;border-collapse:collapse;min-width:560px;">
-                    <thead><tr style="background:var(--surface-muted,#f7f7f7);">${rows}</tr></thead>
-                    <tbody><tr><td colspan="${config.columns.length}" style="padding:34px 18px;text-align:center;">
-                        <div style="font-size:15px;font-weight:700;margin-bottom:7px;">No records loaded</div>
-                        <div style="color:var(--muted);font-size:13px;max-width:540px;margin:auto;line-height:1.6;">${config.emptyText}</div>
-                    </td></tr></tbody>
-                </table>
-            </div>
-        </section>
-        <p style="margin:13px 2px 0;color:var(--muted);font-size:12px;line-height:1.5;">${config.note}</p>
-    `);
+// v18.9 — connect the previously placeholder admin workspaces to the
+// authenticated Worker routes already implemented in worker.js.
+const adminEscape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const adminDate = value => value ? new Date(value).toLocaleString() : '—';
+const adminId = item => item.id || item.taskId || item.submissionId || item.notificationId || item.uid || item._id || '';
+const adminCell = value => adminEscape(value === undefined || value === null || value === '' ? '—' : value);
+function adminTable(headers, rows, empty) {
+  return `<div style="overflow-x:auto"><table style="width:100%;min-width:650px;border-collapse:collapse"><thead><tr>${headers.map(h=>`<th style="padding:13px;text-align:left;background:var(--surface-muted,#f7f7f7);white-space:nowrap">${h}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="${headers.length}" style="padding:32px;text-align:center;color:var(--muted)">${empty}</td></tr>`}</tbody></table></div>`;
 }
-
-const adminWorkspacePages = {
-    tasks: {
-        title: "Tasks & Campaigns",
-        description: "Create and maintain platform tasks, define participation requirements, and monitor task availability for members.",
-        metrics: [{label:"All tasks"},{label:"Published tasks"},{label:"Draft tasks"},{label:"Paused tasks"}],
-        workflowTitle:"Task management workflow",
-        workflowText:"A task should be reviewed before it is published to members.",
-        actionLabel:"Create task",
-        steps:["Prepare task details","Set reward and requirements","Review and publish"],
-        tableTitle:"Task catalogue", tableText:"The task list will appear here when the task collection is connected.",
-        columns:["Task title","Reward","Availability","Submissions","Status","Updated"],
-        emptyText:"No task records are connected yet. Once the task data source is configured, this table will show published, draft and paused tasks.",
-        note:"Task creation and editing are intentionally disabled until the platform's task fields and reward rules are confirmed."
-    },
-    submissions: {
-        title: "Task Submissions",
-        description: "Inspect members' submitted work, review supporting evidence, and record approval or rejection decisions.",
-        metrics:[{label:"Total submissions"},{label:"Awaiting review"},{label:"Approved"},{label:"Rejected"}],
-        workflowTitle:"Submission review process",
-        workflowText:"Review evidence against the task requirements and keep a clear decision history.",
-        actionLabel:"Review queue",
-        steps:["Open submission","Check evidence","Record decision"],
-        tableTitle:"Submission review queue", tableText:"Pending and completed reviews will be listed here.",
-        columns:["Submission ID","Member","Task","Submitted","Review status","Decision"],
-        emptyText:"There are no submission records loaded. Connect the submissions collection to display member work and evidence safely.",
-        note:"Approval and rejection controls remain disabled until the submission schema and any reward-release process are verified."
-    },
-    notifications: {
-        title: "Notifications & Announcements",
-        description: "Prepare platform announcements, communicate important service updates, and review notification delivery history.",
-        metrics:[{label:"All messages"},{label:"Drafts"},{label:"Sent"},{label:"Delivery issues"}],
-        workflowTitle:"Announcement workflow",
-        workflowText:"Check the audience and message content before sending a platform-wide announcement.",
-        actionLabel:"Compose notification",
-        steps:["Write message","Choose audience","Preview and send"],
-        tableTitle:"Notification history", tableText:"Previously created announcements and delivery results will appear here.",
-        columns:["Title","Audience","Created by","Date","Delivery","Status"],
-        emptyText:"No notification history is connected yet. Existing messages will appear here after the notification data source is configured.",
-        note:"Sending is disabled for now to prevent messages being sent to the wrong audience or duplicated."
-    },
-    logs: {
-        title: "Activity & Audit Logs",
-        description: "Track important administrator and platform events to support accountability, troubleshooting, and security reviews.",
-        metrics:[{label:"Events recorded"},{label:"Admin actions"},{label:"Security events"},{label:"Recent alerts"}],
-        workflowTitle:"Audit review",
-        workflowText:"Use the audit trail to understand what happened, when it happened, and which account initiated it.",
-        actionLabel:"Export log",
-        steps:["Choose time period","Review event details","Export report"],
-        tableTitle:"Recent activity", tableText:"Audit events will be shown in chronological order.",
-        columns:["Timestamp","Actor","Event","Target","IP / source","Result"],
-        emptyText:"No audit events are connected. Configure a trusted, server-written log source before relying on this page for security investigations.",
-        note:"Audit records should be append-only. This dashboard does not provide controls to edit or delete log entries."
-    },
-    system: {
-        title: "System Settings",
-        description: "Review the platform's operational configuration, service health, and administrative preferences.",
-        metrics:[{label:"Platform status"},{label:"API status"},{label:"Database status"},{label:"Last checked"}],
-        workflowTitle:"Configuration management",
-        workflowText:"Review each setting and its impact before making a controlled configuration change.",
-        actionLabel:"Save settings",
-        steps:["Review current value","Confirm change impact","Apply and verify"],
-        tableTitle:"Configuration overview", tableText:"Verified configuration values will appear here when the settings source is connected.",
-        columns:["Setting","Current value","Description","Last updated","Status"],
-        emptyText:"System configuration has not been connected to this screen. No settings have been changed by this page.",
-        note:"Sensitive configuration and secrets must remain on the trusted backend; do not store private keys or passwords in this HTML file."
-    }
-};
-
-Object.entries(adminWorkspacePages).forEach(([pageName, config]) => {
-    registerAdminPage(pageName, () => renderAdminWorkspace(config));
-});
+function adminMetricCards(items) { return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0">${items.map((m,i)=>`<div class="card" style="padding:16px;border-top:4px solid ${['#3978e8','#17a673','#e69a24','#8b5cf6'][i%4]}"><div style="color:var(--muted);font-size:13px">${m[0]}</div><strong style="font-size:25px;display:block;margin-top:7px">${adminEscape(m[1])}</strong></div>`).join('')}</div>`; }
+function adminWorkspaceShell(title, desc, metrics, content) {
+  setText('currentPageTitle', title);
+  setHTML('pageContent', `<section class="page-heading"><h2>${title}</h2><p>${desc}</p></section>${adminMetricCards(metrics)}<section class="card" style="padding:18px;overflow:hidden">${content}</section>`);
+}
+async function renderTasksWorkspace() {
+  adminWorkspaceShell('Tasks & Campaigns','Create tasks, set participation requirements, and control which tasks members can access.',[['All tasks','…'],['Active','…'],['Inactive','…']],'<p>Loading tasks…</p>');
+  try {
+    currentTasks = await loadApiRecords('/admin/tasks',['tasks']);
+    const active=currentTasks.filter(x=>x.status==='active').length;
+    adminWorkspaceShell('Tasks & Campaigns','Create tasks, set participation requirements, and control which tasks members can access.',[['All tasks',currentTasks.length],['Active',active],['Inactive',currentTasks.length-active]],
+      `<form id="adminTaskForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:20px"><input name="title" required minlength="3" maxlength="120" placeholder="Task title" class="form-control" style="padding:12px"><input name="description" maxlength="2000" placeholder="Task description" class="form-control" style="padding:12px"><select name="category" style="padding:12px"><option value="daily">Daily</option><option value="video">Video</option><option value="social">Social</option><option value="survey">Survey</option><option value="other">Other</option></select><button class="btn btn-primary" type="submit">＋ Create task</button></form><h3>Task catalogue</h3>${adminTable(['Task','Category','Reward points','Status','Created','Action'],currentTasks.map(t=>`<tr><td style="padding:12px">${adminCell(t.title||t.name)}</td><td>${adminCell(t.category)}</td><td>${adminCell(t.rewardPoints)}</td><td>${adminCell(t.status)}</td><td>${adminCell(adminDate(t.createdAt))}</td><td><button class="btn btn-secondary" onclick="adminToggleTask('${adminEscape(adminId(t))}','${t.status==='active'?'inactive':'active'}')">${t.status==='active'?'Pause':'Activate'}</button></td></tr>`).join(''),'No tasks created yet.')}`);
+    $('adminTaskForm')?.addEventListener('submit', async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{await apiPost('/admin/tasks',{title:f.get('title'),description:f.get('description'),category:f.get('category')});showToast('Task created successfully.','success');await renderTasksWorkspace();}catch(err){handleApiError(err,'Create task');}});
+  } catch(e) { adminWorkspaceShell('Tasks & Campaigns','Manage member tasks.',[['Connection','Error']],`<p>${adminEscape(e.message)}</p><button class="btn btn-primary" onclick="renderTasksWorkspace()">Retry</button>`); }
+}
+async function adminToggleTask(id,status){if(!id)return showToast('Task ID missing; refresh task list.','error');try{await apiPatch('/admin/tasks/'+encodeURIComponent(id),{status});showToast('Task status updated.','success');await renderTasksWorkspace();}catch(e){handleApiError(e,'Update task');}}
+async function renderSubmissionsWorkspace(){
+ adminWorkspaceShell('Task Submissions','Review submitted work and approve or reject member submissions.',[['All','…'],['Pending','…'],['Approved','…'],['Rejected','…']],'<p>Loading submissions…</p>');
+ try{const r=await apiGet('/admin/task-submissions');currentSubmissions=getApiRecords(r,['submissions']);adminWorkspaceShell('Task Submissions','Review submitted work and approve or reject member submissions.',[['All',currentSubmissions.length],['Pending',currentSubmissions.filter(x=>x.status==='pending').length],['Approved',currentSubmissions.filter(x=>x.status==='approved').length],['Rejected',currentSubmissions.filter(x=>x.status==='rejected').length]],adminTable(['Member','Task','Evidence','Submitted','Status','Decision'],currentSubmissions.map(x=>{const id=adminId(x);const evidence=x.evidenceUrl||x.proofUrl||x.screenshotUrl||x.proof||'';return `<tr><td style="padding:12px">${adminCell(x.memberName||x.name||x.uid)}</td><td>${adminCell(x.taskTitle||x.taskName||x.taskId)}</td><td>${evidence&&/^https:\/\//i.test(evidence)?`<a href="${adminEscape(evidence)}" target="_blank" rel="noopener">Open evidence</a>`:adminCell(evidence)}</td><td>${adminCell(adminDate(x.createdAt||x.submittedAt))}</td><td>${adminCell(x.status)}</td><td>${x.status==='pending'?`<button class="btn btn-primary" onclick="adminReviewSubmission('${adminEscape(id)}','approve')">Approve</button> <button class="btn btn-secondary" onclick="adminReviewSubmission('${adminEscape(id)}','reject')">Reject</button>`:'—'}</td></tr>`}).join(''),'No task submissions found.'));}catch(e){adminWorkspaceShell('Task Submissions','Review member work.',[['Connection','Error']],`<p>${adminEscape(e.message)}</p><button class="btn btn-primary" onclick="renderSubmissionsWorkspace()">Retry</button>`)}
+}
+async function adminReviewSubmission(id,decision){if(!id)return showToast('Submission ID missing.','error');let reason='';if(decision==='reject'){reason=prompt('Reason for rejection (optional):')??null;if(reason===null)return;}if(!confirm(`Are you sure you want to ${decision} this submission?`))return;try{await apiPost(`/admin/task-submissions/${encodeURIComponent(id)}/${decision}`,decision==='reject'?{reason}:{});showToast(`Submission ${decision}d.`,'success');await renderSubmissionsWorkspace();}catch(e){handleApiError(e,'Review submission');}}
+async function renderNotificationsWorkspace(){
+ adminWorkspaceShell('Notifications & Announcements','Send announcements to all members or a selected member and review notification history.',[['All messages','…'],['Sent','…']],'<p>Loading notifications…</p>');
+ try{currentNotifications=await loadApiRecords('/admin/notifications',['notifications']);adminWorkspaceShell('Notifications & Announcements','Send announcements to all members or a selected member and review notification history.',[['All messages',currentNotifications.length],['Platform-wide',currentNotifications.filter(x=>x.audience==='all').length]],`<form id="adminNoticeForm" style="display:grid;gap:10px;margin-bottom:20px"><input name="title" required maxlength="120" placeholder="Announcement title" style="padding:12px"><textarea name="message" required maxlength="2000" rows="4" placeholder="Write your message" style="padding:12px"></textarea><div style="display:flex;gap:10px;flex-wrap:wrap"><select name="audience" id="noticeAudience" style="padding:12px"><option value="all">All members</option><option value="member">One member</option></select><input name="targetUid" id="noticeTarget" placeholder="Member Firebase UID" style="padding:12px;display:none"><button class="btn btn-primary">Send notification</button></div></form><h3>Notification history</h3>${adminTable(['Title','Audience','Created','Created by','Action'],currentNotifications.map(n=>`<tr><td style="padding:12px">${adminCell(n.title)}</td><td>${adminCell(n.audience)}</td><td>${adminCell(adminDate(n.createdAt))}</td><td>${adminCell(n.createdBy)}</td><td><button class="btn btn-secondary" onclick="adminDeleteNotification('${adminEscape(adminId(n))}')">Delete</button></td></tr>`).join(''),'No notifications sent yet.')}`);
+ $('noticeAudience')?.addEventListener('change',e=>{$('noticeTarget').style.display=e.target.value==='member'?'block':'none';$('noticeTarget').required=e.target.value==='member';});
+ $('adminNoticeForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const data={title:f.get('title'),message:f.get('message'),audience:f.get('audience')};if(data.audience==='member')data.targetUid=String(f.get('targetUid')||'').trim();if(!confirm(`Send this notification to ${data.audience==='all'?'ALL members':'the selected member'}?`))return;try{await apiPost('/admin/notifications',data);showToast('Notification sent.','success');await renderNotificationsWorkspace();}catch(err){handleApiError(err,'Send notification');}});
+ }catch(e){adminWorkspaceShell('Notifications & Announcements','Send and review member messages.',[['Connection','Error']],`<p>${adminEscape(e.message)}</p><button class="btn btn-primary" onclick="renderNotificationsWorkspace()">Retry</button>`)}
+}
+async function adminDeleteNotification(id){if(!id||!confirm('Delete this notification?'))return;try{await apiDelete('/admin/notifications/'+encodeURIComponent(id));showToast('Notification deleted.','success');await renderNotificationsWorkspace();}catch(e){handleApiError(e,'Delete notification');}}
+async function renderLogsWorkspace(){adminWorkspaceShell('Activity & Audit Logs','Review administrator and platform actions. Logs are read-only.',[['Events','…'],['Recent events','…']],'<p>Loading audit events…</p>');try{currentActivityLogs=await loadApiRecords('/admin/activity-logs',['logs']);adminWorkspaceShell('Activity & Audit Logs','Review administrator and platform actions. Logs are read-only.',[['Events',currentActivityLogs.length],['Latest 500','Available']],adminTable(['Time','Actor','Action','Target','Details'],currentActivityLogs.map(x=>`<tr><td style="padding:12px">${adminCell(adminDate(x.createdAt||x.timestamp))}</td><td>${adminCell(x.actorEmail||x.adminEmail||x.uid||x.actorUid)}</td><td>${adminCell(x.action||x.event)}</td><td>${adminCell(x.targetUid||x.target||x.referenceId)}</td><td>${adminCell(JSON.stringify(x.details||{}))}</td></tr>`).join(''),'No activity events recorded yet.'));}catch(e){adminWorkspaceShell('Activity & Audit Logs','Review administrator and platform actions.',[['Connection','Error']],`<p>${adminEscape(e.message)}</p><button class="btn btn-primary" onclick="renderLogsWorkspace()">Retry</button>`);}}
+async function renderSystemWorkspace(){adminWorkspaceShell('System Settings','Read-only service diagnostics. Secrets and private credentials are never displayed here.',[['API','Checking…'],['Firebase','Not independently verified'],['Platform','—']],'<p>Checking service health…</p>');try{const response=await fetch(API_BASE_URL.replace(/\/+$/,'')+'/health',{cache:'no-store'});const h=await response.json();currentSystemInformation=h;adminWorkspaceShell('System Settings','Read-only service diagnostics. Secrets and private credentials are never displayed here.',[['API',h.status||response.status],['Platform version',h.version||'—'],['Verification required',h.verificationRequired?'Yes':'No']],`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">${[['Service',h.service],['HTTP response',response.status],['API status',h.status],['Version',h.version],['Verification required',String(h.verificationRequired)],['Features',(h.features||[]).join(', ')||'—']].map(x=>`<div style="padding:14px;border:1px solid var(--border,#ddd);border-radius:12px"><small style="color:var(--muted)">${adminEscape(x[0])}</small><div style="font-weight:700;margin-top:6px;overflow-wrap:anywhere">${adminCell(x[1])}</div></div>`).join('')}</div><p style="color:var(--muted);font-size:12px;margin-top:16px">This health endpoint confirms API availability only. Firebase/Firestore reads and writes must be verified through authenticated operations. Configuration changes are intentionally not exposed in the browser.</p><button class="btn btn-primary" onclick="renderSystemWorkspace()">Refresh status</button>`);}catch(e){adminWorkspaceShell('System Settings','Read-only service diagnostics.',[['API','Offline']],`<p>Health check failed: ${adminEscape(e.message)}</p><button class="btn btn-primary" onclick="renderSystemWorkspace()">Retry</button>`);}}
+registerAdminPage('tasks',renderTasksWorkspace);
+registerAdminPage('submissions',renderSubmissionsWorkspace);
+registerAdminPage('notifications',renderNotificationsWorkspace);
+registerAdminPage('logs',renderLogsWorkspace);
+registerAdminPage('system',renderSystemWorkspace);
 
 /* =========================================
    12. END OF ADMIN APPLICATION
