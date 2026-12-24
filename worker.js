@@ -318,30 +318,9 @@ async function getFirebaseIdentity(request, env) {
   }
 
   const result = await response.json().catch(() => ({}));
-  const firebaseError = String(result?.error?.message || "").toUpperCase();
   const user = Array.isArray(result.users) ? result.users[0] : null;
-
-  // Distinguish a bad/blocked Web API key from an expired user token.
-  // This makes production authentication failures diagnosable instead of
-  // reporting every Firebase Identity Toolkit error as an expired session.
-  if (!response.ok) {
-    if (firebaseError.includes("API_KEY_INVALID") ||
-        firebaseError.includes("API_KEY_SERVICE_BLOCKED") ||
-        firebaseError.includes("API_KEY_HTTP_REFERRER_BLOCKED")) {
-      throw new APIError(500, "Firebase Web API key is invalid or restricted. Check the API key in worker.js and its Google Cloud API/referrer restrictions.");
-    }
-    if (firebaseError.includes("INVALID_ID_TOKEN") ||
-        firebaseError.includes("USER_NOT_FOUND") ||
-        firebaseError.includes("USER_DISABLED") ||
-        firebaseError.includes("TOKEN_EXPIRED")) {
-      throw new APIError(401, "Firebase session is invalid or expired. Sign out and sign in again.");
-    }
-    console.error("Firebase Identity Toolkit lookup failed:", firebaseError || response.status);
-    throw new APIError(502, "Firebase authentication verification failed. Check the Firebase Identity Toolkit API and Worker logs.");
-  }
-
-  if (!user || !user.localId) {
-    throw new APIError(401, "Firebase session is invalid or expired. Sign out and sign in again.");
+  if (!response.ok || !user || !user.localId) {
+    throw new APIError(401, "Firebase session is invalid or expired.");
   }
 
   return {
