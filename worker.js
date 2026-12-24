@@ -3844,11 +3844,10 @@ async function approveDeposit(
   const uid = deposit.uid || deposit.userId;
   const amount = assertPositiveAmount(deposit.amount);
 
-  const user = await firestoreGet(
-    env,
-    CONFIG.COLLECTIONS.USERS,
-    uid
+  const userDocument = await firestoreGet(
+    env, CONFIG.COLLECTIONS.USERS, uid
   );
+  const user = userDocument?.data;
 
   if (!user) {
     throw new APIError(
@@ -3891,7 +3890,7 @@ async function approveDeposit(
         fieldPaths: ["cashBalance", "updatedAt"]
       },
       currentDocument: {
-        updateTime: user._updateTime
+        updateTime: userDocument.updateTime
       }
     },
     {
@@ -4112,63 +4111,44 @@ async function approveWithdrawal(
   const admin = await authenticateAdmin(request, env);
 
   if (!withdrawalId) {
-    throw new APIError(
-      "Withdrawal ID is required.",
-      400
-    );
+    throw new APIError("Withdrawal ID is required.", 400);
   }
 
-  const withdrawal = await firestoreGet(
-    env,
-    CONFIG.COLLECTIONS.WITHDRAWALS,
-    withdrawalId
+  const withdrawalDocument = await firestoreGet(
+    env, CONFIG.COLLECTIONS.WITHDRAWALS, withdrawalId
   );
+  const withdrawal = withdrawalDocument?.data;
 
   if (!withdrawal) {
-    throw new APIError(
-      "Withdrawal request not found.",
-      404
-    );
+    throw new APIError("Withdrawal request not found.", 404);
   }
 
-  if (withdrawal.status !== "pending") {
-    throw new APIError(
-      "Only pending withdrawals can be approved.",
-      400
-    );
+  if (String(withdrawal.status || "").toLowerCase() !== "pending") {
+    throw new APIError("Only pending withdrawals can be approved.", 400);
+  }
+  if (!withdrawalDocument.updateTime) {
+    throw new APIError("Withdrawal record is missing its Firestore update time. Refresh and try again.", 409);
   }
 
   const now = new Date().toISOString();
-
   await firestoreUpdateIfUnchanged(
-    env,
-    CONFIG.COLLECTIONS.WITHDRAWALS,
-    withdrawalId,
-    {
-      status: "approved",
-      approvedBy: admin.uid,
-      approvedAt: now,
-      updatedAt: now
-    },
-    withdrawal._updateTime
+    env, CONFIG.COLLECTIONS.WITHDRAWALS, withdrawalId,
+    { status: "approved", approvedBy: admin.uid, approvedAt: now, updatedAt: now },
+    withdrawalDocument.updateTime
   );
 
-  await createAdminLog(
-    env,
-    admin.uid,
-    "WITHDRAWAL_APPROVED",
-    withdrawal.uid || withdrawal.userId || null,
-    {
-      withdrawalId,
-      amount: Number(withdrawal.amount || 0)
-    }
-  );
+  try {
+    await createAdminLog(env, admin.uid, "WITHDRAWAL_APPROVED", withdrawal.uid || withdrawal.userId || null, {
+      withdrawalId, amount: Number(withdrawal.amount || withdrawal.amountFc || 0)
+    });
+  } catch (logError) {
+    console.error("Withdrawal approval audit-log write failed:", logError);
+  }
 
   return successResponse({
     message: "Withdrawal approved. Payment must be processed manually.",
-    withdrawalId,
-    status: "approved",
-    amount: Number(withdrawal.amount || 0)
+    withdrawalId, status: "approved",
+    amount: Number(withdrawal.amount || withdrawal.amountFc || 0)
   });
 }
 
@@ -4190,22 +4170,19 @@ async function rejectWithdrawal(
     );
   }
 
-  const withdrawal = await firestoreGet(
-    env,
-    CONFIG.COLLECTIONS.WITHDRAWALS,
-    withdrawalId
+  const withdrawalDocument = await firestoreGet(
+    env, CONFIG.COLLECTIONS.WITHDRAWALS, withdrawalId
   );
+  const withdrawal = withdrawalDocument?.data;
 
   if (!withdrawal) {
-    throw new APIError(
-      "Withdrawal request not found.",
-      404
-    );
+    throw new APIError("Withdrawal request not found.", 404);
   }
 
+  const withdrawalStatus = String(withdrawal.status || "").toLowerCase();
   if (
-    withdrawal.status !== "pending" &&
-    withdrawal.status !== "approved"
+    withdrawalStatus !== "pending" &&
+    withdrawalStatus !== "approved"
   ) {
     throw new APIError(
       "This withdrawal cannot be rejected.",
@@ -4215,11 +4192,10 @@ async function rejectWithdrawal(
 
   const uid = withdrawal.uid || withdrawal.userId;
 
-  const user = await firestoreGet(
-    env,
-    CONFIG.COLLECTIONS.USERS,
-    uid
+  const userDocument = await firestoreGet(
+    env, CONFIG.COLLECTIONS.USERS, uid
   );
+  const user = userDocument?.data;
 
   if (!user) {
     throw new APIError(
@@ -4268,7 +4244,7 @@ async function rejectWithdrawal(
         fieldPaths: ["cashBalance", "updatedAt"]
       },
       currentDocument: {
-        updateTime: user._updateTime
+        updateTime: userDocument.updateTime
       }
     },
     {
@@ -4295,7 +4271,7 @@ async function rejectWithdrawal(
         ]
       },
       currentDocument: {
-        updateTime: withdrawal._updateTime
+        updateTime: withdrawalDocument.updateTime
       }
     },
     {
@@ -4314,17 +4290,13 @@ async function rejectWithdrawal(
 
   await firestoreCommit(env, writes);
 
-  await createAdminLog(
-    env,
-    admin.uid,
-    "WITHDRAWAL_REJECTED",
-    uid,
-    {
-      withdrawalId,
-      amount,
-      reason
-    }
-  );
+  try {
+    await createAdminLog(env, admin.uid, "WITHDRAWAL_REJECTED", uid, {
+      withdrawalId, amount, reason
+    });
+  } catch (logError) {
+    console.error("Withdrawal rejection audit-log write failed:", logError);
+  }
 
   return successResponse({
     message: "Withdrawal rejected and funds refunded.",

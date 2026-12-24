@@ -5840,7 +5840,7 @@ function initializeRegistrationPaymentEvents() {
                         paymentId,
                         button: actionButton.outerHTML
                     });
-                    showToast("Unknown payment button action. Refresh the page and try again.", "error");
+                    showToast("Unknown registration payment action. Refresh the page and try again.", "error");
                     return;
                 }
 
@@ -7094,12 +7094,12 @@ function initializeDepositsEvents() {
                 const isRejection = ["reject", "rejected"].includes(normalizedAction);
 
                 if (!isApproval && !isRejection) {
-                    console.error("Unknown registration payment action", {
+                    console.error("Unknown deposit action", {
                         action,
-                        paymentId,
+                        depositId,
                         button: actionButton.outerHTML
                     });
-                    showToast("Unknown payment button action. Refresh the page and try again.", "error");
+                    showToast("Unknown deposit action. Refresh the page and try again.", "error");
                     return;
                 }
 
@@ -8338,12 +8338,12 @@ function initializeWithdrawalsEvents() {
                 const isRejection = ["reject", "rejected"].includes(normalizedAction);
 
                 if (!isApproval && !isRejection) {
-                    console.error("Unknown registration payment action", {
+                    console.error("Unknown withdrawal action", {
                         action,
-                        paymentId,
+                        withdrawalId,
                         button: actionButton.outerHTML
                     });
-                    showToast("Unknown payment button action. Refresh the page and try again.", "error");
+                    showToast("Unknown withdrawal action. Refresh the page and try again.", "error");
                     return;
                 }
 
@@ -8360,7 +8360,7 @@ function initializeWithdrawalsEvents() {
 
                         await updateWithdrawalStatus(
                             withdrawalId,
-                            action
+                            isApproval ? "approved" : "rejected"
                         );
 
                     },

@@ -1,0 +1,23 @@
+GAEL TECH v22.4.4 — WITHDRAWAL APPROVAL / REJECTION FIX
+
+WHAT WAS FIXED
+1. Admin withdrawal buttons now send the exact supported statuses (approved / rejected) instead of the short UI labels (approve / reject).
+2. Fixed a Firestore response-wrapper bug in the Worker. Withdrawal approval and rejection now read the document payload from .data and use the Firestore updateTime returned by firestoreGet().
+3. Rejection now correctly reads the member profile from the Firestore wrapper and uses its updateTime in the atomic refund + withdrawal update.
+4. Audit-log failures are logged but no longer make a successfully committed approval/refund appear to have failed.
+5. Corrected withdrawal-specific error reporting in the withdrawal action handler.
+
+SAFETY
+- Only pending withdrawal requests can be approved.
+- Rejection is permitted for pending or approved requests, and refunds the held amount in the same Firestore commit that marks the request rejected.
+- Approval changes status only; it does not send money. Admin must process the transfer manually and then use the separate Mark Paid action.
+- Admin authentication remains required.
+
+VALIDATION PERFORMED
+- node --check worker.js passed.
+- All inline JavaScript blocks in admin.html passed node --check.
+- Existing local smoke-test.mjs: all 25 tests passed.
+- ZIP integrity checked.
+
+IMPORTANT
+These are local tests only. A live Cloudflare + Firebase transaction cannot be verified without deploying to your account and testing with a real pending withdrawal. Deploy BOTH admin.html to GitHub Pages and worker.js to the existing Cloudflare Worker. Keep the existing Firebase configuration, Firestore rules, and FIREBASE_SERVICE_ACCOUNT secret unchanged.
