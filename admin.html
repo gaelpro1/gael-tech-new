@@ -5426,9 +5426,11 @@ function renderRegistrationPaymentsTable() {
                 payment.date
             );
 
+            // Normalize Firestore status values before deciding whether
+            // pending-payment actions should be rendered.
             const status = String(
                 payment.status || "pending"
-            ).toLowerCase();
+            ).trim().toLowerCase();
 
             return `
                 <tr>
@@ -5465,7 +5467,7 @@ function renderRegistrationPaymentsTable() {
 
                     <td>
 
-                        <div class="table-actions">
+                        <div class="table-actions registration-payment-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:170px;">
 
                             <button
                                 type="button"
@@ -7731,23 +7733,23 @@ function updateWithdrawalStatistics() {
 
     const pending = withdrawals.filter(
         item =>
-            String(item.status || "").toLowerCase() === "pending"
+            String(item.status ?? item.withdrawalStatus ?? "").trim().toLowerCase() === "pending"
     ).length;
 
     const approved = withdrawals.filter(
         item =>
-            String(item.status || "").toLowerCase() === "approved"
+            String(item.status ?? item.withdrawalStatus ?? "").trim().toLowerCase() === "approved"
     ).length;
 
     const rejected = withdrawals.filter(
         item =>
-            String(item.status || "").toLowerCase() === "rejected"
+            String(item.status ?? item.withdrawalStatus ?? "").trim().toLowerCase() === "rejected"
     ).length;
 
     const approvedAmount = withdrawals
         .filter(
             item =>
-                String(item.status || "").toLowerCase() === "approved"
+                String(item.status ?? item.withdrawalStatus ?? "").trim().toLowerCase() === "approved"
         )
         .reduce(
             (sum, item) => {
@@ -7903,7 +7905,7 @@ function renderWithdrawalsTable() {
         // Normalize status consistently: Firestore/API values can contain
         // capitalization or surrounding whitespace.
         const status = String(
-            item.status ?? item.withdrawalStatus ?? "pending"
+            item.status ?? item.withdrawalStatus ?? item.withdrawal_status ?? ""
         ).trim().toLowerCase();
 
         return `
@@ -8186,11 +8188,13 @@ async function updateWithdrawalStatus(
 
         showLoading(true);
 
-        const response = await apiPatch(
-            `/admin/withdrawals/${encodeURIComponent(withdrawalId)}/status`,
-            {
-                status: newStatus
-            }
+        // Use the same explicit action endpoints as registration-payment
+        // approval: POST /withdrawals/{id}/approve|reject. The Worker does
+        // not expose a PATCH /status route for financial actions.
+        const actionEndpoint = newStatus === "approved" ? "approve" : "reject";
+        const response = await apiPost(
+            `/admin/withdrawals/${encodeURIComponent(withdrawalId)}/${actionEndpoint}`,
+            {}
         );
 
         if (
