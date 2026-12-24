@@ -112,5 +112,5 @@ form.addEventListener("submit",async event=>{
 document.getElementById("togglePassword").addEventListener("click",()=>{const input=document.getElementById("password");const visible=input.type==="password";input.type=visible?"text":"password";document.getElementById("togglePassword").textContent=visible?"MASQUER":"AFFICHER";document.getElementById("togglePassword").setAttribute("aria-label",visible?"Masquer le mot de passe":"Afficher le mot de passe")});
 document.getElementById("forgotPassword").addEventListener("click",async event=>{event.preventDefault();const email=document.getElementById("email").value.trim().toLowerCase();if(!email){showMessage("Saisissez votre adresse e-mail pour recevoir le lien de réinitialisation.","error");return}try{await auth.sendPasswordResetEmail(email);showMessage("Un lien de réinitialisation a été envoyé à votre adresse e-mail.","success")}catch(error){showMessage(errorMessage(error),"error")}});
 </script>
-</body>
+<div class="legal-footer" style="text-align:center;padding:18px 12px;color:#777895;font:12px Inter,Arial,sans-serif"><a href="./terms.html" style="color:#6547e8">Conditions d’utilisation</a> · <a href="./privacy.html" style="color:#6547e8">Confidentialité</a></div></body>
 </html>

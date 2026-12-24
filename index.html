@@ -630,6 +630,9 @@ a {
 
 /* FORMS */
 
+.form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; }
+.form-grid .form-group { min-width:0; }
+@media(max-width:640px){ .form-grid { grid-template-columns:1fr; } .form-grid .form-group[style*="grid-column"] { grid-column:1 !important; } }
 .form-group {
   margin-bottom: 16px;
 }
@@ -1149,6 +1152,7 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
         <span class="nav-icon">♙</span>
         <span>Mes informations</span>
       </button>
+      <button class="nav-item" data-page="support"><span class="nav-icon">?</span><span>Aide et assistance</span></button>
 
     </nav>
 
@@ -2703,6 +2707,19 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
       <div class="content-card" style="margin-top:20px"><div id="notificationsList"><div class="empty-state">Chargement des notifications…</div></div></div>
     </section>
 
+    <section class="page-section" id="support">
+      <div class="section-heading"><div><h2>Aide et assistance</h2><p>Consultez les réponses rapides ou contactez l'équipe GAEL TECH.</p></div></div>
+      <div class="content-card" style="padding:22px;margin-bottom:18px">
+        <h3>Questions fréquentes</h3>
+        <details style="padding:14px 0;border-bottom:1px solid #edf0f6"><summary><strong>Pourquoi mon compte est-il en attente ?</strong></summary><p style="padding-top:10px;color:#64748b">Votre compte peut rester en attente jusqu'à la vérification manuelle de votre paiement d'inscription par l'administration.</p></details>
+        <details style="padding:14px 0;border-bottom:1px solid #edf0f6"><summary><strong>Quand un dépôt est-il crédité ?</strong></summary><p style="padding-top:10px;color:#64748b">Un dépôt soumis reste en attente jusqu'à sa vérification. Ne soumettez pas plusieurs demandes pour le même transfert.</p></details>
+        <details style="padding:14px 0;border-bottom:1px solid #edf0f6"><summary><strong>Comment suivre un retrait ?</strong></summary><p style="padding-top:10px;color:#64748b">Consultez la rubrique Retraits. Une demande doit être examinée par l'administration avant son paiement.</p></details>
+        <details style="padding:14px 0"><summary><strong>Comment récupérer mon mot de passe ?</strong></summary><p style="padding-top:10px;color:#64748b">Utilisez « Mot de passe oublié » sur la page de connexion et suivez le lien envoyé par Firebase à votre adresse e-mail.</p></details>
+      </div>
+      <div class="content-card" style="padding:22px"><h3>Contacter l'administration</h3><p style="color:#64748b;margin:8px 0 16px">Pour une demande d'assistance, envoyez un message en indiquant votre identifiant membre et en décrivant le problème. N'envoyez jamais votre mot de passe ni vos codes de sécurité.</p><a class="btn btn-primary" href="mailto:gaelmpango080@gmail.com?subject=Assistance%20GAEL%20TECH">Écrire à l'assistance</a></div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:18px"><a href="./terms.html">Conditions d'utilisation</a><a href="./privacy.html">Politique de confidentialité</a></div>
+    </section>
+
     <!-- =====================================
          PROFILE PAGE
     ====================================== -->
@@ -2815,15 +2832,26 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
         </div>
 
 
-        <div class="notice" style="margin-top:20px;">
-          <span>🔒</span>
-
-          <div>
-            Vos informations de compte sont affichées depuis
-            les données sécurisées de GAEL TECH.
-            Pour toute correction, contactez l'administration.
-          </div>
+        <div class="content-card" style="margin-top:22px;padding:22px;background:#fbfcff">
+          <h3 style="margin-bottom:14px">Modifier mes informations</h3>
+          <form id="profileEditForm" class="form-grid">
+            <div class="form-group"><label for="editFullName">Nom complet</label><input class="form-control" id="editFullName" name="fullName" minlength="2" maxlength="100" required></div>
+            <div class="form-group"><label for="editPhone">Téléphone</label><input class="form-control" id="editPhone" name="phone" minlength="7" maxlength="20" required></div>
+            <div class="form-group" style="grid-column:1/-1"><button class="btn btn-primary" id="saveProfileButton" type="submit">Enregistrer les modifications</button></div>
+          </form>
+          <div id="profileEditMessage" class="message-box" role="status" aria-live="polite"></div>
         </div>
+        <div class="content-card" style="margin-top:18px;padding:22px;background:#fbfcff">
+          <h3 style="margin-bottom:8px">Sécurité du compte</h3>
+          <p style="color:#64748b;margin-bottom:14px">Changez votre mot de passe après avoir confirmé votre identité.</p>
+          <form id="passwordChangeForm" class="form-grid">
+            <div class="form-group"><label for="currentPassword">Mot de passe actuel</label><input class="form-control" id="currentPassword" type="password" autocomplete="current-password" required></div>
+            <div class="form-group"><label for="newPassword">Nouveau mot de passe</label><input class="form-control" id="newPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+            <div class="form-group" style="grid-column:1/-1"><button class="btn btn-light" id="changePasswordButton" type="submit">Changer le mot de passe</button></div>
+          </form>
+          <div id="passwordChangeMessage" class="message-box" role="status" aria-live="polite"></div>
+        </div>
+        <div class="notice" style="margin-top:20px"><span>🔒</span><div>Votre adresse e-mail, votre identifiant, vos codes de parrainage et les statuts financiers sont protégés et ne peuvent pas être modifiés depuis cette page.</div></div>
 
       </div>
 
@@ -4322,7 +4350,8 @@ const pageTitles = {
   deposits: "Mes dépôts",
   withdrawals: "Retraits",
   notifications: "Notifications",
-  profile: "Mon profil"
+  profile: "Mon profil",
+  support: "Aide et assistance"
 };
 
 function showPage(pageName) {
@@ -4558,6 +4587,41 @@ refreshMemberData = async function() {
   await previousRefreshMemberDataForExtras();
   if (currentUser) await Promise.all([loadDeposits(), loadNotifications()]);
 };
+
+// ================================================
+// PROFILE EDIT + PASSWORD SECURITY
+// ================================================
+function populateProfileEditor(){
+  const name=memberProfile.fullName||memberProfile.name||currentUser?.displayName||"";
+  const phone=memberProfile.phone||memberProfile.phoneNumber||"";
+  if(byId("editFullName")) byId("editFullName").value=name;
+  if(byId("editPhone")) byId("editPhone").value=phone;
+}
+byId("profileEditForm")?.addEventListener("submit",async event=>{
+  event.preventDefault(); const button=byId("saveProfileButton"); button.disabled=true;
+  try{
+    const payload={fullName:byId("editFullName").value.trim(),phone:byId("editPhone").value.trim()};
+    await workerRequest("/member/profile",{method:"PATCH",body:payload});
+    memberProfile={...memberProfile,...payload};
+    if(currentUser && currentUser.displayName!==payload.fullName) await currentUser.updateProfile({displayName:payload.fullName});
+    renderMemberProfile(); showMessage("profileEditMessage","Vos informations ont été mises à jour.","success");
+  }catch(error){showMessage("profileEditMessage",error.message,"error");}
+  finally{button.disabled=false;}
+});
+byId("passwordChangeForm")?.addEventListener("submit",async event=>{
+  event.preventDefault(); const button=byId("changePasswordButton"); button.disabled=true;
+  try{
+    const oldPassword=byId("currentPassword").value; const newPassword=byId("newPassword").value;
+    if(newPassword.length<8) throw new Error("Le nouveau mot de passe doit contenir au moins 8 caractères.");
+    const credential=firebase.auth.EmailAuthProvider.credential(currentUser.email,oldPassword);
+    await currentUser.reauthenticateWithCredential(credential);
+    await currentUser.updatePassword(newPassword);
+    event.target.reset(); showMessage("passwordChangeMessage","Votre mot de passe a été changé avec succès.","success");
+  }catch(error){const msg=error.code==="auth/wrong-password"||error.code==="auth/invalid-credential"?"Le mot de passe actuel est incorrect.":(error.message||"Impossible de modifier le mot de passe.");showMessage("passwordChangeMessage",msg,"error");}
+  finally{button.disabled=false;}
+});
+const priorRenderMemberProfile=renderMemberProfile;
+renderMemberProfile=function(){priorRenderMemberProfile();populateProfileEditor();};
 
 // ================================================
 // INITIAL PAGE

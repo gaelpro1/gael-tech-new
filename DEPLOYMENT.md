@@ -12,6 +12,8 @@ Upload these six files to the **repository root** (not a nested folder):
 - `dashboard.html`
 - `admin.html`
 - `payment.html`
+- `terms.html`
+- `privacy.html`
 
 In GitHub → Settings → Pages, publish from branch `main`, folder `/ (root)` (or retain the repository's existing working Pages source if it is already correctly configured). Wait for the Pages deployment to complete.
 
@@ -77,3 +79,10 @@ After deploying both frontend and backend, test with a non-admin test account:
 8. Test withdrawal requests and admin review without transferring real funds until the workflow is verified.
 
 If any step fails, capture the exact page, browser error, and Worker logs. Do not share passwords, Firebase private keys, or payment secrets.
+
+
+## 7. v19.4 additions
+- Member profile editing uses the existing authenticated `PATCH /api/member/profile` Worker route.
+- Password changes use Firebase reauthentication and `updatePassword`; password reset remains available from login.
+- Member help/FAQ is included in the dashboard and links to the existing administrator contact address.
+- Terms and privacy information pages are included. Review and legally approve these documents before public launch.
