@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "21.0",
+  VERSION: "22.5.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -2617,11 +2617,12 @@ async function markNotificationAsRead(
     );
   }
 
-  const notification = await firestoreGet(
+  const notificationDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.NOTIFICATIONS,
     notificationId
   );
+  const notification = notificationDocument?.data || null;
 
   if (!notification) {
     throw new APIError(
@@ -2642,11 +2643,9 @@ async function markNotificationAsRead(
     );
   }
 
-  const notificationDocument = await firestoreGet(
-    env,
-    CONFIG.COLLECTIONS.NOTIFICATIONS,
-    notificationId
-  );
+  if (!notificationDocument.updateTime) {
+    throw new APIError("Unable to verify the latest notification. Refresh and try again.", 409);
+  }
 
   await firestoreUpdateIfUnchanged(
     env,
@@ -2656,7 +2655,7 @@ async function markNotificationAsRead(
       read: true,
       readAt: new Date().toISOString()
     },
-    notificationDocument._updateTime
+    notificationDocument.updateTime
   );
 
   return successResponse({
@@ -2999,9 +2998,11 @@ async function getAdminUserDetails(
     );
   }
 
+  const userData = user.data || {};
+
   return successResponse({
     user: {
-      ...user,
+      ...userData,
       uid: targetUid
     },
 
@@ -3081,11 +3082,12 @@ async function updateUserStatus(
     );
   }
 
-  const user = await firestoreGet(
+  const userDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.USERS,
     targetUid
   );
+  const user = userDocument?.data || null;
 
   if (!user) {
     throw new APIError(
@@ -3107,6 +3109,10 @@ async function updateUserStatus(
     );
   }
 
+  if (!userDocument.updateTime) {
+    throw new APIError("Unable to verify the latest user record. Refresh and try again.", 409);
+  }
+
   const now = new Date().toISOString();
 
   await firestoreUpdateIfUnchanged(
@@ -3118,7 +3124,7 @@ async function updateUserStatus(
       accountStatus: status,
       updatedAt: now
     },
-    user._updateTime
+    userDocument.updateTime
   );
 
   await createAdminLog(
@@ -3157,11 +3163,12 @@ async function updateAdminUser(
     );
   }
 
-  const user = await firestoreGet(
+  const userDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.USERS,
     targetUid
   );
+  const user = userDocument?.data || null;
 
   if (!user) {
     throw new APIError(
@@ -3234,6 +3241,10 @@ async function updateAdminUser(
     );
   }
 
+  if (!userDocument.updateTime) {
+    throw new APIError("Unable to verify the latest user record. Refresh and try again.", 409);
+  }
+
   updates.updatedAt = new Date().toISOString();
 
   await firestoreUpdateIfUnchanged(
@@ -3241,7 +3252,7 @@ async function updateAdminUser(
     CONFIG.COLLECTIONS.USERS,
     targetUid,
     updates,
-    user._updateTime
+    userDocument.updateTime
   );
 
   await createAdminLog(
@@ -3821,11 +3832,12 @@ async function approveDeposit(
     );
   }
 
-  const deposit = await firestoreGet(
+  const depositDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.DEPOSITS,
     depositId
   );
+  const deposit = depositDocument?.data || null;
 
   if (!deposit) {
     throw new APIError(
@@ -3857,6 +3869,10 @@ async function approveDeposit(
   }
 
   assertMemberCanTransact(user);
+
+  if (!depositDocument.updateTime || !userDocument?.updateTime) {
+    throw new APIError("Unable to verify the latest deposit or member record. Refresh and try again.", 409);
+  }
 
   const transactionId = `deposit_${depositId}`;
   const now = new Date().toISOString();
@@ -3915,7 +3931,7 @@ async function approveDeposit(
         ]
       },
       currentDocument: {
-        updateTime: deposit._updateTime
+        updateTime: depositDocument.updateTime
       }
     },
     {
@@ -3973,11 +3989,12 @@ async function rejectDeposit(
     );
   }
 
-  const deposit = await firestoreGet(
+  const depositDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.DEPOSITS,
     depositId
   );
+  const deposit = depositDocument?.data || null;
 
   if (!deposit) {
     throw new APIError(
@@ -3991,6 +4008,10 @@ async function rejectDeposit(
       "Only pending deposits can be rejected.",
       400
     );
+  }
+
+  if (!depositDocument.updateTime) {
+    throw new APIError("Unable to verify the latest deposit record. Refresh and try again.", 409);
   }
 
   const reason = String(
@@ -4010,7 +4031,7 @@ async function rejectDeposit(
       rejectedAt: now,
       updatedAt: now
     },
-    deposit._updateTime
+    depositDocument.updateTime
   );
 
   const uid = deposit.uid || deposit.userId;
@@ -4305,6 +4326,37 @@ async function rejectWithdrawal(
     }
   ];
 
+  // Keep the original withdrawal-request entry consistent with the refund.
+  // Older records may not have a matching transaction, so this is optional.
+  const memberTransactions = await firestoreGetAll(
+    env,
+    CONFIG.COLLECTIONS.TRANSACTIONS
+  );
+  const originalRequestTransaction = memberTransactions.find(item =>
+    item.referenceId === withdrawalId && item.type === "withdrawal_request"
+  );
+  if (originalRequestTransaction?._updateTime && originalRequestTransaction.id) {
+    writes.push({
+      update: {
+        name: firestoreDocumentName(
+          CONFIG.COLLECTIONS.TRANSACTIONS,
+          originalRequestTransaction.id
+        ),
+        fields: encodeFirestoreFields({
+          status: "refunded",
+          description: "Withdrawal request rejected and refunded",
+          updatedAt: now
+        })
+      },
+      updateMask: {
+        fieldPaths: ["status", "description", "updatedAt"]
+      },
+      currentDocument: {
+        updateTime: originalRequestTransaction._updateTime
+      }
+    });
+  }
+
   await firestoreCommit(env, writes);
 
   try {
@@ -4342,11 +4394,12 @@ async function markWithdrawalAsPaid(
     );
   }
 
-  const withdrawal = await firestoreGet(
+  const withdrawalDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.WITHDRAWALS,
     withdrawalId
   );
+  const withdrawal = withdrawalDocument?.data || null;
 
   if (!withdrawal) {
     throw new APIError(
@@ -4373,6 +4426,10 @@ async function markWithdrawalAsPaid(
     );
   }
 
+  if (!withdrawalDocument.updateTime) {
+    throw new APIError("Unable to verify the latest withdrawal record. Refresh and try again.", 409);
+  }
+
   const now = new Date().toISOString();
 
   await firestoreUpdateIfUnchanged(
@@ -4386,20 +4443,24 @@ async function markWithdrawalAsPaid(
       paidAt: now,
       updatedAt: now
     },
-    withdrawal._updateTime
+    withdrawalDocument.updateTime
   );
 
-  await createAdminLog(
-    env,
-    admin.uid,
-    "WITHDRAWAL_MARKED_PAID",
-    withdrawal.uid || withdrawal.userId || null,
-    {
-      withdrawalId,
-      amount: Number(withdrawal.amount || 0),
-      transferReference
-    }
-  );
+  try {
+    await createAdminLog(
+      env,
+      admin.uid,
+      "WITHDRAWAL_MARKED_PAID",
+      withdrawal.uid || withdrawal.userId || null,
+      {
+        withdrawalId,
+        amount: Number(withdrawal.amount || 0),
+        transferReference
+      }
+    );
+  } catch (logError) {
+    console.error("Withdrawal paid audit-log write failed:", logError);
+  }
 
   return successResponse({
     message: "Withdrawal marked as paid.",
@@ -4427,11 +4488,12 @@ async function getAdminWithdrawalDetails(
     );
   }
 
-  const withdrawal = await firestoreGet(
+  const withdrawalDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.WITHDRAWALS,
     withdrawalId
   );
+  const withdrawal = withdrawalDocument?.data || null;
 
   if (!withdrawal) {
     throw new APIError(
@@ -4442,14 +4504,15 @@ async function getAdminWithdrawalDetails(
 
   const uid = withdrawal.uid || withdrawal.userId;
 
-  const user = await firestoreGet(
+  const userDocument = uid ? await firestoreGet(
     env,
     CONFIG.COLLECTIONS.USERS,
     uid
-  );
+  ) : null;
+  const user = userDocument?.data || null;
 
   return successResponse({
-    withdrawal,
+    withdrawal: { ...withdrawal, id: withdrawalId },
     user: user
       ? {
           uid,
@@ -5266,11 +5329,12 @@ async function deleteAdminNotification(
     );
   }
 
-  const notification = await firestoreGet(
+  const notificationDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.NOTIFICATIONS,
     notificationId
   );
+  const notification = notificationDocument?.data || null;
 
   if (!notification) {
     throw new APIError("Notification not found.", 404);
