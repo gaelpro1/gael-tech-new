@@ -5618,8 +5618,15 @@ function openRegistrationPaymentDetails(payment) {
 
 async function updateRegistrationPaymentStatus(
     paymentId,
-    newStatus
+    action
 ) {
+
+    // UI buttons pass "approve" / "reject"; normalize to stored status.
+    const newStatus = action === "approve"
+        ? "approved"
+        : action === "reject"
+            ? "rejected"
+            : action;
 
     if (!["approved", "rejected"].includes(newStatus)) {
 
@@ -5664,11 +5671,14 @@ async function updateRegistrationPaymentStatus(
 
         showLoading(true);
 
-        const response = await apiPatch(
-            `/admin/registration-payments/${encodeURIComponent(paymentId)}/status`,
-            {
-                status: newStatus
-            }
+        const actionEndpoint = newStatus === "approved"
+            ? "approve"
+            : "reject";
+
+        // Match the Cloudflare Worker routes: POST .../{id}/approve|reject
+        const response = await apiPost(
+            `/admin/registration-payments/${encodeURIComponent(paymentId)}/${actionEndpoint}`,
+            {}
         );
 
         if (
