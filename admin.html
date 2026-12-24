@@ -5621,12 +5621,16 @@ async function updateRegistrationPaymentStatus(
     action
 ) {
 
-    // UI buttons pass "approve" / "reject"; normalize to stored status.
-    const newStatus = action === "approve"
+    // Accept both UI action names and stored status names. Normalize
+    // dataset values defensively (including case/whitespace) before validation.
+    const normalizedAction = String(action ?? "")
+        .trim()
+        .toLowerCase();
+    const newStatus = ["approve", "approved"].includes(normalizedAction)
         ? "approved"
-        : action === "reject"
+        : ["reject", "rejected"].includes(normalizedAction)
             ? "rejected"
-            : action;
+            : "";
 
     if (!["approved", "rejected"].includes(newStatus)) {
 
@@ -5800,7 +5804,10 @@ function initializeRegistrationPaymentEvents() {
                     actionButton.dataset.paymentId;
 
                 const action =
-                    actionButton.dataset.registrationPaymentAction;
+                    actionButton.getAttribute("data-registration-payment-action") ||
+                    actionButton.dataset.registrationPaymentAction ||
+                    actionButton.getAttribute("data-action") ||
+                    "";
 
                 const payment = registrationPayments.find(
                     item => getRecordId(item) === paymentId
@@ -5823,7 +5830,19 @@ function initializeRegistrationPaymentEvents() {
                     payment.memberName ||
                     "this member";
 
-                const isApproval = action === "approve";
+                const normalizedAction = String(action).trim().toLowerCase();
+                const isApproval = ["approve", "approved"].includes(normalizedAction);
+                const isRejection = ["reject", "rejected"].includes(normalizedAction);
+
+                if (!isApproval && !isRejection) {
+                    console.error("Unknown registration payment action", {
+                        action,
+                        paymentId,
+                        button: actionButton.outerHTML
+                    });
+                    showToast("Unknown payment button action. Refresh the page and try again.", "error");
+                    return;
+                }
 
                 showConfirmation(
                     isApproval
@@ -7070,7 +7089,19 @@ function initializeDepositsEvents() {
                     deposit.memberName ||
                     "this member";
 
-                const isApproval = action === "approve";
+                const normalizedAction = String(action).trim().toLowerCase();
+                const isApproval = ["approve", "approved"].includes(normalizedAction);
+                const isRejection = ["reject", "rejected"].includes(normalizedAction);
+
+                if (!isApproval && !isRejection) {
+                    console.error("Unknown registration payment action", {
+                        action,
+                        paymentId,
+                        button: actionButton.outerHTML
+                    });
+                    showToast("Unknown payment button action. Refresh the page and try again.", "error");
+                    return;
+                }
 
                 showConfirmation(
                     isApproval
@@ -8302,7 +8333,19 @@ function initializeWithdrawalsEvents() {
                     withdrawal.memberName ||
                     "this member";
 
-                const isApproval = action === "approve";
+                const normalizedAction = String(action).trim().toLowerCase();
+                const isApproval = ["approve", "approved"].includes(normalizedAction);
+                const isRejection = ["reject", "rejected"].includes(normalizedAction);
+
+                if (!isApproval && !isRejection) {
+                    console.error("Unknown registration payment action", {
+                        action,
+                        paymentId,
+                        button: actionButton.outerHTML
+                    });
+                    showToast("Unknown payment button action. Refresh the page and try again.", "error");
+                    return;
+                }
 
                 showConfirmation(
                     isApproval
