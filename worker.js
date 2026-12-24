@@ -2806,25 +2806,39 @@ async function updateAdminSupportTicket(request, env, ticketId) {
 async function getAdminDashboard(request, env) {
   const admin = await authenticateAdmin(request, env);
 
-  const [
-    users,
-    registrationPayments,
-    deposits,
-    withdrawals,
-    referrals,
-    commissions,
-    transactions,
-    notifications
-  ] = await Promise.all([
-    firestoreGetAll(env, CONFIG.COLLECTIONS.USERS),
-    firestoreGetAll(env, CONFIG.COLLECTIONS.REGISTRATION_PAYMENTS),
-    firestoreGetAll(env, CONFIG.COLLECTIONS.DEPOSITS),
-    firestoreGetAll(env, CONFIG.COLLECTIONS.WITHDRAWALS),
-    firestoreGetAll(env, CONFIG.COLLECTIONS.REFERRALS),
-    firestoreGetAll(env, CONFIG.COLLECTIONS.REFERRAL_COMMISSIONS),
-    firestoreGetAll(env, CONFIG.COLLECTIONS.TRANSACTIONS),
-    firestoreGetAll(env, CONFIG.COLLECTIONS.NOTIFICATIONS)
-  ]);
+  // Keep the core user statistics available even if an optional collection
+  // (for example notifications or transactions) is temporarily unavailable.
+  const collectionJobs = [
+    ["users", CONFIG.COLLECTIONS.USERS],
+    ["registrationPayments", CONFIG.COLLECTIONS.REGISTRATION_PAYMENTS],
+    ["deposits", CONFIG.COLLECTIONS.DEPOSITS],
+    ["withdrawals", CONFIG.COLLECTIONS.WITHDRAWALS],
+    ["referrals", CONFIG.COLLECTIONS.REFERRALS],
+    ["commissions", CONFIG.COLLECTIONS.REFERRAL_COMMISSIONS],
+    ["transactions", CONFIG.COLLECTIONS.TRANSACTIONS],
+    ["notifications", CONFIG.COLLECTIONS.NOTIFICATIONS]
+  ];
+  const settled = await Promise.allSettled(
+    collectionJobs.map(([, collection]) => firestoreGetAll(env, collection))
+  );
+  const collections = {};
+  const dataWarnings = [];
+  settled.forEach((result, index) => {
+    const [key] = collectionJobs[index];
+    if (result.status === "fulfilled") {
+      collections[key] = result.value;
+    } else {
+      collections[key] = [];
+      dataWarnings.push(`${key}: ${result.reason?.message || "Firestore read failed"}`);
+    }
+  });
+  if (settled[0].status === "rejected") {
+    throw new APIError(503, "Unable to load member records from Firestore. Check the Worker service account permissions and users collection.");
+  }
+  const {
+    users, registrationPayments, deposits, withdrawals,
+    referrals, commissions, transactions, notifications
+  } = collections;
 
   const activeUsers = users.filter(
     user => user.status === "active"
@@ -2934,7 +2948,8 @@ async function getAdminDashboard(request, env) {
     },
 
     recentUsers,
-    recentTransactions
+    recentTransactions,
+    dataWarnings
   });
 }
 

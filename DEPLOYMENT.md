@@ -118,3 +118,8 @@ Still intentionally not enabled in v21.0: multi-administrator role provisioning 
 4. Deploy the updated `worker.js` to the existing Cloudflare Worker. The Worker now saves `proofUrl` and `proofPath` on deposit requests and supports authenticated member replies to their own support tickets.
 
 If Storage is not enabled or the rules are not published, receipt upload will fail safely and the deposit request will not be submitted.
+
+
+## v22.2 final audit notes
+
+The admin Overview now handles optional Firestore collection read failures independently. A failure reading an optional collection is surfaced as a dashboard warning; failure reading the essential `users` collection returns a clear API error. The frontend also displays API/data warnings rather than silently leaving zero-valued cards. This is a local code fix and still requires authenticated verification against the production Firebase project after deployment.

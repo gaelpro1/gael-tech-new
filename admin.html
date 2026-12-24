@@ -3301,6 +3301,8 @@ function renderOverviewPage() {
         </div>
 
 
+        <div id="overviewDataNotice" role="status" aria-live="polite" hidden style="margin:12px 0;padding:12px 14px;border-radius:12px;background:#fff4d6;color:#76520b;border:1px solid #f0d58a;font-size:13px;"></div>
+
         <div class="dashboard-grid" id="overviewStatistics">
 
             ${renderStatisticCard(
@@ -3647,6 +3649,17 @@ async function loadOverviewData() {
         // envelope as the statistics payload (which made every card show 0).
         const payload = response.data || response.overview || response;
         const stats = payload.statistics || payload.stats || payload;
+        const notice = $("overviewDataNotice");
+        if (notice) {
+            const warnings = Array.isArray(payload.dataWarnings) ? payload.dataWarnings : [];
+            notice.hidden = warnings.length === 0;
+            notice.textContent = warnings.length
+                ? "Some dashboard data could not be loaded: " + warnings.join("; ")
+                : "";
+        }
+        if (!stats || typeof stats !== "object" || !Number.isFinite(Number(stats.totalUsers))) {
+            throw new Error("The server response did not contain valid overview statistics.");
+        }
 
         dashboardStatistics = {
             totalUsers: Number(stats.totalUsers ?? 0),
@@ -3677,6 +3690,11 @@ async function loadOverviewData() {
 
     } catch (error) {
 
+        const notice = $("overviewDataNotice");
+        if (notice) {
+            notice.hidden = false;
+            notice.textContent = "Overview data could not be loaded: " + (error?.message || "Unknown error") + ". Please refresh or check the Cloudflare Worker deployment.";
+        }
         handleApiError(
             error,
             "Dashboard loading"
