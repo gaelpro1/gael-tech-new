@@ -3032,7 +3032,7 @@ async function workerRequest(path, options = {}) {
     throw new Error("Vous devez être connecté.");
   }
 
-  const token = await currentUser.getIdToken(true);
+  const token = await currentUser.getIdToken();
 
   const headers = {
     "Authorization": "Bearer " + token,
