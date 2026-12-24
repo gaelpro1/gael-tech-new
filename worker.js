@@ -1,12 +1,12 @@
 /* =========================================================
-   GAEL TECH API — VERSION 18.2
+   GAEL TECH API — VERSION 18.3
    PART 1/9 — CONFIGURATION & CORE FUNCTIONS
 ========================================================= */
 
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "18.2",
+  VERSION: "18.3",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -643,6 +643,24 @@ async function getGoogleAccessToken(env) {
 
 }
 
+
+/* =========================================================
+   SHARED SORTING HELPERS
+========================================================= */
+
+function sortNewest(a, b) {
+  const getTime = (item) => {
+    const value = item?.createdAt ?? item?.created_at ??
+      item?.timestamp ?? item?.updatedAt ?? item?.date ?? 0;
+    if (typeof value === "number") return value;
+    if (value && typeof value === "object" && value.seconds != null) {
+      return Number(value.seconds) * 1000;
+    }
+    const parsed = Date.parse(String(value));
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  return getTime(b) - getTime(a);
+}
 
 /* =========================================================
    FIRESTORE REST PATHS AND VALUE SERIALIZATION
