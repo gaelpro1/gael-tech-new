@@ -5830,7 +5830,7 @@ function initializeRegistrationPaymentEvents() {
                     payment.memberName ||
                     "this member";
 
-                const normalizedAction = String(action).trim().toLowerCase();
+                const normalizedAction = String(action || "").trim().toLowerCase();
                 const isApproval = ["approve", "approved"].includes(normalizedAction);
                 const isRejection = ["reject", "rejected"].includes(normalizedAction);
 
@@ -6719,7 +6719,7 @@ function renderDepositsTable() {
 
                 <td>
 
-                    <div class="table-actions">
+                    <div class="table-actions withdrawal-action-buttons" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:170px;">
 
                         <button
                             type="button"
@@ -7089,7 +7089,7 @@ function initializeDepositsEvents() {
                     deposit.memberName ||
                     "this member";
 
-                const normalizedAction = String(action).trim().toLowerCase();
+                const normalizedAction = String(action || "").trim().toLowerCase();
                 const isApproval = ["approve", "approved"].includes(normalizedAction);
                 const isRejection = ["reject", "rejected"].includes(normalizedAction);
 
@@ -7900,9 +7900,11 @@ function renderWithdrawalsTable() {
             item.date
         );
 
+        // Normalize status consistently: Firestore/API values can contain
+        // capitalization or surrounding whitespace.
         const status = String(
-            item.status || "pending"
-        ).toLowerCase();
+            item.status ?? item.withdrawalStatus ?? "pending"
+        ).trim().toLowerCase();
 
         return `
             <tr>
@@ -8148,7 +8150,7 @@ async function updateWithdrawalStatus(
     }
 
     if (
-        String(withdrawal.status || "").toLowerCase() !== "pending"
+        String(withdrawal.status ?? withdrawal.withdrawalStatus ?? "").trim().toLowerCase() !== "pending"
     ) {
 
         showToast(
@@ -8333,7 +8335,7 @@ function initializeWithdrawalsEvents() {
                     withdrawal.memberName ||
                     "this member";
 
-                const normalizedAction = String(action).trim().toLowerCase();
+                const normalizedAction = String(action || "").trim().toLowerCase();
                 const isApproval = ["approve", "approved"].includes(normalizedAction);
                 const isRejection = ["reject", "rejected"].includes(normalizedAction);
 
