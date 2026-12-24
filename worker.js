@@ -3390,17 +3390,22 @@ async function awardReferralCommission(
     return false;
   }
 
-  const recipient = await firestoreGet(
+  const recipientDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.USERS,
     recipientUid
   );
 
+  if (!recipientDocument) {
+    return false;
+  }
+
+  const recipient = recipientDocument.data;
   if (!recipient || recipient.status !== "active") {
     return false;
   }
 
-  const recipientUpdateTime = recipient._updateTime;
+  const recipientUpdateTime = recipientDocument.updateTime;
 
   if (!recipientUpdateTime) {
     throw new APIError(
@@ -3507,19 +3512,18 @@ async function processReferralCommissions(
       break;
     }
 
-    const sponsor = await firestoreGet(
+    const sponsorDocument = await firestoreGet(
       env,
       CONFIG.COLLECTIONS.USERS,
       currentSponsorUid
     );
 
-    if (!sponsor) {
+    if (!sponsorDocument) {
       break;
     }
 
-    const amount = Number(
-      levels[`LEVEL_${level}`] || 0
-    );
+    const sponsor = sponsorDocument.data || {};
+    const amount = Number(levels[level] || 0);
 
     if (amount > 0 && sponsor.status === "active") {
       await awardReferralCommission(
@@ -3538,13 +3542,13 @@ async function processReferralCommissions(
     `${activatedUser.sponsorUid}_${referredUid}`;
 
   if (activatedUser.sponsorUid) {
-    const referral = await firestoreGet(
+    const referralDocument = await firestoreGet(
       env,
       CONFIG.COLLECTIONS.REFERRALS,
       referralId
     );
 
-    if (referral) {
+    if (referralDocument) {
       await firestoreUpdateIfUnchanged(
         env,
         CONFIG.COLLECTIONS.REFERRALS,
@@ -3555,7 +3559,7 @@ async function processReferralCommissions(
           activatedAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         },
-        referral._updateTime
+        referralDocument.updateTime
       );
     }
   }
@@ -3572,79 +3576,62 @@ async function approveRegistrationPayment(
   const admin = await authenticateAdmin(request, env);
 
   if (!paymentId) {
-    throw new APIError(
-      "Registration payment ID is required.",
-      400
-    );
+    throw new APIError(400, "Registration payment ID is required.");
   }
 
-  const payment = await firestoreGet(
+  // firestoreGet returns { data, updateTime }, not the document fields directly.
+  const paymentDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.REGISTRATION_PAYMENTS,
     paymentId
   );
 
-  if (!payment) {
-    throw new APIError(
-      "Registration payment not found.",
-      404
-    );
+  if (!paymentDocument) {
+    throw new APIError(404, "Registration payment not found.");
   }
 
-  if (payment.status === "approved") {
-    throw new APIError(
-      "This registration payment has already been approved.",
-      409
-    );
+  const payment = paymentDocument.data || {};
+
+  if (String(payment.status || "").toLowerCase() === "approved") {
+    throw new APIError(409, "This registration payment has already been approved.");
   }
 
-  if (payment.status !== "pending") {
-    throw new APIError(
-      "Only pending registration payments can be approved.",
-      400
-    );
+  if (String(payment.status || "").toLowerCase() !== "pending") {
+    throw new APIError(400, "Only pending registration payments can be approved.");
   }
 
   const uid = payment.uid || payment.userId;
-
   if (!uid) {
-    throw new APIError(
-      "The payment does not contain a valid user ID.",
-      400
-    );
+    throw new APIError(400, "The payment does not contain a valid user ID.");
   }
 
-  const user = await firestoreGet(
+  const userDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.USERS,
     uid
   );
 
-  if (!user) {
-    throw new APIError(
-      "The associated user account was not found.",
-      404
-    );
+  if (!userDocument) {
+    throw new APIError(404, "The associated user account was not found.");
   }
 
+  const user = userDocument.data || {};
   const amount = Number(payment.amount || 0);
-
   if (amount !== CONFIG.REGISTRATION_FEE) {
-    throw new APIError(
-      "The registration payment amount is incorrect.",
-      400
-    );
+    throw new APIError(400, "The registration payment amount is incorrect.");
+  }
+
+  if (!paymentDocument.updateTime || !userDocument.updateTime) {
+    throw new APIError(409, "Unable to verify the latest payment or user record. Refresh and try again.");
   }
 
   const now = new Date().toISOString();
-
   const approvedPayment = {
     status: "approved",
     approvedBy: admin.uid,
     approvedAt: now,
     updatedAt: now
   };
-
   const activatedUser = {
     paymentStatus: "approved",
     registrationStatus: "approved",
@@ -3654,74 +3641,41 @@ async function approveRegistrationPayment(
     updatedAt: now
   };
 
-  const writes = [
+  // Atomic commit: payment approval and member activation succeed together.
+  await firestoreCommit(env, [
     {
       update: {
-        name: firestoreDocumentName(
-          CONFIG.COLLECTIONS.REGISTRATION_PAYMENTS,
-          paymentId
-        ),
+        name: firestoreDocumentName(CONFIG.COLLECTIONS.REGISTRATION_PAYMENTS, paymentId),
         fields: encodeFirestoreFields(approvedPayment)
       },
-      updateMask: {
-        fieldPaths: [
-          "status",
-          "approvedBy",
-          "approvedAt",
-          "updatedAt"
-        ]
-      },
-      currentDocument: {
-        updateTime: payment._updateTime
-      }
+      updateMask: { fieldPaths: ["status", "approvedBy", "approvedAt", "updatedAt"] },
+      currentDocument: { updateTime: paymentDocument.updateTime }
     },
     {
       update: {
-        name: firestoreDocumentName(
-          CONFIG.COLLECTIONS.USERS,
-          uid
-        ),
+        name: firestoreDocumentName(CONFIG.COLLECTIONS.USERS, uid),
         fields: encodeFirestoreFields(activatedUser)
       },
-      updateMask: {
-        fieldPaths: [
-          "paymentStatus",
-          "registrationStatus",
-          "status",
-          "accountStatus",
-          "activatedAt",
-          "updatedAt"
-        ]
-      },
-      currentDocument: {
-        updateTime: user.updateTime
-      }
+      updateMask: { fieldPaths: ["paymentStatus", "registrationStatus", "status", "accountStatus", "activatedAt", "updatedAt"] },
+      currentDocument: { updateTime: userDocument.updateTime }
     }
-  ];
+  ]);
 
-  await firestoreCommit(env, writes);
+  const updatedUser = { ...user, ...activatedUser, uid };
 
-  const updatedUser = {
-    ...user.data,
-    ...activatedUser,
-    uid
-  };
+  // The approval is already committed. Report secondary processing failures
+  // in Worker logs without falsely telling the admin that approval failed.
+  try {
+    await createAdminLog(env, admin.uid, "REGISTRATION_PAYMENT_APPROVED", uid, { paymentId, amount });
+  } catch (error) {
+    console.error("Registration approval audit-log write failed:", error?.message || error);
+  }
 
-  await createAdminLog(
-    env,
-    admin.uid,
-    "REGISTRATION_PAYMENT_APPROVED",
-    uid,
-    {
-      paymentId,
-      amount
-    }
-  );
-
-  await processReferralCommissions(
-    env,
-    updatedUser
-  );
+  try {
+    await processReferralCommissions(env, updatedUser);
+  } catch (error) {
+    console.error("Registration approval referral processing failed:", error?.message || error);
+  }
 
   return successResponse({
     message: "Registration payment approved. User activated.",
@@ -3746,38 +3700,30 @@ async function rejectRegistrationPayment(
   const body = await readJSON(request);
 
   if (!paymentId) {
-    throw new APIError(
-      "Registration payment ID is required.",
-      400
-    );
+    throw new APIError(400, "Registration payment ID is required.");
   }
 
-  const payment = await firestoreGet(
+  const paymentDocument = await firestoreGet(
     env,
     CONFIG.COLLECTIONS.REGISTRATION_PAYMENTS,
     paymentId
   );
 
-  if (!payment) {
-    throw new APIError(
-      "Registration payment not found.",
-      404
-    );
+  if (!paymentDocument) {
+    throw new APIError(404, "Registration payment not found.");
   }
 
-  if (payment.status !== "pending") {
-    throw new APIError(
-      "Only pending registration payments can be rejected.",
-      400
-    );
+  const payment = paymentDocument.data || {};
+  if (String(payment.status || "").toLowerCase() !== "pending") {
+    throw new APIError(400, "Only pending registration payments can be rejected.");
   }
 
-  const reason = String(
-    body.reason || "Payment not approved by administrator."
-  ).trim();
+  if (!paymentDocument.updateTime) {
+    throw new APIError(409, "Unable to verify the latest payment record. Refresh and try again.");
+  }
 
+  const reason = String(body.reason || "Payment not approved by administrator.").trim();
   const now = new Date().toISOString();
-
   await firestoreUpdateIfUnchanged(
     env,
     CONFIG.COLLECTIONS.REGISTRATION_PAYMENTS,
@@ -3789,19 +3735,14 @@ async function rejectRegistrationPayment(
       rejectedAt: now,
       updatedAt: now
     },
-    payment._updateTime
+    paymentDocument.updateTime
   );
 
   const uid = payment.uid || payment.userId;
-
   if (uid) {
-    const user = await firestoreGet(
-      env,
-      CONFIG.COLLECTIONS.USERS,
-      uid
-    );
-
-    if (user && user.paymentStatus !== "approved") {
+    const userDocument = await firestoreGet(env, CONFIG.COLLECTIONS.USERS, uid);
+    const user = userDocument?.data || null;
+    if (userDocument && user && user.paymentStatus !== "approved") {
       await firestoreUpdateIfUnchanged(
         env,
         CONFIG.COLLECTIONS.USERS,
@@ -3813,21 +3754,16 @@ async function rejectRegistrationPayment(
           accountStatus: "pending",
           updatedAt: now
         },
-        user._updateTime
+        userDocument.updateTime
       );
     }
   }
 
-  await createAdminLog(
-    env,
-    admin.uid,
-    "REGISTRATION_PAYMENT_REJECTED",
-    uid || null,
-    {
-      paymentId,
-      reason
-    }
-  );
+  try {
+    await createAdminLog(env, admin.uid, "REGISTRATION_PAYMENT_REJECTED", uid || null, { paymentId, reason });
+  } catch (error) {
+    console.error("Registration rejection audit-log write failed:", error?.message || error);
+  }
 
   return successResponse({
     message: "Registration payment rejected.",

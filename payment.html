@@ -615,29 +615,32 @@ function listenToUserProfile(uid) {
 function listenToPayment(uid) {
   if (paymentUnsubscribe) paymentUnsubscribe();
 
+  // The Worker creates payment documents with generated IDs, not the member UID.
   paymentUnsubscribe = db.collection("registrationPayments")
-    .doc(uid)
-    .onSnapshot(snapshot => {
+    .where("uid", "==", uid)
+    .onSnapshot(querySnapshot => {
       if (activationRedirecting) return;
 
-      // Never let an old payment record override an activated profile.
       if (isAccountActivated(userProfile)) {
         redirectToDashboard();
         return;
       }
 
-      if (!snapshot.exists) {
+      if (querySnapshot.empty) {
         alreadySubmitted = false;
-
         if (profileLoaded) {
           showForm();
           button.disabled = false;
         }
-
         return;
       }
 
-      const payment = snapshot.data() || {};
+      const latestDoc = querySnapshot.docs.slice().sort((a, b) => {
+        const aDate = String(a.data()?.createdAt || "");
+        const bDate = String(b.data()?.createdAt || "");
+        return bDate.localeCompare(aDate);
+      })[0];
+      const payment = latestDoc.data() || {};
       const paymentStatus = String(payment.status || "")
         .trim()
         .toLowerCase();
@@ -646,36 +649,29 @@ function listenToPayment(uid) {
         alreadySubmitted = true;
         document.getElementById("paymentInstructions").style.display = "none";
         hideForm();
-
         showStatus(
           "Votre paiement a été envoyé et attend la vérification de l'administration.",
           "pending"
         );
-
       } else if (paymentStatus === "approved") {
         alreadySubmitted = true;
         document.getElementById("paymentInstructions").style.display = "none";
         hideForm();
-
         showStatus(
           "Votre paiement est approuvé. Votre compte attend encore l'activation par l'administration.",
           "pending"
         );
-
       } else if (paymentStatus === "rejected") {
         alreadySubmitted = false;
         showForm();
-
         showStatus(
           "Votre paiement a été refusé. Vérifiez les informations et contactez le service client avant de soumettre à nouveau.",
           "rejected"
         );
-
       } else {
         alreadySubmitted = false;
         showForm();
       }
-
     }, error => {
       console.error("Payment listener:", error);
       showMessage(

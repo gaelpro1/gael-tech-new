@@ -1,0 +1,32 @@
+GAEL TECH v22.4.3 — REGISTRATION PAYMENT APPROVAL FIX
+
+Root cause found in v22.4.2:
+- firestoreGet() returns a wrapper object: { data, updateTime, createTime }.
+- Registration approval/rejection code incorrectly read payment fields directly from the wrapper (payment.status, payment.uid, etc.).
+- The approval commit also used the wrong payment update-time property, so the Firestore transaction could not be correctly guarded.
+- Referral processing used the same wrapper incorrectly and could cause a successful approval to be reported as a failed request after the payment had already been updated.
+- The member payment page watched registrationPayments/{uid}, but the Worker creates payment documents with generated IDs and stores the member UID in the uid field.
+
+Changes:
+- Fixed approval and rejection to read paymentDocument.data and userDocument.data.
+- Correctly use Firestore updateTime preconditions for the payment and user documents.
+- Keep payment approval and user activation in one atomic Firestore commit.
+- Preserve the rule that only status=pending payments can be approved.
+- Corrected referral commission document unwrapping and commission level lookup.
+- Prevent secondary audit-log/referral errors from falsely reporting a committed approval as failed; these secondary failures are logged in Cloudflare Worker logs.
+- Fixed payment.html to listen for payment documents by uid, matching the Worker's generated document IDs.
+
+Validation:
+- node --check worker.js passed.
+- Inline JavaScript syntax checks passed for admin.html, payment.html, register.html, login.html, and index.html.
+- Existing local smoke-test.mjs: all 25 tests passed.
+- ZIP integrity check passed.
+
+Deployment:
+1. Replace payment.html in the GitHub Pages repository root with the payment.html from this ZIP.
+2. Deploy worker.js from this ZIP to the existing Cloudflare Worker: gael-tech-admin-v4.
+3. Do not change Firebase configuration, Firestore rules, or the FIREBASE_SERVICE_ACCOUNT Worker secret.
+4. No admin.html replacement is required for this fix.
+
+Important:
+- Local syntax and smoke tests do not prove live Firebase/Cloudflare approval. After deployment, test one genuinely pending registration payment. The Worker must be deployed for the approval fix to take effect.
