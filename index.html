@@ -3763,6 +3763,25 @@ if (auth) {
 
     apiToken = await user.getIdToken();
 
+    // Staff accounts are routed to their role-specific workspace before member data is loaded.
+    try {
+      const staffResponse = await fetch(API_BASE + "/staff/me", {
+        headers: { Authorization: "Bearer " + apiToken, Accept: "application/json" },
+        cache: "no-store"
+      });
+      const staffResult = await staffResponse.json().catch(() => ({}));
+      if (staffResponse.ok && staffResult.isStaff === true) {
+        location.replace("staff-dashboard.html");
+        return;
+      }
+      if (!staffResponse.ok && staffResponse.status !== 403) {
+        throw new Error(staffResult.message || "Unable to verify staff access.");
+      }
+    } catch (staffCheckError) {
+      console.error("Staff access check failed:", staffCheckError);
+      // Fail closed for the staff redirect check: do not grant staff UI access in the browser.
+    }
+
     await loadMemberData();
 
   });

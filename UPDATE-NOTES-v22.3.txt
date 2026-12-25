@@ -1,0 +1,30 @@
+GAEL TECH v22.3 — Referral and Tasks Board Activation
+
+This release updates the existing v22.2 project without changing Firebase project settings or the Cloudflare Worker secret.
+
+Referral registration
+- Referral code is mandatory on the registration form.
+- Registration links use register.html?ref=GTXXXXXXXXXX and automatically populate the referral field.
+- The Worker rejects missing, malformed, unknown, unlinked, self-referral, or suspended/blocked sponsor codes.
+- Every newly registered member still receives a unique personal GT + 10-character referral code.
+
+Tasks board
+- Fixed Firestore document wrapper handling for task lookup, task edits, submission review, and reward approval.
+- Member task submissions send taskId in the API request (Worker also accepts the legacy campaignId field).
+- Member task board loads actual submissions and shows task title and rejection reason.
+- Daily task limit now counts pending and approved submissions, preventing repeated pending submissions from bypassing the limit.
+- Admin can create, edit, activate, and pause tasks.
+- Admin can review submissions and approve/reject them; approval credits the configured entertainment points.
+- Admin submissions include member display name/email where available.
+
+Validation performed locally
+- node --check worker.js passed.
+- Inline JavaScript syntax checks passed for register.html, index.html, and admin.html.
+- All 25 existing local backend smoke tests passed.
+
+Important
+- These are local code checks, not live Firebase/Cloudflare end-to-end tests.
+- Deploy register.html and index.html to GitHub Pages.
+- Deploy worker.js to the existing Cloudflare Worker.
+- Admin task UI changes are in admin.html and must also be uploaded to GitHub Pages.
+- Do not change Firebase config, Firestore rules, or FIREBASE_SERVICE_ACCOUNT secret for this release.

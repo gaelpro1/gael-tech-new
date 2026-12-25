@@ -94,6 +94,12 @@ form.addEventListener("submit",async event=>{
     const credential=await auth.signInWithEmailAndPassword(email,password);const user=credential.user;
     if(!user)throw new Error("Authentification impossible. Veuillez réessayer.");
     if((user.email||"").toLowerCase()===ADMIN_EMAIL){showMessage("Connexion administrateur réussie. Ouverture de votre espace…","success");location.replace("./dashboard.html");return}
+    // Staff access is checked by the Worker, never trusted from browser storage.
+    const staffToken=await user.getIdToken(true);
+    const staffResponse=await fetch(API_BASE+"/staff/me",{headers:{Authorization:"Bearer "+staffToken,Accept:"application/json"},cache:"no-store"});
+    const staffInfo=await staffResponse.json().catch(()=>({}));
+    if(staffResponse.ok && staffInfo.isStaff===true){showMessage("Accès équipe confirmé. Ouverture de votre espace professionnel…","success");location.replace("./staff-dashboard.html");return}
+    if(!staffResponse.ok && staffResponse.status!==403)throw new Error(staffInfo.message||"Impossible de vérifier votre accès équipe.");
     // Use the same authenticated Worker API as the member dashboard. This avoids a separate
     // browser-side Firestore read and confirms that the dashboard backend is reachable.
     const profile=await loadMemberAccess(user);

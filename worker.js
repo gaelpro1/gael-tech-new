@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "22.6.0",
+  VERSION: "22.8.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -5744,7 +5744,23 @@ async function handleAPI(request, env) {
     return updateAdminSupportTicket(request, env, adminSupportTicketId);
   }
 
-  /* OWNER-ONLY STAFF MANAGEMENT */
+  /* STAFF SELF-SERVICE IDENTITY — used to route staff away from the member dashboard. */
+async function getStaffSelf(request, env) {
+  const identity = await getFirebaseIdentity(request, env);
+  if (!identity.emailVerified) throw new APIError(403, "Verify your staff email address before using the staff dashboard.");
+  if (identity.email === normalizeEmail(CONFIG.ADMIN_EMAIL)) {
+    return jsonResponse({ success: true, isOwner: true, role: "owner", name: "GAEL TECH Founder", email: identity.email });
+  }
+  const staff = await firestoreGet(env, "admin_staff", identity.email);
+  if (!staff || staff.data?.active !== true) {
+    return jsonResponse({ success: true, isStaff: false });
+  }
+  const role = String(staff.data.role || "");
+  if (!Object.prototype.hasOwnProperty.call(STAFF_ROLE_PERMISSIONS, role)) throw new APIError(403, "Your staff role is not configured. Contact the platform owner.");
+  return jsonResponse({ success: true, isStaff: true, name: staff.data.name || identity.email, email: identity.email, role, permissions: STAFF_ROLE_PERMISSIONS[role] });
+}
+
+/* OWNER-ONLY STAFF MANAGEMENT */
   if (path === "/api/admin/staff" && method === "GET") return getAdminStaff(request, env);
   if (path === "/api/admin/staff" && method === "POST") return createAdminStaff(request, env);
   const staffEmail = getRouteId(path, /^\/api\/admin\/staff\/([^/]+)$/);
