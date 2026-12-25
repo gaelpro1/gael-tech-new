@@ -1,0 +1,28 @@
+GAEL TECH v22.6.0 — STAFF MANAGEMENT & ROLE-BASED ACCESS
+
+WHAT'S NEW
+- Added owner-only Staff Management in admin.html.
+- Added Worker endpoints to list, add, activate and deactivate staff accounts.
+- Staff identities are matched by verified Firebase Auth email.
+- Staff roles are enforced server-side in authenticateAdmin; hiding menu items is not used as a security boundary.
+
+ROLES
+- Finance Manager: registration payments, deposits, withdrawals and transactions.
+- Member Support: support tickets and notifications.
+- Operations Manager: referrals, tasks, task submissions and member records.
+- Technical Administrator: system health and activity logs.
+- Platform owner: retains full access and is the only account allowed to manage staff.
+
+IMPORTANT SETUP
+1. Deploy the complete GAEL-TECH-2.0 folder to GitHub Pages (including admin.html).
+2. Deploy the updated worker.js to the existing Cloudflare Worker. This is REQUIRED for staff authentication and server-side permission checks.
+3. Keep the existing Firebase project, Firestore rules and FIREBASE_SERVICE_ACCOUNT secret unchanged.
+4. Each staff member must first have an individual Firebase Authentication account and verify their email. The owner then adds that exact email and role in Admin Panel > Staff Management.
+5. Staff must use their own account; never share the owner's password. Deactivate access immediately when a staff member leaves.
+
+SECURITY NOTES
+- The owner account remains gaelmpango080@gmail.com.
+- Staff management endpoints are owner-only.
+- Unauthorized staff role/path combinations return HTTP 403 from the Worker.
+- No Firebase users are automatically created by this feature.
+- Local syntax and route smoke tests do not replace live Firebase/Cloudflare end-to-end testing.

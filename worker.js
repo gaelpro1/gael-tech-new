@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "22.5.0",
+  VERSION: "22.6.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -362,12 +362,73 @@ async function authenticateMember(request, env) {
   };
 }
 
+const STAFF_ROLE_PERMISSIONS = Object.freeze({
+  finance: ["/api/admin/dashboard", "/api/admin/overview", "/api/admin/registration-payments", "/api/admin/deposits", "/api/admin/withdrawals", "/api/admin/transactions"],
+  support: ["/api/admin/dashboard", "/api/admin/overview", "/api/admin/support-tickets", "/api/admin/notifications"],
+  operations: ["/api/admin/dashboard", "/api/admin/overview", "/api/admin/referrals", "/api/admin/tasks", "/api/admin/task-submissions", "/api/admin/users"],
+  technical: ["/api/admin/dashboard", "/api/admin/overview", "/api/admin/system", "/api/admin/activity-logs"]
+});
+
 async function authenticateAdmin(request, env) {
   const identity = await getFirebaseIdentity(request, env);
-  if (identity.email !== normalizeEmail(CONFIG.ADMIN_EMAIL)) {
+  if (identity.email === normalizeEmail(CONFIG.ADMIN_EMAIL)) {
+    return { ...identity, role: "owner", permissions: ["*"] };
+  }
+  if (!identity.emailVerified) {
+    throw new APIError(403, "Verify your staff email address before using the admin panel.");
+  }
+  const staffId = encodeURIComponent(identity.email);
+  const staff = await firestoreGet(env, "admin_staff", staffId);
+  if (!staff || staff.data?.active !== true) {
     throw new APIError(403, "Administrator access is not permitted.");
   }
-  return identity;
+  const role = String(staff.data.role || "");
+  const allowed = STAFF_ROLE_PERMISSIONS[role] || [];
+  const path = new URL(request.url).pathname;
+  const matches = allowed.some(prefix => path === prefix || path.startsWith(prefix + "/"));
+  if (!matches) throw new APIError(403, "Your staff role does not have permission for this section.");
+  return { ...identity, role, staffName: staff.data.name || identity.email, permissions: allowed };
+}
+
+async function getAdminStaff(request, env) {
+  const actor = await getFirebaseIdentity(request, env);
+  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL)) throw new APIError(403, "Only the platform owner can manage staff.");
+  const staff = await firestoreList(env, "admin_staff", 500);
+  return jsonResponse({ staff: staff.map(({_updateTime, ...x}) => x), ownerEmail: CONFIG.ADMIN_EMAIL });
+}
+
+async function createAdminStaff(request, env) {
+  const actor = await getFirebaseIdentity(request, env);
+  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL)) throw new APIError(403, "Only the platform owner can add staff.");
+  const body = await readJSON(request);
+  const email = normalizeEmail(body.email);
+  const role = String(body.role || "");
+  const name = String(body.name || "").trim().slice(0, 100);
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new APIError(400, "Enter a valid staff email address.");
+  if (email === normalizeEmail(CONFIG.ADMIN_EMAIL)) throw new APIError(400, "The owner account cannot be added as staff.");
+  if (!Object.prototype.hasOwnProperty.call(STAFF_ROLE_PERMISSIONS, role)) throw new APIError(400, "Choose a valid staff role.");
+  const record = { email, name, role, active: true, createdAt: new Date().toISOString(), createdBy: actor.email, updatedAt: new Date().toISOString() };
+  await firestoreSafeCreate(env, "admin_staff", email, record);
+  await createAdminLog(env, actor.uid, "staff_created", email, { role, name, actorEmail: actor.email });
+  return jsonResponse({ success: true, staff: record }, 201);
+}
+
+async function updateAdminStaff(request, env, email) {
+  const actor = await getFirebaseIdentity(request, env);
+  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL)) throw new APIError(403, "Only the platform owner can update staff.");
+  const body = await readJSON(request);
+  const key = decodeURIComponent(email);
+  const current = await firestoreGet(env, "admin_staff", key);
+  if (!current) throw new APIError(404, "Staff account was not found.");
+  const updates = { active: body.active === undefined ? current.data.active === true : body.active === true, updatedAt: new Date().toISOString(), updatedBy: actor.email };
+  if (body.role !== undefined) {
+    if (!Object.prototype.hasOwnProperty.call(STAFF_ROLE_PERMISSIONS, body.role)) throw new APIError(400, "Choose a valid staff role.");
+    updates.role = body.role;
+  }
+  if (body.name !== undefined) updates.name = String(body.name).trim().slice(0, 100);
+  await firestoreUpdate(env, "admin_staff", key, updates, current.updateTime);
+  await createAdminLog(env, actor.uid, "staff_updated", key, { ...updates, actorEmail: actor.email });
+  return jsonResponse({ success: true, email: key, ...updates });
 }
  /* =========================================================
    PART 2/9 — FIREBASE AUTHENTICATION
@@ -5682,6 +5743,12 @@ async function handleAPI(request, env) {
   if (adminSupportTicketId && method === "PATCH") {
     return updateAdminSupportTicket(request, env, adminSupportTicketId);
   }
+
+  /* OWNER-ONLY STAFF MANAGEMENT */
+  if (path === "/api/admin/staff" && method === "GET") return getAdminStaff(request, env);
+  if (path === "/api/admin/staff" && method === "POST") return createAdminStaff(request, env);
+  const staffEmail = getRouteId(path, /^\/api\/admin\/staff\/([^/]+)$/);
+  if (staffEmail && method === "PATCH") return updateAdminStaff(request, env, staffEmail);
 
   /* ADMIN DASHBOARD */
   if (

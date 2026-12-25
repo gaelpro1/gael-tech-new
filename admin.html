@@ -1103,6 +1103,10 @@ input, select, textarea { max-width:100%; }
                 <span>System Settings</span>
             </button>
 
+            <button type="button" class="nav-item" data-page="staff" id="staffManagementNav">
+                <span class="nav-icon">♙</span><span>Staff Management</span>
+            </button>
+
         </nav>
 
 
@@ -1525,18 +1529,14 @@ async function getAdminProfile(user) {
 
     const email = String(user.email || "").toLowerCase().trim();
 
-    if (email !== ADMIN_EMAIL.toLowerCase()) {
-        throw new Error("Administrator access denied.");
-    }
-
-    // The Worker is the source of truth for admin authorization and data.
-    // Do not depend on a separate Realtime Database profile record.
+    // Firebase sign-in identifies the person; the Cloudflare Worker decides
+    // whether this email is the owner or an active, role-limited staff account.
     return {
         uid: user.uid,
         email,
-        displayName: user.displayName || "GAEL MPANGO",
-        role: "admin",
-        profile: { email, role: "admin" }
+        displayName: user.displayName || (email === ADMIN_EMAIL.toLowerCase() ? "GAEL MPANGO" : email),
+        role: email === ADMIN_EMAIL.toLowerCase() ? "owner" : "staff",
+        profile: { email, role: email === ADMIN_EMAIL.toLowerCase() ? "owner" : "staff" }
     };
 }
 
@@ -1663,18 +1663,6 @@ if (!adminLoginForm) {
 
                     displayLoginMessage(
                         "Please enter your email and password."
-                    );
-
-                    return;
-
-                }
-
-                if (
-                    email !== ADMIN_EMAIL.toLowerCase()
-                ) {
-
-                    displayLoginMessage(
-                        "This email is not authorized for administrator access."
                     );
 
                     return;
@@ -2731,18 +2719,8 @@ async function getAdminAuthToken() {
 
     }
 
-
-    if (
-        user.email?.toLowerCase().trim() !==
-        ADMIN_EMAIL.toLowerCase()
-    ) {
-
-        throw new Error(
-            "Administrator authorization failed."
-        );
-
-    }
-
+    // Do not authorize by email in the browser. The Worker validates the
+    // owner or active staff record and enforces the role on every API route.
     return await user.getIdToken(true);
 
 }
@@ -11515,6 +11493,11 @@ async function initializeAdminApplication() {
        NAVIGATION
     ===================================== */
 
+    const staffNav = document.getElementById("staffManagementNav");
+    if (staffNav && String(currentAdmin?.email || "").toLowerCase() !== "gaelmpango080@gmail.com") {
+        staffNav.style.display = "none";
+    }
+
     const navigationButtons =
         document.querySelectorAll("[data-page]");
 
@@ -11787,11 +11770,26 @@ async function renderNotificationsWorkspace(){
 async function adminDeleteNotification(id){if(!id||!confirm('Delete this notification?'))return;try{await apiDelete('/admin/notifications/'+encodeURIComponent(id));showToast('Notification deleted.','success');await renderNotificationsWorkspace();}catch(e){handleApiError(e,'Delete notification');}}
 async function renderLogsWorkspace(){adminWorkspaceShell('Activity & Audit Logs','Review administrator and platform actions. Logs are read-only.',[['Events','…'],['Recent events','…']],'<p>Loading audit events…</p>');try{currentActivityLogs=await loadApiRecords('/admin/activity-logs',['logs']);adminWorkspaceShell('Activity & Audit Logs','Review administrator and platform actions. Logs are read-only.',[['Events',currentActivityLogs.length],['Latest 500','Available']],adminTable(['Time','Actor','Action','Target','Details'],currentActivityLogs.map(x=>`<tr><td style="padding:12px">${adminCell(adminDate(x.createdAt||x.timestamp))}</td><td>${adminCell(x.actorEmail||x.adminEmail||x.uid||x.actorUid)}</td><td>${adminCell(x.action||x.event)}</td><td>${adminCell(x.targetUid||x.target||x.referenceId)}</td><td>${adminCell(JSON.stringify(x.details||{}))}</td></tr>`).join(''),'No activity events recorded yet.'));}catch(e){adminWorkspaceShell('Activity & Audit Logs','Review administrator and platform actions.',[['Connection','Error']],`<p>${adminEscape(e.message)}</p><button class="btn btn-primary" onclick="renderLogsWorkspace()">Retry</button>`);}}
 async function renderSystemWorkspace(){adminWorkspaceShell('System Settings','Read-only service diagnostics. Secrets and private credentials are never displayed here.',[['API','Checking…'],['Firebase','Not independently verified'],['Platform','—']],'<p>Checking service health…</p>');try{const response=await fetch(API_BASE_URL.replace(/\/+$/,'')+'/health',{cache:'no-store'});const h=await response.json();currentSystemInformation=h;adminWorkspaceShell('System Settings','Read-only service diagnostics. Secrets and private credentials are never displayed here.',[['API',h.status||response.status],['Platform version',h.version||'—'],['Verification required',h.verificationRequired?'Yes':'No']],`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">${[['Service',h.service],['HTTP response',response.status],['API status',h.status],['Version',h.version],['Verification required',String(h.verificationRequired)],['Features',(h.features||[]).join(', ')||'—']].map(x=>`<div style="padding:14px;border:1px solid var(--border,#ddd);border-radius:12px"><small style="color:var(--muted)">${adminEscape(x[0])}</small><div style="font-weight:700;margin-top:6px;overflow-wrap:anywhere">${adminCell(x[1])}</div></div>`).join('')}</div><p style="color:var(--muted);font-size:12px;margin-top:16px">This health endpoint confirms API availability only. Firebase/Firestore reads and writes must be verified through authenticated operations. Configuration changes are intentionally not exposed in the browser.</p><button class="btn btn-primary" onclick="renderSystemWorkspace()">Refresh status</button>`);}catch(e){adminWorkspaceShell('System Settings','Read-only service diagnostics.',[['API','Offline']],`<p>Health check failed: ${adminEscape(e.message)}</p><button class="btn btn-primary" onclick="renderSystemWorkspace()">Retry</button>`);}}
+async function renderStaffWorkspace(){
+ adminWorkspaceShell('Staff Management','Create staff access for people who already have a GAEL TECH Firebase account. Each role has restricted server-side permissions.',[['Staff accounts','…'],['Active','…'],['Roles',4]],'<p>Loading staff accounts…</p>');
+ try{
+  const result=await apiGet('/admin/staff'); const staff=getApiRecords(result,['staff']);
+  const roleNames={finance:'Finance Manager',support:'Member Support',operations:'Operations Manager',technical:'Technical Administrator'};
+  adminWorkspaceShell('Staff Management','Only the platform owner can add, change or deactivate staff. Staff members must sign in with their own verified Firebase account.',[['Staff accounts',staff.length],['Active',staff.filter(x=>x.active===true).length],['Available roles',4]],
+   `<div style="padding:14px;border:1px solid #e5e7eb;border-radius:14px;background:#f8faff;margin-bottom:18px"><strong>Before adding a person</strong><p style="margin:7px 0 0;color:var(--muted)">The person must first have their own Firebase Authentication account and verify their email. Never share the owner's password. Adding an email here grants only the selected role.</p></div>
+   <form id="staffCreateForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:22px"><input name="name" maxlength="100" placeholder="Staff member name" required style="padding:12px;border:1px solid #ddd;border-radius:9px"><input name="email" type="email" placeholder="Verified Firebase email" required style="padding:12px;border:1px solid #ddd;border-radius:9px"><select name="role" style="padding:12px;border:1px solid #ddd;border-radius:9px"><option value="finance">Finance Manager</option><option value="support">Member Support</option><option value="operations">Operations Manager</option><option value="technical">Technical Administrator</option></select><button class="btn btn-primary" type="submit">＋ Add staff member</button></form>
+   <h3>Team accounts</h3>${adminTable(['Name','Email','Role','Status','Added','Action'],staff.map(x=>`<tr><td style="padding:12px">${adminCell(x.name)}</td><td>${adminCell(x.email)}</td><td>${adminCell(roleNames[x.role]||x.role)}</td><td><span class="badge">${x.active?'Active':'Disabled'}</span></td><td>${adminCell(adminDate(x.createdAt))}</td><td><button class="btn btn-secondary" onclick="adminToggleStaff('${adminEscape(x.email)}',${!x.active})">${x.active?'Deactivate':'Activate'}</button></td></tr>`).join(''),'No staff accounts yet.')}
+   <div style="margin-top:18px;display:grid;gap:8px"><strong>Role permissions</strong><div>• Finance: registration payments, deposits, withdrawals and transactions.</div><div>• Support: support tickets and member notifications.</div><div>• Operations: referrals, tasks, submissions and member list.</div><div>• Technical: system health and activity logs.</div><div>• Only the owner can manage staff accounts. All protected actions are checked by the Worker, not just hidden in the browser.</div></div>`);
+  document.getElementById('staffCreateForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{await apiPost('/admin/staff',{name:f.get('name'),email:f.get('email'),role:f.get('role')});showToast('Staff access created. Ask the staff member to sign in with their verified account.','success');await renderStaffWorkspace();}catch(err){handleApiError(err,'Add staff');}});
+ }catch(e){adminWorkspaceShell('Staff Management','Manage trusted team access.',[['Connection','Error']],`<p>${adminEscape(e.message)}</p><button class="btn btn-primary" onclick="renderStaffWorkspace()">Retry</button>`);}
+}
+async function adminToggleStaff(email,active){if(!confirm(`${active?'Activate':'Deactivate'} staff access for ${email}?`))return;try{await apiPatch('/admin/staff/'+encodeURIComponent(email),{active});showToast('Staff access updated.','success');await renderStaffWorkspace();}catch(e){handleApiError(e,'Update staff access');}}
 registerAdminPage('tasks',renderTasksWorkspace);
 registerAdminPage('submissions',renderSubmissionsWorkspace);
 registerAdminPage('notifications',renderNotificationsWorkspace);
 registerAdminPage('logs',renderLogsWorkspace);
 registerAdminPage('system',renderSystemWorkspace);
+registerAdminPage('staff',renderStaffWorkspace);
 
 // v21.0 — support ticket inbox and exports; v20.0 reports use existing authenticated endpoints; totals are gross
 // transaction flows, not accounting profit or independently verified bank balances.
