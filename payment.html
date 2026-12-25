@@ -352,7 +352,7 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
         <div class="method-actions"><button type="button" class="copy-number" data-number="+243831718151">Copier le numéro</button><button type="button" class="choose-method" data-method="M-Pesa">J'ai payé avec M-Pesa</button></div>
       </div>
 
-      <div class="instructions-note">🔐 Après le transfert, gardez votre référence de transaction. Vous en aurez besoin à l'étape de confirmation. L'activation reste soumise à la vérification de l'administration.</div>
+      <div class="instructions-note">🔐 Après le transfert, préparez une capture d’écran de la confirmation du paiement. L’activation reste soumise à la vérification de l’administration.</div>
       <button type="button" id="continuePayment" class="continue-payment">J'ai effectué le paiement — continuer</button>
     </section>
 
@@ -383,13 +383,10 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
         required
       >
 
-      <label for="transactionReference">Référence de transaction</label>
-      <input
-        type="text"
-        id="transactionReference"
-        placeholder="Entrez la référence du paiement"
-        required
-      >
+      <label for="paymentScreenshot">Capture d’écran du paiement</label>
+      <input type="file" id="paymentScreenshot" accept="image/jpeg,image/png" required>
+      <small class="field-help">Téléversez une capture claire de la confirmation. Formats JPG ou PNG, maximum 5 Mo.</small>
+      <div id="paymentScreenshotPreview" class="message" style="display:none"></div>
 
       <button type="submit" id="submitButton">
         Envoyer mon paiement
@@ -415,6 +412,7 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
 
 <script>
 const firebaseConfig = {
@@ -434,6 +432,7 @@ if (!firebase.apps.length) {
 
 const auth = firebase.auth();
 const db = firebase.firestore();
+const storage = firebase.storage();
 
 const WORKER_URL =
   "https://gael-tech-admin-v4.gaelmpango080.workers.dev";
@@ -681,6 +680,15 @@ function listenToPayment(uid) {
     });
 }
 
+document.getElementById("paymentScreenshot")?.addEventListener("change", event => {
+  const file = event.target.files?.[0];
+  const preview = document.getElementById("paymentScreenshotPreview");
+  if (!preview) return;
+  if (!file) { preview.style.display = "none"; preview.textContent = ""; return; }
+  preview.style.display = "block";
+  preview.textContent = `Fichier sélectionné : ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} Mo)`;
+});
+
 form.addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -731,15 +739,10 @@ form.addEventListener("submit", async event => {
   const payerPhone =
     document.getElementById("payerPhone").value.trim();
 
-  const transactionReference =
-    document.getElementById("transactionReference").value.trim();
+  const screenshotInput = document.getElementById("paymentScreenshot");
+  const screenshotFile = screenshotInput?.files?.[0];
 
-  if (
-    !paymentMethod ||
-    !payerName ||
-    !payerPhone ||
-    !transactionReference
-  ) {
+  if (!paymentMethod || !payerName || !payerPhone || !screenshotFile) {
     showMessage(
       "Veuillez remplir tous les champs.",
       "error"
@@ -747,12 +750,24 @@ form.addEventListener("submit", async event => {
     return;
   }
 
+  if (!/^image\/(jpeg|png)$/.test(screenshotFile.type) || screenshotFile.size > 5 * 1024 * 1024) {
+    showMessage("Veuillez choisir une image JPG ou PNG de 5 Mo maximum.", "error");
+    return;
+  }
+
   submitting = true;
   button.disabled = true;
-  button.textContent = "Envoi en cours...";
+  button.textContent = "Téléversement de la preuve...";
 
   try {
+    const safeName = screenshotFile.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "payment-proof";
+    const proofPath = `registration-payment-proofs/${currentUser.uid}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
+    const proofRef = storage.ref().child(proofPath);
+    await proofRef.put(screenshotFile, { contentType: screenshotFile.type });
+    const proofUrl = await proofRef.getDownloadURL();
+
     const token = await currentUser.getIdToken(true);
+    button.textContent = "Envoi de la demande...";
 
     const response = await fetch(
       WORKER_URL + "/api/member/registration-payment",
@@ -767,7 +782,8 @@ form.addEventListener("submit", async event => {
           amount: 5000,
           payerName,
           payerPhone,
-          reference: transactionReference
+          proofUrl,
+          proofPath
         })
       }
     );

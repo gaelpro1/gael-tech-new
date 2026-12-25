@@ -5120,7 +5120,8 @@ function renderRegistrationPaymentsPage() {
                                 <th>Email</th>
                                 <th>Amount</th>
                                 <th>Payment Method</th>
-                                <th>Reference</th>
+                                <th>Payer phone</th>
+                                <th>Proof</th>
                                 <th>Date</th>
                                 <th>Status</th>
                                 <th>Actions</th>
@@ -5174,7 +5175,7 @@ async function loadRegistrationPayments() {
     if (tableBody) {
 
         tableBody.innerHTML = emptyTableRow(
-            8,
+            9,
             "Loading registration payments..."
         );
 
@@ -5209,7 +5210,7 @@ async function loadRegistrationPayments() {
         if (tableBody) {
 
             tableBody.innerHTML = emptyTableRow(
-                8,
+                9,
                 "Unable to load registration payments."
             );
 
@@ -5310,6 +5311,8 @@ function applyRegistrationPaymentFilters() {
             "fullName",
             "email",
             "phone",
+            "payerPhone",
+            "payerName",
             "reference",
             "transactionReference",
             "paymentReference",
@@ -5354,7 +5357,7 @@ function renderRegistrationPaymentsTable() {
     if (filteredRegistrationPayments.length === 0) {
 
         tableBody.innerHTML = emptyTableRow(
-            8,
+            9,
             "No registration payments found."
         );
 
@@ -5378,6 +5381,7 @@ function renderRegistrationPaymentsTable() {
                 payment.memberName ||
                 "Unknown Member";
 
+            const payerName = payment.payerName || memberName;
             const email =
                 payment.email ||
                 payment.memberEmail ||
@@ -5394,11 +5398,11 @@ function renderRegistrationPaymentsTable() {
                 payment.method ||
                 "—";
 
-            const reference =
-                payment.reference ||
-                payment.transactionReference ||
-                payment.paymentReference ||
-                "—";
+            const payerPhone = payment.payerPhone || payment.phone || payment.phoneNumber || "—";
+            const proofUrl = payment.proofUrl || "";
+            const proofCell = proofUrl
+                ? `<a class="btn btn-small btn-secondary" href="${escapeAttribute(proofUrl)}" target="_blank" rel="noopener noreferrer">View proof</a>`
+                : "Not uploaded";
 
             const date = formatDate(
                 payment.createdAt ||
@@ -5416,9 +5420,8 @@ function renderRegistrationPaymentsTable() {
                 <tr>
 
                     <td>
-                        <strong>
-                            ${escapeHTML(memberName)}
-                        </strong>
+                        <strong>${escapeHTML(memberName)}</strong>
+                        <small style="display:block;color:var(--muted);margin-top:4px">Payer: ${escapeHTML(payerName)}</small>
                     </td>
 
                     <td>
@@ -5434,8 +5437,10 @@ function renderRegistrationPaymentsTable() {
                     </td>
 
                     <td>
-                        ${escapeHTML(reference)}
+                        ${escapeHTML(payerPhone)}
                     </td>
+
+                    <td>${proofCell}</td>
 
                     <td>
                         ${escapeHTML(date)}
@@ -5517,7 +5522,8 @@ function openRegistrationPaymentDetails(payment) {
     const details = [
         ["Member", memberName],
         ["Email", payment.email || payment.memberEmail || "—"],
-        ["Phone", payment.phone || payment.phoneNumber || "—"],
+        ["Payer name", payment.payerName || "—"],
+        ["Payer phone", payment.payerPhone || payment.phone || payment.phoneNumber || "—"],
         [
             "Amount",
             formatCurrency(
@@ -5533,12 +5539,10 @@ function openRegistrationPaymentDetails(payment) {
             "—"
         ],
         [
-            "Transaction Reference",
-            payment.reference ||
-            payment.transactionReference ||
-            payment.paymentReference ||
-            "—"
+            "Payment screenshot",
+            payment.proofUrl ? "Uploaded — open proof below" : "Not uploaded (older payment record may use a reference)"
         ],
+        ["Legacy transaction reference", payment.reference || payment.transactionReference || payment.paymentReference || "—"],
         [
             "Payment Status",
             payment.status || "pending"
@@ -5585,6 +5589,7 @@ function openRegistrationPaymentDetails(payment) {
 
                 </div>
             `).join("")}
+            ${payment.proofUrl ? `<p style="margin-top:16px"><a class="btn btn-primary" href="${escapeAttribute(payment.proofUrl)}" target="_blank" rel="noopener noreferrer">Open payment screenshot</a></p>` : ""}
 
         </div>
     `;

@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "23.4.0",
+  VERSION: "23.5.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -2277,9 +2277,10 @@ async function submitRegistrationPayment(request, env) {
   }
 
   const method = String(body.method || "").trim();
-  const reference = String(
-    body.reference || body.transactionReference || ""
-  ).trim();
+  const payerName = safeString(body.payerName || "", 120).trim();
+  const payerPhone = safeString(body.payerPhone || "", 40).trim();
+  const proofUrl = safeString(body.proofUrl || "", 2000);
+  const proofPath = safeString(body.proofPath || "", 500);
 
   const amount = Number(
     body.amount || CONFIG.REGISTRATION_FEE
@@ -2299,11 +2300,18 @@ async function submitRegistrationPayment(request, env) {
     );
   }
 
-  if (!reference || reference.length < 3) {
-    throw new APIError(
-      "A valid payment reference is required.",
-      400
-    );
+  if (payerName.length < 2 || !/^\+?[0-9 ()-]{7,25}$/.test(payerPhone)) {
+    throw new APIError("Enter the payer's full name and a valid mobile-money phone number.", 400);
+  }
+  let parsedProof;
+  try { parsedProof = new URL(proofUrl); } catch { throw new APIError(400, "A valid payment screenshot is required."); }
+  let encodedObjectPath = "";
+  try {
+    const objectSegment = parsedProof.pathname.split("/o/")[1] || "";
+    encodedObjectPath = decodeURIComponent(objectSegment);
+  } catch {}
+  if (parsedProof.protocol !== "https:" || parsedProof.hostname !== "firebasestorage.googleapis.com" || !proofPath.startsWith(`registration-payment-proofs/${auth.uid}/`) || encodedObjectPath !== proofPath) {
+    throw new APIError(400, "Payment screenshot must be uploaded to your secure account folder.");
   }
 
   const existingPayments = await firestoreGetAll(
@@ -2334,7 +2342,10 @@ async function submitRegistrationPayment(request, env) {
     amount,
     currency: "FC",
     method,
-    reference,
+    payerName,
+    payerPhone,
+    proofUrl,
+    proofPath,
     status: "pending",
     type: "registration",
     createdAt: now,
