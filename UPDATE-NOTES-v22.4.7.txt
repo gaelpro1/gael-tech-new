@@ -1,0 +1,22 @@
+GAEL TECH v22.4.7 — WITHDRAWAL APPROVAL/REJECTION FIX
+
+Scope:
+- Corrected the admin withdrawal action to call the same explicit POST action routes used by registration payment approval: /api/admin/withdrawals/{id}/approve and /reject.
+- Made withdrawal status checks case/whitespace tolerant and compatible with withdrawalStatus aliases.
+- Hardened Worker document unwrapping for withdrawal and member records.
+- Added Firestore updateTime precondition checks to the atomic rejection/refund operation.
+- Accepted amount aliases amount, amountFc, and requestedAmount; accepted member UID aliases uid, userId, and memberUid.
+- Kept payment approval behavior unchanged.
+
+Validation performed locally:
+- worker.js node syntax check passed.
+- Inline JavaScript in HTML files passed node --check.
+- All 25 existing Worker smoke tests passed.
+- ZIP integrity check performed after packaging.
+
+Deployment:
+1. Replace admin.html in the GitHub Pages repository root.
+2. Deploy worker.js to the existing Cloudflare Worker.
+3. Do not change Firebase configuration, Firestore rules, or FIREBASE_SERVICE_ACCOUNT secret.
+
+Live Firebase approval/refund was not tested from this local environment. Rejection refunds the member balance; approval only changes withdrawal status and does not transfer money automatically.
