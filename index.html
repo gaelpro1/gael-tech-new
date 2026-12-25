@@ -1677,12 +1677,13 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
                 <th>Niveau</th>
                 <th>Date d'inscription</th>
                 <th>Statut</th>
+                <th>E-mail</th>
               </tr>
             </thead>
 
             <tbody id="referralMembersTable">
               <tr>
-                <td colspan="4">
+                <td colspan="5">
                   <div class="empty-state">
                     Aucune donnée de parrainage disponible.
                   </div>
@@ -3245,7 +3246,9 @@ function extractMemberResponse(result) {
     payload.referralMembers ||
     payload.network ||
     [];
-  memberReferrals = Array.isArray(referrals) ? referrals : [];
+  memberReferrals = Array.isArray(referrals)
+    ? referrals
+    : (Array.isArray(referrals.items) ? referrals.items : []);
 
   const commissions = payload.referralCommissions ||
     payload.commissions ||

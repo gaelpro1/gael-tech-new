@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "23.3.0",
+  VERSION: "23.4.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -2144,8 +2144,36 @@ async function getMemberDashboard(request, env) {
     )
   ]);
 
-  const referrals = allReferrals.filter(
+  const referralRecords = allReferrals.filter(
     item => item.sponsorUid === uid
+  ).sort(sortNewest);
+
+  // The member dashboard expects an array of referral members. The old
+  // response returned only aggregate counts, which made the UI display 0
+  // referrals even when referral documents existed in Firestore.
+  const referrals = await Promise.all(
+    referralRecords.map(async referral => {
+      const referredUid = String(referral.referredUid || '').trim();
+      const referredDocument = referredUid
+        ? await firestoreGet(env, CONFIG.COLLECTIONS.USERS, referredUid)
+        : null;
+      const referredProfile = referredDocument?.data || {};
+      const status = String(
+        referredProfile.status || referral.status || 'pending'
+      ).toLowerCase();
+
+      return {
+        ...referral,
+        uid: referredUid,
+        name: referredProfile.fullName || referredProfile.name || 'Membre',
+        fullName: referredProfile.fullName || referredProfile.name || 'Membre',
+        email: referredProfile.email || '',
+        status,
+        accountStatus: status,
+        paymentStatus: referredProfile.paymentStatus || referral.paymentStatus || 'pending',
+        registrationStatus: referredProfile.registrationStatus || referral.registrationStatus || 'pending'
+      };
+    })
   );
 
   const commissions = allCommissions.filter(
@@ -2210,16 +2238,11 @@ async function getMemberDashboard(request, env) {
       referralEarnings
     },
 
-    referrals: {
+    referrals,
+    referralStats: {
       total: referrals.length,
-
-      active: referrals.filter(
-        item => item.status === "active"
-      ).length,
-
-      pending: referrals.filter(
-        item => item.status === "pending"
-      ).length
+      active: referrals.filter(item => item.status === "active").length,
+      pending: referrals.filter(item => item.status !== "active").length
     },
 
     tasks: {
@@ -2353,9 +2376,33 @@ async function getMemberReferrals(request, env) {
     )
   ]);
 
-  const referrals = allReferrals
+  const referralRecords = allReferrals
     .filter(item => item.sponsorUid === auth.uid)
     .sort(sortNewest);
+
+  const referrals = await Promise.all(
+    referralRecords.map(async referral => {
+      const referredUid = String(referral.referredUid || '').trim();
+      const referredDocument = referredUid
+        ? await firestoreGet(env, CONFIG.COLLECTIONS.USERS, referredUid)
+        : null;
+      const referredProfile = referredDocument?.data || {};
+      const status = String(
+        referredProfile.status || referral.status || 'pending'
+      ).toLowerCase();
+      return {
+        ...referral,
+        uid: referredUid,
+        name: referredProfile.fullName || referredProfile.name || 'Membre',
+        fullName: referredProfile.fullName || referredProfile.name || 'Membre',
+        email: referredProfile.email || '',
+        status,
+        accountStatus: status,
+        paymentStatus: referredProfile.paymentStatus || referral.paymentStatus || 'pending',
+        registrationStatus: referredProfile.registrationStatus || referral.registrationStatus || 'pending'
+      };
+    })
+  );
 
   const commissions = allCommissions
     .filter(item =>
