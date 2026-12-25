@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "23.2.0",
+  VERSION: "23.3.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -4805,7 +4805,7 @@ async function submitMemberTask(request, env) {
     taskId,
     taskTitle: task.title || task.name || "Task",
     proof,
-    rewardPoints: CONFIG.TASK_REWARD_POINTS,
+    rewardPoints: Number.isInteger(Number(task.rewardPoints)) ? Number(task.rewardPoints) : CONFIG.TASK_REWARD_POINTS,
     status: "pending",
     createdAt: now,
     updatedAt: now
@@ -4822,7 +4822,7 @@ async function submitMemberTask(request, env) {
     message: "Task submitted successfully. Awaiting admin review.",
     submissionId,
     status: "pending",
-    rewardPoints: CONFIG.TASK_REWARD_POINTS
+    rewardPoints: submission.rewardPoints
   }, 201);
 }
 
@@ -4914,7 +4914,7 @@ async function createAdminTask(request, env) {
     name: title,
     description,
     category,
-    rewardPoints: CONFIG.TASK_REWARD_POINTS,
+    rewardPoints: Number.isInteger(Number(body.rewardPoints)) && Number(body.rewardPoints) >= 0 && Number(body.rewardPoints) <= 100000 ? Number(body.rewardPoints) : CONFIG.TASK_REWARD_POINTS,
     status: "active",
     enabled: true,
     createdBy: admin.uid,
@@ -5008,6 +5008,12 @@ async function updateAdminTask(request, env, taskId) {
     }
 
     updates.category = category;
+  }
+
+  if (body.rewardPoints !== undefined) {
+    const rewardPoints = Number(body.rewardPoints);
+    if (!Number.isInteger(rewardPoints) || rewardPoints < 0 || rewardPoints > 100000) throw new APIError("Reward points must be a whole number between 0 and 100000.", 400);
+    updates.rewardPoints = rewardPoints;
   }
 
   if (body.status !== undefined) {
@@ -5127,7 +5133,9 @@ async function approveTaskSubmission(
 
   assertMemberCanTransact(user);
 
-  const points = CONFIG.TASK_REWARD_POINTS;
+  const taskDocument = submission.taskId ? await firestoreGet(env, CONFIG.COLLECTIONS.TASKS, submission.taskId) : null;
+  const configuredPoints = Number(taskDocument?.data?.rewardPoints ?? submission.rewardPoints ?? CONFIG.TASK_REWARD_POINTS);
+  const points = Number.isInteger(configuredPoints) && configuredPoints >= 0 && configuredPoints <= 100000 ? configuredPoints : CONFIG.TASK_REWARD_POINTS;
   const newBalance = getPointsBalance(user) + points;
   const now = new Date().toISOString();
 
