@@ -4757,19 +4757,19 @@ function dailyTaskDefinitions(dayKey) {
   const quiz = quizBank[dayNumber % quizBank.length];
   return [
     {
-      key: "video", title: "Regarder une vidéo éducative", category: "video",
-      description: "Regardez une vidéo publique et éducative sur la sécurité numérique ou les compétences digitales. Dans le champ de preuve, indiquez le lien public de la vidéo et résumez en quelques mots ce que vous avez appris. Une vérification humaine peut être nécessaire.",
-      verificationMode: "manual", rewardPoints: CONFIG.TASK_REWARD_POINTS
+      key: "video", title: "Leçon vidéo et compréhension", category: "video",
+      description: "Activité interne GAEL TECH : lisez la consigne éducative affichée dans cette tâche et expliquez avec vos propres mots ce que vous avez retenu. Aucun lien externe ni compte sur une autre plateforme n'est nécessaire. La réponse est vérifiée automatiquement selon les critères de complétion.",
+      verificationMode: "survey_response", minAnswerLength: 20, rewardPoints: CONFIG.TASK_REWARD_POINTS
     },
     {
-      key: "social", title: "Suivre une page éducative", category: "social",
-      description: "Suivez une page publique consacrée à l'éducation ou aux compétences numériques. Indiquez le nom de la page et son lien public, puis expliquez brièvement pourquoi vous l'avez choisie. La preuve sera examinée par l'équipe; une capture ou un lien seul ne garantit pas l'approbation.",
-      verificationMode: "manual", rewardPoints: CONFIG.TASK_REWARD_POINTS
+      key: "social", title: "Participation à la communauté GAEL TECH", category: "social",
+      description: "Activité interne GAEL TECH : rédigez un conseil utile et respectueux à destination des autres membres sur l'apprentissage numérique. Aucun abonnement à une page externe ni lien n'est demandé. La réponse est vérifiée automatiquement selon les critères de complétion.",
+      verificationMode: "survey_response", minAnswerLength: 20, rewardPoints: CONFIG.TASK_REWARD_POINTS
     },
     {
-      key: "share", title: "Partager une ressource utile", category: "social", activityType: "share",
-      description: "Partagez une ressource éducative publique avec votre communauté, si vous le souhaitez. Ajoutez le lien public du partage ou décrivez où vous l'avez partagé. La vérification reste manuelle et ne demande aucun paiement ni recrutement.",
-      verificationMode: "manual", rewardPoints: CONFIG.TASK_REWARD_POINTS
+      key: "share", title: "Partager une idée utile dans GAEL TECH", category: "social", activityType: "share",
+      description: "Activité interne GAEL TECH : partagez dans votre réponse une idée, une méthode ou une astuce numérique utile aux autres membres. Aucun partage sur un réseau social externe ni lien n'est demandé. La réponse est vérifiée automatiquement selon les critères de complétion.",
+      verificationMode: "survey_response", minAnswerLength: 20, rewardPoints: CONFIG.TASK_REWARD_POINTS
     },
     {
       key: "survey", title: "Mini-sondage du jour", category: "survey",
