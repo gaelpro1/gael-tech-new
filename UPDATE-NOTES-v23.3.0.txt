@@ -1,0 +1,27 @@
+GAEL TECH v23.3.0 — ADMIN PANEL IMPROVEMENTS
+
+Implemented:
+- Financial reports display FC rather than USD.
+- Financial summaries separate pending, settled, rejected and other statuses.
+- Added date-range filtering for report summaries.
+- Added a potential duplicate payment-reference review table across deposits, withdrawals and registration payments.
+- Task creation and editing now support configurable entertainment-point rewards (0–100,000 whole points).
+- New task submissions snapshot the configured task reward; approval awards the task's configured points rather than always using the global default.
+- Support ticket inbox now offers priority changes (normal / urgent) alongside status and reply controls.
+- Activity logs now support text search and date-range filters.
+- Staff management now displays returned attendance history records.
+- System diagnostics now combine API health with authenticated read-only Firestore collection counts and platform settings.
+
+Important limitations:
+- Financial reports are summaries of platform records, not independent mobile-money settlement confirmation, bank reconciliation or profit accounting.
+- Duplicate-reference matches are warnings for manual review, not proof of duplicate payment or fraud.
+- Date filters affect report summaries and duplicate-reference review; CSV export buttons export the loaded datasets.
+- Notifications do not expose per-recipient delivery/read receipts unless those records are actually stored by the platform; no synthetic read statistics are shown.
+- Staff attendance detail depends on attendance fields already stored in Firestore. No historical attendance is invented.
+- Firebase/Cloudflare live transactions were not tested in this local build.
+
+Deployment:
+1. Upload the contents of GAEL-TECH-2.0 to the GitHub Pages repository root.
+2. Deploy the included worker.js to the existing Cloudflare Worker.
+3. Keep all existing Cloudflare secrets and Firebase configuration unchanged.
+4. Test task creation, task submission and approval with a test account before using custom reward values in production.

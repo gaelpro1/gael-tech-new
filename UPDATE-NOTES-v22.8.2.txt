@@ -1,0 +1,10 @@
+GAEL TECH v22.8.2 – Tableau de bord du personnel en français
+
+- Traduction en français de l’interface du tableau de bord du personnel.
+- Traduction des espaces Finances, Assistance, Opérations et Technique, des responsabilités, boutons, messages et rubriques.
+- Langue du document définie sur français (fr).
+- Les contrôles d’accès, les rôles, les appels API et les règles de sécurité sont conservés.
+
+Installation : téléversez les fichiers du dossier GAEL-TECH-2.0 à la racine du dépôt GitHub et déployez worker.js sur le Worker Cloudflare existant. Conservez tous les secrets Cloudflare actuels.
+
+Vérifications locales uniquement : intégrité ZIP et syntaxe JavaScript intégrée. Les tests réels avec Firebase et Cloudflare restent à effectuer après déploiement.

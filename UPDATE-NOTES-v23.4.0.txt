@@ -1,0 +1,24 @@
+GAEL TECH v23.4.0 — Referral Dashboard Fix
+
+FIXED
+- Corrected the member dashboard referral response: it previously returned referral totals as an object while the frontend expected a list, causing the referral cards and network table to show zero even when referral records existed.
+- The Worker now returns the sponsor’s referral records as an array and includes the referred member’s display name, email, account status, payment status, and registration status.
+- Added separate referralStats totals to the dashboard response for compatibility and diagnostics.
+- Applied the same member-detail enrichment to GET /member/referrals.
+- Corrected the referral network table to display five columns, including email.
+- Preserved mandatory valid referral codes and the existing commission schedule (Level 1: 1,500 FC; Level 2: 750 FC; Level 3: 300 FC).
+- No email verification, SMS verification, or OTP was added.
+
+VALIDATION
+- Worker JavaScript syntax check passed.
+- All inline scripts in index.html passed Node syntax checks.
+- Local Worker smoke tests passed (authentication/CORS/health route checks only).
+- ZIP integrity check passed.
+
+IMPORTANT LIMITATION
+No live Firebase or Cloudflare integration test was possible here. After deployment, sign in with a sponsor account that has referrals and verify the totals, member list, active/pending statuses, and commission history against the Firestore records. Existing commission amounts and records were not altered by this update.
+
+DEPLOYMENT
+- Upload the ZIP contents from GAEL-TECH-2.0 to the GitHub Pages repository root.
+- Deploy the included worker.js to the existing Cloudflare Worker.
+- Keep existing Cloudflare secrets and Firebase settings unchanged.

@@ -1,0 +1,17 @@
+GAEL TECH v23.0.0 — ADMIN STAFF CONTROL & MONITORING
+
+Added:
+- Owner-only staff monitoring API: /api/admin/staff/monitor.
+- Admin task assignment API: /api/admin/staff/tasks.
+- Staff verification status is recorded only after the staff member authenticates with Firebase emailVerified=true through /api/staff/me.
+- Admin Staff Management now shows verification state, active state, task totals/completions, attendance count and last known activity.
+- Admin can assign a task and optional due date to an active staff member.
+- Admin can review all staff tasks and distinguish manager-assigned tasks from self-reported tasks.
+- All staff management and task assignment endpoints enforce owner-only access server-side.
+
+Important:
+- Admin cannot mark an email verified manually; Firebase Authentication must confirm it.
+- Staff must create their own Firebase account and verify their email before the dashboard is accessible.
+- Monitoring reflects records the platform actually stores; it is not proof of off-platform work.
+- Keep FIREBASE_SERVICE_ACCOUNT and all Cloudflare secrets unchanged.
+- Deploy all frontend files and worker.js. Live Firebase/Cloudflare integration testing remains required.

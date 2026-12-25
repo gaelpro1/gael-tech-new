@@ -1,0 +1,21 @@
+GAEL TECH v23.2.0 — Member Dashboard Improvements
+
+Changes
+- Removed member-dashboard email verification status, resend-verification button, and related client-side verification-email sending code, as requested.
+- Kept the last-login display and secure password-change flow (current-password reauthentication, minimum 10 characters, reject unchanged password, refresh Firebase token).
+- Added a per-transaction printable detail from the member wallet. The printout clearly identifies itself as a member-account record summary, not independent proof of payment.
+- Improved wallet transaction status presentation and added a dedicated action column.
+- Updated Cloudflare Worker API version identifier to 23.2.0.
+
+Preserved
+- No SMS verification or numeric OTP feature was added.
+- Existing member authentication, referral-code requirements, payment flows, staff email-verification requirements, Firebase configuration, Firestore rules, and Cloudflare secrets are unchanged.
+- No member balances or financial records were modified.
+
+Deployment
+1. Extract this ZIP and upload all files inside GAEL-TECH-2.0 to the GitHub repository root.
+2. Deploy the included worker.js to the existing Cloudflare Worker.
+3. Keep FIREBASE_SERVICE_ACCOUNT and all existing secrets unchanged.
+
+Validation note
+Local syntax and archive checks only. No live Firebase, Cloudflare, payment, or withdrawal transactions were performed.

@@ -1,0 +1,15 @@
+GAEL TECH v22.8.1 — ROLE-BASED STAFF DASHBOARDS
+
+- Added authenticated GET /api/staff/me. It resolves staff access from the server-side admin_staff record and verified Firebase identity.
+- Login and member-dashboard startup redirect active staff accounts to staff-dashboard.html before member dashboard data is loaded.
+- Added separate responsive staff dashboard views for the existing supported permission groups: Finance, Support, Operations and Technical.
+- Owner account continues to open admin.html. Non-staff accounts continue through the normal member access flow.
+- Existing referral, member, payment and worker secrets/configuration are preserved.
+
+Deployment:
+1. Upload all files in this folder to the GitHub Pages repository root.
+2. Deploy the included worker.js to the existing Cloudflare Worker.
+3. Keep FIREBASE_SERVICE_ACCOUNT and all existing Cloudflare secrets unchanged.
+4. Test with one Firebase account per staff role; each account must have a verified email and an active admin_staff record.
+
+Important: The staff dashboard is a role-specific landing/workspace. Existing admin work pages remain protected by server-side role checks. The current backend supports four permission groups (finance, support, operations, technical); other recruitment job titles should be mapped to an approved permission group only after reviewing their access needs.

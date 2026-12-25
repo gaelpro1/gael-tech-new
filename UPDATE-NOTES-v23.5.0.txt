@@ -1,0 +1,20 @@
+GAEL TECH v23.5.0 — Registration payment screenshot proof
+
+Changes
+- Replaced the registration transaction-reference input with a required payment screenshot upload.
+- Member enters payer full name and mobile-money phone number; selected payment method remains recorded.
+- Screenshot accepts JPG/JPEG or PNG up to 5 MB.
+- Uploads to Firebase Storage path registration-payment-proofs/{uid}/...
+- Worker validates payer name/phone, Firebase Storage URL and that the proof object path belongs to the authenticated member.
+- Admin registration payment table now shows payer phone and a View proof link; payment details modal also links to the screenshot.
+- Existing approve/reject endpoints and atomic member activation logic are preserved. Historical payment records remain visible; older records may have a transaction reference instead of a screenshot.
+
+Required deployment steps
+1. Publish all website files to the existing hosting repository / Cloudflare Pages project.
+2. Deploy worker.js to the existing Cloudflare Worker. Keep all existing secrets unchanged.
+3. Publish the included firebase.storage.rules to Firebase Storage Rules. This is required for secure screenshot upload and administrator review.
+4. Test using a real member test account and a non-financial test image. Confirm the screenshot appears in Admin > Registration Payments before testing approval.
+
+Limits and verification
+- Local syntax checks and smoke tests do not verify live Firebase Storage, Firestore, Cloudflare deployment or real mobile-money settlement.
+- A screenshot is evidence for manual review, not automatic proof that funds were received. Administrators must verify the transfer independently before approval.

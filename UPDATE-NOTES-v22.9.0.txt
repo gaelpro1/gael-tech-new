@@ -1,0 +1,9 @@
+GAEL TECH v22.9.0 — Espace du personnel enrichi
+
+Ajouts : statistiques personnelles, tâches personnelles avec statuts, pointage arrivée/départ, fil de communication interne, historique récent lorsque disponible, profil connecté.
+
+Sécurité : chaque tâche et pointage est associé à l’adresse e-mail authentifiée. Un membre du personnel ne peut modifier que ses propres tâches. Les opérations sont contrôlées côté Worker. Les collections Firestore utilisées sont staff_tasks, staff_attendance et staff_messages.
+
+Déploiement : remplacer les fichiers du site par le contenu de cette archive et déployer worker.js dans le Worker Cloudflare existant. Conserver FIREBASE_SERVICE_ACCOUNT et les autres secrets. Aucun secret n’est inclus dans cette archive.
+
+Limites : les tâches ajoutées ici sont des tâches personnelles déclarées par l’employé, pas des affectations faites par le manager. Le fil est partagé entre les employés actifs et n’est pas un canal privé. Les annonces officielles, messagerie privée, demandes de congé, planification des horaires et rapports de performance manager restent à développer. Les données doivent être validées en environnement réel après déploiement.

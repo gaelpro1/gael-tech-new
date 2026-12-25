@@ -1,0 +1,25 @@
+GAEL TECH v23.1.0 — MEMBER DASHBOARD PROFESSIONAL & SECURITY UPDATE
+
+Included:
+- French member-area branding.
+- Account security panel shows Firebase email-verification status.
+- Member can request a Firebase verification email from the profile page.
+- Shows the current Firebase account's last sign-in timestamp when available.
+- Password change requires re-authentication with the current password.
+- Password change requires at least 10 characters and rejects reuse of the current password.
+- Worker response hardening headers: frame protection, no-sniff, referrer policy,
+  restricted browser permissions, HSTS, and no-store caching.
+- Existing member functions, referral requirements, payment flows, staff roles,
+  and Firebase configuration are preserved.
+
+Deployment:
+1. Upload all files in GAEL-TECH-2.0 to the GitHub repository root.
+2. Deploy the included worker.js to the existing Cloudflare Worker.
+3. Keep FIREBASE_SERVICE_ACCOUNT and all existing Cloudflare secrets unchanged.
+4. Do not change Firestore or Storage rules as part of this update.
+
+Validation:
+- ZIP integrity checked by generation workflow.
+- Live Firebase/Cloudflare end-to-end testing is still required.
+- Email verification delivery depends on Firebase Authentication email-template
+  and authorized-domain configuration.
