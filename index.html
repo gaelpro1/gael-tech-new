@@ -1095,7 +1095,7 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
       <div class="brand-logo">GT</div>
       <div>
         <div class="brand-name">GAEL TECH</div>
-        <div class="brand-subtitle">Member Dashboard</div>
+        <div class="brand-subtitle">Espace membre sécurisé</div>
       </div>
     </div>
 
@@ -1425,6 +1425,7 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
                 <th>Montant</th>
                 <th>Statut</th>
                 <th>Date</th>
+                <th>Détail</th>
               </tr>
             </thead>
 
@@ -2395,13 +2396,14 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
                 <th>Montant</th>
                 <th>Statut</th>
                 <th>Date</th>
+                <th>Détail</th>
               </tr>
             </thead>
 
             <tbody id="walletTransactions">
 
               <tr>
-                <td colspan="5">
+                <td colspan="6">
                   <div class="empty-state">
                     Aucune transaction disponible.
                   </div>
@@ -2878,10 +2880,14 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
         </div>
         <div class="content-card" style="margin-top:18px;padding:22px;background:#fbfcff">
           <h3 style="margin-bottom:8px">Sécurité du compte</h3>
-          <p style="color:#64748b;margin-bottom:14px">Changez votre mot de passe après avoir confirmé votre identité.</p>
+          <p style="color:#64748b;margin-bottom:14px">Protégez l'accès à votre compte et mettez à jour votre mot de passe régulièrement.</p>
+          <div class="profile-details" style="margin-bottom:16px">
+            <div class="profile-field"><span>Dernière connexion</span><strong id="lastSignInAt">—</strong></div>
+          </div>
+          <p style="color:#64748b;margin:14px 0">Pour changer votre mot de passe, confirmez votre mot de passe actuel. Utilisez un mot de passe unique d'au moins 10 caractères.</p>
           <form id="passwordChangeForm" class="form-grid">
             <div class="form-group"><label for="currentPassword">Mot de passe actuel</label><input class="form-control" id="currentPassword" type="password" autocomplete="current-password" required></div>
-            <div class="form-group"><label for="newPassword">Nouveau mot de passe</label><input class="form-control" id="newPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+            <div class="form-group"><label for="newPassword">Nouveau mot de passe</label><input class="form-control" id="newPassword" type="password" minlength="10" autocomplete="new-password" required></div>
             <div class="form-group" style="grid-column:1/-1"><button class="btn btn-light" id="changePasswordButton" type="submit">Changer le mot de passe</button></div>
           </form>
           <div id="passwordChangeMessage" class="message-box" role="status" aria-live="polite"></div>
@@ -4255,8 +4261,8 @@ function renderWalletTransactions() {
 
   const transactions = getActivityList();
 
-  if (!transactions.length) { table.innerHTML = '<tr><td colspan="5">Aucune transaction disponible.</td></tr>'; return; }
-  table.innerHTML = transactions.map(item => `<tr><td>${escapeHTML(item.reference||item.transactionId||item.id||"—")}</td><td>${escapeHTML(item.description || item.title || item.type || "Transaction")}</td><td>${escapeHTML(formatFC(item.amountFc ?? item.amount ?? 0))}</td><td>${escapeHTML(getStatusLabel(item.status))}</td><td>${escapeHTML(formatDate(item.createdAt || item.date))}</td></tr>`).join("");
+  if (!transactions.length) { table.innerHTML = '<tr><td colspan="6">Aucune transaction disponible.</td></tr>'; return; }
+  table.innerHTML = transactions.map((item,index) => `<tr><td>${escapeHTML(item.reference||item.transactionId||item.id||"—")}</td><td>${escapeHTML(item.description || item.title || item.type || "Transaction")}</td><td>${escapeHTML(formatFC(item.amountFc ?? item.amount ?? 0))}</td><td><span class="status status-neutral">${escapeHTML(getStatusLabel(item.status))}</span></td><td>${escapeHTML(formatDate(item.createdAt || item.date))}</td><td><button type="button" class="btn btn-light btn-sm" data-print-wallet-receipt="${index}">Imprimer</button></td></tr>`).join("");
   const trend=byId("walletTrend"); if(trend){const recent=transactions.slice(0,5);trend.innerHTML=recent.map(x=>`<div class="stat-card"><div class="stat-label">${escapeHTML(x.description||x.type||"Mouvement")}</div><div class="stat-value">${escapeHTML(formatFC(x.amountFc??x.amount??0))}</div><small>${escapeHTML(formatDate(x.createdAt||x.date))}</small></div>`).join("");}
 }
 
@@ -4659,6 +4665,25 @@ byId("markAllNotificationsRead")?.addEventListener("click",async()=>{
 function walletRows(){return getActivityList().map(x=>({reference:x.reference||x.transactionId||x.id||"",type:x.description||x.title||x.type||"Transaction",amount:x.amountFc??x.amount??0,status:x.status||"—",date:x.createdAt||x.date||""}));}
 byId("exportWalletButton")?.addEventListener("click",()=>{const rows=walletRows();const csv=[['Reference','Type','Amount FC','Status','Date'],...rows.map(x=>[x.reference,x.type,x.amount,x.status,x.date])].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='gael-tech-releve-portefeuille.csv';a.click();URL.revokeObjectURL(a.href);});
 byId("printWalletButton")?.addEventListener("click",()=>window.print());
+byId("walletTransactions")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-print-wallet-receipt]");
+  if (!button) return;
+  const item = getActivityList()[Number(button.dataset.printWalletReceipt)];
+  if (!item) return;
+  const fields = [
+    ["Référence", item.reference || item.transactionId || item.id || "—"],
+    ["Opération", item.description || item.title || item.type || "Transaction"],
+    ["Montant", formatFC(item.amountFc ?? item.amount ?? 0)],
+    ["Statut", getStatusLabel(item.status)],
+    ["Date", formatDate(item.createdAt || item.date)]
+  ];
+  const rows = fields.map(([label,value]) => `<tr><th>${escapeHTML(label)}</th><td>${escapeHTML(value)}</td></tr>`).join("");
+  const win = window.open("", "_blank", "width=720,height=650");
+  if (!win) { alert("Autorisez les fenêtres contextuelles pour imprimer ce détail."); return; }
+  win.opener = null;
+  win.document.write(`<!doctype html><html lang="fr"><meta charset="utf-8"><title>Détail de transaction GAEL TECH</title><style>body{font:15px Arial,sans-serif;padding:32px;color:#172033}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:13px;border:1px solid #dce2ee}th{width:34%;background:#f5f7fb}.note{margin-top:24px;color:#64748b;font-size:12px}</style><h1>GAEL TECH — Détail de transaction</h1><p>Document récapitulatif généré depuis votre espace membre.</p><table>${rows}</table><p class="note">Ce document est un récapitulatif de l'enregistrement affiché dans votre compte. Il ne constitue pas une confirmation de paiement indépendante.</p><script>window.onload=()=>window.print()<\/script></html>`);
+  win.document.close();
+});
 
 byId("refreshDepositsButton")?.addEventListener("click", loadDeposits);
 byId("refreshNotificationsButton")?.addEventListener("click", loadNotifications);
@@ -4705,16 +4730,26 @@ byId("passwordChangeForm")?.addEventListener("submit",async event=>{
   event.preventDefault(); const button=byId("changePasswordButton"); button.disabled=true;
   try{
     const oldPassword=byId("currentPassword").value; const newPassword=byId("newPassword").value;
-    if(newPassword.length<8) throw new Error("Le nouveau mot de passe doit contenir au moins 8 caractères.");
+    if(newPassword.length<10) throw new Error("Le nouveau mot de passe doit contenir au moins 10 caractères.");
+    if(newPassword===oldPassword) throw new Error("Choisissez un nouveau mot de passe différent de l'ancien.");
     const credential=firebase.auth.EmailAuthProvider.credential(currentUser.email,oldPassword);
     await currentUser.reauthenticateWithCredential(credential);
     await currentUser.updatePassword(newPassword);
-    event.target.reset(); showMessage("passwordChangeMessage","Votre mot de passe a été changé avec succès.","success");
+    await currentUser.getIdToken(true);
+    event.target.reset(); showMessage("passwordChangeMessage","Votre mot de passe a été changé avec succès. Votre session actuelle reste sécurisée.","success");
   }catch(error){const msg=error.code==="auth/wrong-password"||error.code==="auth/invalid-credential"?"Le mot de passe actuel est incorrect.":(error.message||"Impossible de modifier le mot de passe.");showMessage("passwordChangeMessage",msg,"error");}
   finally{button.disabled=false;}
 });
+function renderAccountSecurityStatus() {
+  const lastSignIn = byId("lastSignInAt");
+  if (lastSignIn) {
+    const stamp = currentUser?.metadata?.lastSignInTime;
+    lastSignIn.textContent = stamp ? formatDate(stamp) : "Information indisponible";
+  }
+}
+
 const priorRenderMemberProfile=renderMemberProfile;
-renderMemberProfile=function(){priorRenderMemberProfile();populateProfileEditor();};
+renderMemberProfile=function(){priorRenderMemberProfile();populateProfileEditor();renderAccountSecurityStatus();};
 
 // ================================================
 // INITIAL PAGE

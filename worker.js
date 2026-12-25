@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "22.9.0",
+  VERSION: "23.2.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -6243,6 +6243,10 @@ var worker_default = {
       }
 
       headers.set("X-Content-Type-Options", "nosniff");
+      headers.set("X-Frame-Options", "DENY");
+      headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+      headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+      headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
       headers.set("Cache-Control", "no-store");
 
       return new Response(response.body, {
@@ -6268,7 +6272,11 @@ var worker_default = {
       const headers = new Headers({
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff"
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
       });
 
       const cors = getCORSHeaders(request);
