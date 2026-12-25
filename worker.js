@@ -363,11 +363,14 @@ async function authenticateMember(request, env) {
 }
 
 const STAFF_ROLE_PERMISSIONS = Object.freeze({
-  finance: ["/api/admin/dashboard", "/api/admin/overview", "/api/admin/registration-payments", "/api/admin/deposits", "/api/admin/withdrawals", "/api/admin/transactions"],
+  finance: ["/api/admin/dashboard", "/api/admin/overview", "/api/admin/registration-payments", "/api/admin/withdrawals", "/api/admin/transactions"],
   support: ["/api/admin/dashboard", "/api/admin/overview", "/api/admin/support-tickets", "/api/admin/notifications"],
   operations: ["/api/admin/dashboard", "/api/admin/overview", "/api/admin/referrals", "/api/admin/tasks", "/api/admin/task-submissions", "/api/admin/users"],
   technical: ["/api/admin/dashboard", "/api/admin/overview", "/api/admin/system", "/api/admin/activity-logs"],
-  general_manager: ["/api/admin/dashboard", "/api/admin/overview"]
+  general_manager: ["/api/admin/dashboard", "/api/admin/overview"],
+  human_resources: ["/api/admin/dashboard", "/api/admin/overview"],
+  marketing: ["/api/admin/dashboard", "/api/admin/overview"],
+  audit: ["/api/admin/dashboard", "/api/admin/overview", "/api/admin/activity-logs"]
 });
 
 async function authenticateAdmin(request, env) {
