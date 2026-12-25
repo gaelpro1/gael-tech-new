@@ -1,0 +1,11 @@
+GAEL TECH v22.5.1 - Member Dashboard Funding Transparency
+
+- Added a funding-transparency notice to the member dashboard overview.
+- Clearly states that the platform has not yet publicly detailed the precise funding source or allocation for commissions and task rewards.
+- Explains the platform's transparency commitments and reminds members that rewards are conditional and no income is guaranteed.
+- No payment, referral, balance, authentication, Firebase, Worker, or security logic was changed.
+
+Deployment:
+- Publish the contents of GAEL-TECH-2.0 to the existing GitHub Pages repository, replacing the corresponding files.
+- No Cloudflare Worker redeployment is required for this dashboard-only change.
+- This update changes the ZIP/source files only; it does not publish the website automatically.
