@@ -6,3 +6,7 @@ workers_dev = true
 [vars]
 # Keep non-secret configuration in worker.js. Never put service-account
 # private keys or Firebase service-account JSON in this file.
+
+# Daily task generation at 00:00 Africa/Kinshasa (UTC+2).
+[triggers]
+crons = ["0 22 * * *"]

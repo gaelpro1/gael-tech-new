@@ -1,0 +1,27 @@
+PASS health: expected 200, got 200
+PASS member dashboard requires login: expected 401, got 401
+PASS member registration requires login: expected 401, got 401
+PASS registration payment requires login: expected 401, got 401
+PASS member tasks require login: expected 401, got 401
+PASS member task submit requires login: expected 401, got 401
+PASS member withdrawals require login: expected 401, got 401
+PASS member support tickets require login: expected 401, got 401
+PASS member support ticket creation requires login: expected 401, got 401
+PASS member support ticket reply requires login: expected 401, got 401
+PASS admin overview requires login: expected 401, got 401
+PASS admin users require login: expected 401, got 401
+PASS admin user status requires login: expected 401, got 401
+PASS admin registration payments require login: expected 401, got 401
+PASS admin registration approval requires login: expected 401, got 401
+PASS admin deposits require login: expected 401, got 401
+PASS admin deposit approval requires login: expected 401, got 401
+PASS admin withdrawals require login: expected 401, got 401
+PASS admin withdrawal approval requires login: expected 401, got 401
+PASS admin transactions require login: expected 401, got 401
+PASS admin referrals require login: expected 401, got 401
+PASS admin support inbox requires login: expected 401, got 401
+PASS admin support reply requires login: expected 401, got 401
+PASS allowed-origin CORS preflight
+PASS untrusted-origin CORS preflight blocked
+
+All 25 local smoke tests passed.

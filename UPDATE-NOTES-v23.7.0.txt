@@ -1,0 +1,16 @@
+GAEL TECH v23.7.0 — AUTOMATIC DAILY TASKS
+
+- Daily task generation is scheduled for 00:00 Africa/Kinshasa (UTC+2), using a Cloudflare Worker Cron Trigger (22:00 UTC).
+- The member tasks endpoint also ensures the current day's tasks exist, so generation can recover if the first scheduled run is missed.
+- Five daily task activities are created: educational video, follow an educational social page, share an educational resource, mini-survey, and a digital-safety learning challenge.
+- The existing daily limit remains three submissions per member.
+- Survey responses are automatically checked for the required minimum length; educational challenge answers are checked against the server-side answer. Successful checks award entertainment points immediately.
+- Video, follow, and share evidence stays pending for staff/admin review. A URL or screenshot alone is not treated as reliable automatic proof.
+- Old auto-generated daily tasks are deactivated, and members only see the current day's auto-generated tasks.
+- Rewards remain entertainment points, not FC, cash, or withdrawable funds. Default reward remains 50 points per task.
+
+IMPORTANT DEPLOYMENT
+- Upload the website files to the GitHub Pages repository.
+- Deploy worker.js and wrangler.toml to the existing Cloudflare Worker separately.
+- Confirm the Cron Trigger is visible in Cloudflare after deployment.
+- This package was checked with JavaScript syntax checks and the local 25-case Worker smoke test. It was not connected to live Firebase/Cloudflare during testing; live scheduled execution and Firestore writes still need deployment verification.

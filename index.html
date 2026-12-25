@@ -1707,8 +1707,7 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
         <div>
           <h2>Mes tâches</h2>
           <p>
-            Découvrez les campagnes disponibles, suivez leurs
-            consignes et envoyez une preuve de réalisation.
+            De nouvelles tâches sont générées automatiquement chaque jour à minuit (heure de la RDC). Choisissez jusqu'à trois tâches et suivez leurs consignes.
           </p>
         </div>
 
@@ -1744,7 +1743,7 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
           <div>
             <h3 class="card-title">Votre limite quotidienne</h3>
             <p class="card-description">
-              Les récompenses sont accordées après validation par l'administration.
+              Les sondages et défis éducatifs peuvent être validés automatiquement. Les preuves vidéo et réseaux sociaux restent vérifiées par l'équipe.
             </p>
           </div>
 
@@ -3815,6 +3814,7 @@ function getTaskCategory(task) {
   if (value.includes("video")) return "video";
   if (value.includes("social") || value.includes("network")) return "social";
   if (value.includes("survey") || value.includes("sondage")) return "survey";
+  if (value.includes("share") || value.includes("partage")) return "social";
 
   return "daily";
 }
@@ -3873,9 +3873,10 @@ function renderTasks() {
           <p>${escapeHTML(getTaskDescription(task))}</p>
 
           <p><strong>Récompense :</strong> ${escapeHTML(task.rewardPoints || 50)} points bonus</p>
+          <p class="card-description"><strong>Vérification :</strong> ${task.verification?.type === "quiz" || task.verification?.type === "survey_response" ? "Automatique" : "Par l'équipe GAEL TECH"}</p>
 
           <form class="task-submit-form" data-task-index="${index}">
-            <label for="taskProof${index}">Preuve ou commentaire</label>
+            <label for="taskProof${index}">${task.verification?.type === "quiz" ? "Votre réponse (A, B ou C)" : task.verification?.type === "survey_response" ? "Votre réponse au sondage" : "Preuve ou commentaire"}</label>
 
             <textarea
               id="taskProof${index}"
