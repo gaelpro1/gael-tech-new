@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "22.8.1",
+  VERSION: "22.9.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -407,10 +407,43 @@ async function createAdminStaff(request, env) {
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new APIError(400, "Enter a valid staff email address.");
   if (email === normalizeEmail(CONFIG.ADMIN_EMAIL)) throw new APIError(400, "The owner account cannot be added as staff.");
   if (!Object.prototype.hasOwnProperty.call(STAFF_ROLE_PERMISSIONS, role)) throw new APIError(400, "Choose a valid staff role.");
-  const record = { email, name, role, active: true, createdAt: new Date().toISOString(), createdBy: actor.email, updatedAt: new Date().toISOString() };
+  const record = { email, name, role, active: true, emailVerified: false, emailVerifiedAt: null, createdAt: new Date().toISOString(), createdBy: actor.email, updatedAt: new Date().toISOString() };
   await firestoreSafeCreate(env, "admin_staff", email, record);
   await createAdminLog(env, actor.uid, "staff_created", email, { role, name, actorEmail: actor.email });
   return jsonResponse({ success: true, staff: record }, 201);
+}
+
+async function getAdminStaffMonitor(request, env) {
+  const actor = await getFirebaseIdentity(request, env);
+  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL)) throw new APIError(403, "Only the platform owner can monitor staff.");
+  const [staff, tasks, attendance, messages, logs] = await Promise.all([
+    firestoreList(env, "admin_staff", 500), firestoreGetAll(env, "staff_tasks"),
+    firestoreGetAll(env, "staff_attendance"), firestoreGetAll(env, "staff_messages"),
+    firestoreGetAll(env, "admin_activity_logs").catch(() => [])
+  ]);
+  const members = staff.map(({_updateTime, ...s}) => {
+    const email = String(s.email || "").toLowerCase();
+    const ownTasks = tasks.filter(t => String(t.staffEmail || "").toLowerCase() === email);
+    const ownAttendance = attendance.filter(x => String(x.staffEmail || "").toLowerCase() === email);
+    const ownMessages = messages.filter(x => String(x.staffEmail || "").toLowerCase() === email);
+    const ownLogs = logs.filter(x => String(x.actorEmail || x.actor || "").toLowerCase() === email);
+    return {...s, monitor:{totalTasks:ownTasks.length, pendingTasks:ownTasks.filter(t=>t.status!=="completed").length, completedTasks:ownTasks.filter(t=>t.status==="completed").length, attendanceDays:ownAttendance.length, messages:ownMessages.length, lastActivity:ownLogs.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""))[0]?.createdAt || s.lastLoginAt || null}};
+  });
+  return jsonResponse({success:true,staff:members,tasks:tasks.sort((a,b)=>(b.updatedAt||b.createdAt||"").localeCompare(a.updatedAt||a.createdAt||"")).slice(0,300),attendance:attendance.sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||"")).slice(0,300)});
+}
+async function assignAdminStaffTask(request, env) {
+  const actor = await getFirebaseIdentity(request, env);
+  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL)) throw new APIError(403, "Only the platform owner can assign staff tasks.");
+  const b = await readJSON(request); const email = normalizeEmail(b.staffEmail);
+  const staff = await firestoreGet(env, "admin_staff", email);
+  if (!staff || staff.data?.active !== true) throw new APIError(404, "An active staff account is required.");
+  const title = String(b.title||"").trim().slice(0,120), details = String(b.details||"").trim().slice(0,1000);
+  if (!title) throw new APIError(400, "Task title is required.");
+  const now = new Date().toISOString(), id = crypto.randomUUID();
+  const task = {id,title,details,status:"pending",staffEmail:email,staffName:staff.data.name||email,assignedBy:actor.email,assignedAt:now,createdAt:now,updatedAt:now,source:"admin_assignment",dueDate:String(b.dueDate||"").slice(0,10)||null};
+  await firestoreSafeCreate(env,"staff_tasks",id,task);
+  await createAdminLog(env,actor.uid,"staff_task_assigned",email,{taskId:id,title,assignedBy:actor.email});
+  return jsonResponse({success:true,task},201);
 }
 
 async function updateAdminStaff(request, env, email) {
@@ -5534,7 +5567,8 @@ async function handleAPI(request, env) {
 
   if (
     path.startsWith("/admin/") ||
-    path.startsWith("/member/")
+    path.startsWith("/member/") ||
+    path.startsWith("/staff/")
   ) {
     path = "/api" + path;
   }
@@ -5744,7 +5778,61 @@ async function handleAPI(request, env) {
     return updateAdminSupportTicket(request, env, adminSupportTicketId);
   }
 
-  /* STAFF SELF-SERVICE IDENTITY — used to route staff away from the member dashboard. */
+  
+/* STAFF SELF-SERVICE WORKSPACE — each record is scoped to the authenticated staff email. */
+async function authenticateStaffSelf(request, env) {
+  const identity = await getFirebaseIdentity(request, env);
+  if (!identity.emailVerified) throw new APIError(403, "Verify your email address first.");
+  if (identity.email === normalizeEmail(CONFIG.ADMIN_EMAIL)) return { ...identity, isOwner: true, name: "GAEL TECH Founder", role: "owner" };
+  const rec = await firestoreGet(env, "admin_staff", identity.email);
+  if (!rec || rec.data?.active !== true) throw new APIError(403, "Active staff access is required.");
+  const role = String(rec.data.role || "");
+  if (!Object.prototype.hasOwnProperty.call(STAFF_ROLE_PERMISSIONS, role)) throw new APIError(403, "Staff role is not configured.");
+  return { ...identity, name: rec.data.name || identity.email, role };
+}
+async function getStaffWorkspace(request, env) {
+  const s = await authenticateStaffSelf(request, env);
+  const [tasks, attendance, messages, activity] = await Promise.all([
+    firestoreGetAll(env, "staff_tasks"), firestoreGetAll(env, "staff_attendance"),
+    firestoreGetAll(env, "staff_messages"), firestoreGetAll(env, "admin_activity_logs").catch(()=>[])
+  ]);
+  const mine = tasks.filter(x => x.staffEmail === s.email).sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
+  const myAttendance = attendance.filter(x => x.staffEmail === s.email).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""));
+  const feed = messages.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")).slice(0,50);
+  const myActivity = activity.filter(x => x.actorEmail === s.email || x.actor === s.email).sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")).slice(0,20);
+  return jsonResponse({ success:true, profile:{name:s.name,email:s.email,role:s.role}, tasks:mine, attendance:myAttendance.slice(0,30), messages:feed, activity:myActivity,
+    stats:{totalTasks:mine.length,completedTasks:mine.filter(x=>x.status==="completed").length,pendingTasks:mine.filter(x=>x.status!=="completed").length,attendanceDays:myAttendance.length} });
+}
+async function createStaffTask(request, env) {
+  const s=await authenticateStaffSelf(request,env); const b=await readJSON(request);
+  const title=String(b.title||"").trim().slice(0,120); const details=String(b.details||"").trim().slice(0,1000);
+  if(!title) throw new APIError(400,"Task title is required.");
+  const id=crypto.randomUUID(); const now=new Date().toISOString();
+  const doc={id,title,details,status:"pending",staffEmail:s.email,staffName:s.name,createdAt:now,updatedAt:now,source:"staff_self_report"};
+  await firestoreSafeCreate(env,"staff_tasks",id,doc); return jsonResponse({success:true,task:doc},201);
+}
+async function updateStaffTask(request, env, id) {
+  const s=await authenticateStaffSelf(request,env); const cur=await firestoreGet(env,"staff_tasks",id);
+  if(!cur || cur.data.staffEmail!==s.email) throw new APIError(404,"Task not found.");
+  const b=await readJSON(request); const status=String(b.status||"");
+  if(!["pending","in_progress","completed"].includes(status)) throw new APIError(400,"Invalid task status.");
+  const updates={status,updatedAt:new Date().toISOString()};
+  await firestoreUpdate(env,"staff_tasks",id,updates,cur.updateTime); return jsonResponse({success:true,id,...updates});
+}
+async function recordStaffAttendance(request, env) {
+  const s=await authenticateStaffSelf(request,env); const b=await readJSON(request); const action=String(b.action||"");
+  if(!["check_in","check_out"].includes(action)) throw new APIError(400,"Invalid attendance action.");
+  const day=new Date().toISOString().slice(0,10); const id=encodeURIComponent(s.email+"_"+day); const cur=await firestoreGet(env,"staff_attendance",id); const now=new Date().toISOString();
+  const old=cur?.data||{}; if(action==="check_in" && old.checkIn) throw new APIError(409,"You have already checked in today.");
+  if(action==="check_out" && !old.checkIn) throw new APIError(409,"Check in before checking out."); if(action==="check_out" && old.checkOut) throw new APIError(409,"You have already checked out today.");
+  const doc={...old,id,staffEmail:s.email,staffName:s.name,date:day,checkIn:action==="check_in"?now:old.checkIn,checkOut:action==="check_out"?now:(old.checkOut||null),updatedAt:now};
+  if(cur) await firestoreUpdate(env,"staff_attendance",id,doc,cur.updateTime); else await firestoreSafeCreate(env,"staff_attendance",id,doc);
+  return jsonResponse({success:true,attendance:doc});
+}
+async function getStaffMessages(request, env) { const s=await authenticateStaffSelf(request,env); const all=await firestoreGetAll(env,"staff_messages"); return jsonResponse({success:true,messages:all.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")).slice(0,50)}); }
+async function postStaffMessage(request, env) { const s=await authenticateStaffSelf(request,env); const b=await readJSON(request); const message=String(b.message||"").trim().slice(0,1000); if(!message) throw new APIError(400,"Message cannot be empty."); const id=crypto.randomUUID(), now=new Date().toISOString(); const doc={id,message,staffEmail:s.email,staffName:s.name,role:s.role,createdAt:now}; await firestoreSafeCreate(env,"staff_messages",id,doc); return jsonResponse({success:true,message:doc},201); }
+
+/* STAFF SELF-SERVICE IDENTITY — used to route staff away from the member dashboard. */
 async function getStaffSelf(request, env) {
   const identity = await getFirebaseIdentity(request, env);
   if (!identity.emailVerified) throw new APIError(403, "Verify your staff email address before using the staff dashboard.");
@@ -5757,12 +5845,29 @@ async function getStaffSelf(request, env) {
   }
   const role = String(staff.data.role || "");
   if (!Object.prototype.hasOwnProperty.call(STAFF_ROLE_PERMISSIONS, role)) throw new APIError(403, "Your staff role is not configured. Contact the platform owner.");
-  return jsonResponse({ success: true, isStaff: true, name: staff.data.name || identity.email, email: identity.email, role, permissions: STAFF_ROLE_PERMISSIONS[role] });
+  if (!staff.data.emailVerifiedAt) {
+    await firestoreUpdate(env, "admin_staff", identity.email, { emailVerifiedAt: new Date().toISOString(), emailVerified: true, lastLoginAt: new Date().toISOString() }, staff.updateTime);
+  } else {
+    await firestoreUpdate(env, "admin_staff", identity.email, { lastLoginAt: new Date().toISOString() }, staff.updateTime).catch(()=>{});
+  }
+  return jsonResponse({ success: true, isStaff: true, emailVerified: true, name: staff.data.name || identity.email, email: identity.email, role, permissions: STAFF_ROLE_PERMISSIONS[role] });
 }
+
+/* STAFF WORKSPACE SELF-SERVICE */
+  if (path === "/api/staff/me" && method === "GET") return getStaffSelf(request, env);
+  if (path === "/api/staff/workspace" && method === "GET") return getStaffWorkspace(request, env);
+  if (path === "/api/staff/tasks" && method === "POST") return createStaffTask(request, env);
+  const ownStaffTask = getRouteId(path, /^\/api\/staff\/tasks\/([^/]+)$/);
+  if (ownStaffTask && method === "PATCH") return updateStaffTask(request, env, ownStaffTask);
+  if (path === "/api/staff/attendance" && method === "POST") return recordStaffAttendance(request, env);
+  if (path === "/api/staff/messages" && method === "GET") return getStaffMessages(request, env);
+  if (path === "/api/staff/messages" && method === "POST") return postStaffMessage(request, env);
 
 /* OWNER-ONLY STAFF MANAGEMENT */
   if (path === "/api/admin/staff" && method === "GET") return getAdminStaff(request, env);
   if (path === "/api/admin/staff" && method === "POST") return createAdminStaff(request, env);
+  if (path === "/api/admin/staff/monitor" && method === "GET") return getAdminStaffMonitor(request, env);
+  if (path === "/api/admin/staff/tasks" && method === "POST") return assignAdminStaffTask(request, env);
   const staffEmail = getRouteId(path, /^\/api\/admin\/staff\/([^/]+)$/);
   if (staffEmail && method === "PATCH") return updateAdminStaff(request, env, staffEmail);
 
