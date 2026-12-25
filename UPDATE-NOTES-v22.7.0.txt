@@ -1,0 +1,19 @@
+GAEL TECH v22.7.0 — STAFF POSITIONS & RECRUITMENT MONITOR
+
+- Expanded Admin Panel > Staff Management with the full proposed GAEL TECH position structure across Management, Finance, Customer Service, Operations, Technical and Marketing.
+- Added position responsibilities and suggested monitoring/performance indicators for each position.
+- Added department-level account counts, active staff totals, position and department summary cards, and recruitment-needed indicators.
+- Kept the existing four server-enforced staff access groups (finance, support, operations, technical). Job titles are recruitment descriptions, not new permission roles.
+- Management/Marketing/Partnership roles do not receive new server permissions. Assign only the closest existing restricted access group when duties genuinely require it.
+- Preserved existing Firebase account setup: each person must first create and verify their own Firebase Authentication account; the owner adds the exact email in the admin panel.
+
+DEPLOYMENT
+1. Upload the contents of GAEL-TECH-2.0 to the existing GitHub Pages repository.
+2. No Worker change is required for this admin.html-only recruitment board update.
+3. Existing v22.6.0 Worker deployment remains required for secure staff authentication and permission enforcement.
+
+VALIDATION
+- Admin page inline JavaScript syntax checked with Node.js.
+- Worker syntax checked with Node.js.
+- ZIP integrity checked after packaging.
+- Department account counts are grouped access-account counts, not per-position hires or performance outcomes. The monitoring indicators are suggested metrics; no performance data is fabricated.
