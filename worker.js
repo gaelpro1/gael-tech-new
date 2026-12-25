@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "22.8.0",
+  VERSION: "22.8.1",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
