@@ -1,0 +1,14 @@
+GAEL TECH v23.10.0 — SECURITY AND WORKFLOW UPDATE
+
+- Disabled member wallet deposits and all deposit review API routes. Historical Firestore deposit records are not deleted.
+- Removed wallet deposit navigation and member submission UI. Registration fee payments and withdrawal requests remain separate and available.
+- Removed deposit-proof Firebase Storage permissions. Registration payment proof permissions are preserved.
+- Rebuilt the dashboard summary endpoint to return role-scoped aggregate statistics only. It no longer returns recent member records, payment records, or transaction details.
+- Finance, operations, support, marketing, HR, technical, audit, and General Manager access remains controlled by Worker role permissions.
+- HR now has a persistent recruitment-planning workspace; Marketing has a persistent campaign/content-planning workspace. Audit dashboard includes a keyword-based event-review indicator, not an automated fraud verdict. Staff workspace links open the matching admin section where authorized.
+- Daily tasks now use answer-based verification rather than approving arbitrary text merely because it reaches a character count. Five daily task categories are generated in Africa/Kinshasa time. Correct quiz/poll choices are automatically approved and award entertainment points (not cash).
+- Daily task generation remains scheduled at 00:00 Africa/Kinshasa by the existing Cloudflare Cron Trigger.
+
+Deployment: upload the website files to GitHub Pages and deploy worker.js separately to Cloudflare Workers. Keep the existing Firebase service-account secret configured in Cloudflare. Review firebase.storage.rules in Firebase Console.
+
+Limitations: this package does not include actual video media or a true in-app social feed. The video-category activity is a lesson/comprehension challenge, and social/share categories are internal knowledge/participation choices; they do not verify watching an external video or sharing on an external network.

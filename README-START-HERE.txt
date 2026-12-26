@@ -1,3 +1,5 @@
+GAEL TECH v23.10.0 — UPDATED PACKAGE
+
 GAEL TECH — FINAL AUDIT RELEASE v22.2
 
 This package contains the complete website and Cloudflare Worker source.

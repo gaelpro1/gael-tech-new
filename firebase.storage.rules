@@ -11,17 +11,5 @@ service firebase.storage {
         && (request.auth.uid == uid || request.auth.token.email == 'gaelmpango080@gmail.com');
       allow update, delete: if false;
     }
-
-    match /deposit-proofs/{uid}/{fileName} {
-      // A member may upload only to their own folder. The administrator
-      // account may review uploaded evidence. Restrict to small images/PDFs.
-      allow create: if request.auth != null
-        && request.auth.uid == uid
-        && request.resource.size <= 5 * 1024 * 1024
-        && request.resource.contentType.matches('image/(jpeg|png)|application/pdf');
-      allow read: if request.auth != null
-        && (request.auth.uid == uid || request.auth.token.email == 'gaelmpango080@gmail.com');
-      allow update, delete: if false;
-    }
   }
 }

@@ -1004,17 +1004,7 @@ input, select, textarea { max-width:100%; }
                 <span class="nav-icon">▤</span>
                 <span>Registration Payments</span>
             </button>
-
-            <button
-                type="button"
-                class="nav-item"
-                data-page="deposits"
-            >
-                <span class="nav-icon">＋</span>
-                <span>Deposits</span>
-            </button>
-
-            <button
+<button
                 type="button"
                 class="nav-item"
                 data-page="withdrawals"
@@ -2570,7 +2560,6 @@ const PAGE_TITLES = {
 
     "registration-payments": "Registration Payments",
 
-    deposits: "Deposits",
 
     withdrawals: "Withdrawals",
 
@@ -3328,8 +3317,6 @@ function renderOverviewPage() {
             )}
 
             ${renderStatisticCard(
-                "Total Deposits",
-                "overviewTotalDeposits",
                 "0 FC",
                 "＋"
             )}
@@ -3647,7 +3634,6 @@ async function loadOverviewData() {
             pendingUsers: Number(stats.pendingUsers ?? 0),
             suspendedUsers: Number(stats.suspendedUsers ?? 0),
             totalReferrals: Number(stats.totalReferrals ?? 0),
-            totalDeposits: Number(stats.totalApprovedDeposits ?? stats.totalDeposits ?? 0),
             totalWithdrawals: Number(stats.totalPaidWithdrawals ?? stats.totalWithdrawals ?? 0),
             pendingPayments: Number(stats.pendingPayments ?? 0)
         };
@@ -3733,10 +3719,7 @@ function updateOverviewStatistics() {
         formatCurrency(dashboardStatistics.pendingPayments)
     );
 
-    setText(
-        "overviewTotalDeposits",
-        formatCurrency(dashboardStatistics.totalDeposits)
-    );
+    setText("overviewTotalDeposits", "—");
 
     setText(
         "overviewTotalWithdrawals",
@@ -7123,10 +7106,7 @@ function initializeDepositsEvents() {
    10. REGISTER DEPOSITS PAGE
 ========================================= */
 
-registerAdminPage(
-    "deposits",
-    renderDepositsPage
-);
+// Wallet deposits are disabled in GAEL TECH v23.10.0.
 
 
 /* =========================================
@@ -11693,7 +11673,8 @@ async function initializeAdminApplication() {
 
     showAdminApplication();
 
-    await openAdminPage("overview");
+    const requestedPage = decodeURIComponent(String(location.hash || "").replace(/^#/, ""));
+    await openAdminPage(PAGE_RENDERERS[requestedPage] ? requestedPage : "overview");
 
     /* =====================================
        API CONNECTION CHECK
@@ -11833,24 +11814,24 @@ function adminCsvDownload(filename, rows){
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
 }
 async function renderReportsWorkspace(){
-  adminWorkspaceShell('Financial Reports & Export','Review recorded financial activity in FC, separated by transaction status.',[['Deposits','Loading…'],['Withdrawals','Loading…'],['Transactions','Loading…'],['Registration payments','Loading…']],'<p>Loading financial records…</p>');
+  adminWorkspaceShell('Financial Reports & Export','Review recorded registration payments and withdrawals in FC, separated by transaction status.',[['Registration payments','Loading…'],['Withdrawals','Loading…'],['Transactions','Loading…']],'<p>Loading financial records…</p>');
   try{
-    const [d,w,t,r,u,ref,task,sub,logs,tickets]=await Promise.all([loadApiRecords('/admin/deposits',['deposits']),loadApiRecords('/admin/withdrawals',['withdrawals']),loadApiRecords('/admin/transactions',['transactions']),loadApiRecords('/admin/registration-payments',['payments','registrationPayments']),loadApiRecords('/admin/users',['users','members']),loadApiRecords('/admin/referrals',['referrals']),loadApiRecords('/admin/tasks',['tasks']),loadApiRecords('/admin/task-submissions',['submissions']),loadApiRecords('/admin/activity-logs',['logs']),loadApiRecords('/admin/support-tickets',['tickets'])]);
-    adminReportCache={deposits:d,withdrawals:w,transactions:t,registrationPayments:r,users:u,referrals:ref,tasks:task,submissions:sub,activityLogs:logs,supportTickets:tickets};
+    const [w,t,r,u,ref,task,sub,logs,tickets]=await Promise.all([loadApiRecords('/admin/withdrawals',['withdrawals']),loadApiRecords('/admin/transactions',['transactions']),loadApiRecords('/admin/registration-payments',['payments','registrationPayments']),loadApiRecords('/admin/users',['users','members']),loadApiRecords('/admin/referrals',['referrals']),loadApiRecords('/admin/tasks',['tasks']),loadApiRecords('/admin/task-submissions',['submissions']),loadApiRecords('/admin/activity-logs',['logs']),loadApiRecords('/admin/support-tickets',['tickets'])]);
+    adminReportCache={withdrawals:w,transactions:t,registrationPayments:r,users:u,referrals:ref,tasks:task,submissions:sub,activityLogs:logs,supportTickets:tickets};
     const dateOf=x=>String(x.createdAt||x.updatedAt||x.submittedAt||x.date||'').slice(0,10);
     const statusOf=x=>String(x.status||'unknown').toLowerCase();
     const isPending=x=>['pending','processing','in_review','awaiting_payment'].includes(statusOf(x));
     const isRejected=x=>['rejected','declined','failed','cancelled','canceled'].includes(statusOf(x));
     const isSettled=x=>['approved','completed','paid','success','successful','confirmed','active'].includes(statusOf(x));
     const sum=a=>a.reduce((n,x)=>n+adminAmount(x),0);
-    const allCash=[...d.map(x=>({...x,__kind:'deposit'})),...w.map(x=>({...x,__kind:'withdrawal'})),...r.map(x=>({...x,__kind:'registration payment'}))];
+    const allCash=[...w.map(x=>({...x,__kind:'withdrawal'})),...r.map(x=>({...x,__kind:'registration payment'}))];
     const refOf=x=>String(x.reference||x.referenceId||x.transactionReference||x.paymentReference||x.externalReference||'').trim().toLowerCase();
     const refCounts={};allCash.forEach(x=>{const k=refOf(x);if(k)refCounts[k]=(refCounts[k]||0)+1;});
     const duplicates=allCash.filter(x=>{const k=refOf(x);return k&&refCounts[k]>1;});
     const controls=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 18px"><label>From <input id="financeFrom" type="date" style="padding:10px"></label><label>To <input id="financeTo" type="date" style="padding:10px"></label><button class="btn btn-secondary" id="financeReset">Reset dates</button><button class="btn btn-primary" onclick="adminExportAllReports()">Export all datasets</button></div>`;
-    const content=`${controls}<h3>Financial summary (FC)</h3><div id="financeSummary"></div><h3 style="margin-top:20px">Status breakdown</h3><div id="financeStatus"></div><h3 style="margin-top:20px">Potential duplicate payment references</h3><p style="font-size:12px;color:var(--muted)">These are matching reference strings across the records returned by the API. Review them manually; a match is a warning, not proof of fraud or duplicate settlement.</p><div id="financeDuplicates"></div><h3 style="margin-top:20px">CSV exports</h3><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" onclick="adminExportReport('deposits')">Deposits</button><button class="btn btn-primary" onclick="adminExportReport('withdrawals')">Withdrawals</button><button class="btn btn-primary" onclick="adminExportReport('transactions')">Transactions</button><button class="btn btn-primary" onclick="adminExportReport('registrationPayments')">Registration payments</button><button class="btn btn-primary" onclick="adminExportReport('users')">Users</button><button class="btn btn-primary" onclick="adminExportReport('referrals')">Referrals</button><button class="btn btn-primary" onclick="adminExportReport('tasks')">Tasks</button><button class="btn btn-primary" onclick="adminExportReport('submissions')">Submissions</button><button class="btn btn-primary" onclick="adminExportReport('activityLogs')">Audit logs</button><button class="btn btn-primary" onclick="adminExportReport('supportTickets')">Support tickets</button></div><p style="font-size:12px;color:var(--muted);margin-top:16px">These figures summarize records stored in GAEL TECH. They are not independently verified mobile-money settlements, bank balances, or profit. Task rewards are entertainment points and are not included in FC totals.</p>`;
-    adminWorkspaceShell('Financial Reports & Export','Authenticated reports from the platform records. Amounts are displayed in FC, not USD.',[['Deposits',d.length],['Withdrawals',w.length],['Transactions',t.length],['Members',u.length]],content);
-    const draw=()=>{const from=document.getElementById('financeFrom')?.value||'';const to=document.getElementById('financeTo')?.value||'';const inRange=x=>(!from||dateOf(x)>=from)&&(!to||dateOf(x)<=to);const dd=d.filter(inRange),ww=w.filter(inRange),rr=r.filter(inRange);const rows=[['Deposits',dd],['Withdrawals',ww],['Registration payments',rr]];const summary=rows.map(([name,a])=>`<div class="card" style="padding:15px"><strong>${name}</strong><div style="font-size:22px;font-weight:700;margin:8px 0">${adminMoney(sum(a))}</div><small>${a.length} records · ${a.filter(isPending).length} pending · ${a.filter(isSettled).length} settled · ${a.filter(isRejected).length} rejected</small></div>`).join('');document.getElementById('financeSummary').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">${summary}</div>`;document.getElementById('financeStatus').innerHTML=adminTable(['Queue','Pending','Settled','Rejected','Other','Total'],rows.map(([name,a])=>`<tr><td style="padding:12px">${name}</td><td>${a.filter(isPending).length}</td><td>${a.filter(isSettled).length}</td><td>${a.filter(isRejected).length}</td><td>${a.filter(x=>!isPending(x)&&!isSettled(x)&&!isRejected(x)).length}</td><td>${a.length}</td></tr>`).join(''),'No financial records for this date range.');const dup=duplicates.filter(inRange);document.getElementById('financeDuplicates').innerHTML=adminTable(['Type','Reference','Amount','Status','Date','Member'],dup.map(x=>`<tr><td style="padding:10px">${adminCell(x.__kind)}</td><td>${adminCell(refOf(x))}</td><td>${adminMoney(adminAmount(x))}</td><td>${adminCell(x.status)}</td><td>${adminCell(dateOf(x))}</td><td>${adminCell(x.uid||x.userId||x.memberUid||'—')}</td></tr>`).join(''),'No repeated references detected in this date range.');};
+    const content=`${controls}<h3>Financial summary (FC)</h3><div id="financeSummary"></div><h3 style="margin-top:20px">Status breakdown</h3><div id="financeStatus"></div><h3 style="margin-top:20px">Potential duplicate payment references</h3><p style="font-size:12px;color:var(--muted)">These are matching reference strings across the records returned by the API. Review them manually; a match is a warning, not proof of fraud or duplicate settlement.</p><div id="financeDuplicates"></div><h3 style="margin-top:20px">CSV exports</h3><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" onclick="adminExportReport('withdrawals')">Withdrawals</button><button class="btn btn-primary" onclick="adminExportReport('transactions')">Transactions</button><button class="btn btn-primary" onclick="adminExportReport('registrationPayments')">Registration payments</button><button class="btn btn-primary" onclick="adminExportReport('users')">Users</button><button class="btn btn-primary" onclick="adminExportReport('referrals')">Referrals</button><button class="btn btn-primary" onclick="adminExportReport('tasks')">Tasks</button><button class="btn btn-primary" onclick="adminExportReport('submissions')">Submissions</button><button class="btn btn-primary" onclick="adminExportReport('activityLogs')">Audit logs</button><button class="btn btn-primary" onclick="adminExportReport('supportTickets')">Support tickets</button></div><p style="font-size:12px;color:var(--muted);margin-top:16px">These figures summarize records stored in GAEL TECH. They are not independently verified mobile-money settlements, bank balances, or profit. Task rewards are entertainment points and are not included in FC totals.</p>`;
+    adminWorkspaceShell('Financial Reports & Export','Authenticated reports from the platform records. Amounts are displayed in FC, not USD.',[['Registration payments',r.length],['Withdrawals',w.length],['Transactions',t.length],['Members',u.length]],content);
+    const draw=()=>{const from=document.getElementById('financeFrom')?.value||'';const to=document.getElementById('financeTo')?.value||'';const inRange=x=>(!from||dateOf(x)>=from)&&(!to||dateOf(x)<=to);const ww=w.filter(inRange),rr=r.filter(inRange);const rows=[['Withdrawals',ww],['Registration payments',rr]];const summary=rows.map(([name,a])=>`<div class="card" style="padding:15px"><strong>${name}</strong><div style="font-size:22px;font-weight:700;margin:8px 0">${adminMoney(sum(a))}</div><small>${a.length} records · ${a.filter(isPending).length} pending · ${a.filter(isSettled).length} settled · ${a.filter(isRejected).length} rejected</small></div>`).join('');document.getElementById('financeSummary').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">${summary}</div>`;document.getElementById('financeStatus').innerHTML=adminTable(['Queue','Pending','Settled','Rejected','Other','Total'],rows.map(([name,a])=>`<tr><td style="padding:12px">${name}</td><td>${a.filter(isPending).length}</td><td>${a.filter(isSettled).length}</td><td>${a.filter(isRejected).length}</td><td>${a.filter(x=>!isPending(x)&&!isSettled(x)&&!isRejected(x)).length}</td><td>${a.length}</td></tr>`).join(''),'No financial records for this date range.');const dup=duplicates.filter(inRange);document.getElementById('financeDuplicates').innerHTML=adminTable(['Type','Reference','Amount','Status','Date','Member'],dup.map(x=>`<tr><td style="padding:10px">${adminCell(x.__kind)}</td><td>${adminCell(refOf(x))}</td><td>${adminMoney(adminAmount(x))}</td><td>${adminCell(x.status)}</td><td>${adminCell(dateOf(x))}</td><td>${adminCell(x.uid||x.userId||x.memberUid||'—')}</td></tr>`).join(''),'No repeated references detected in this date range.');};
     document.getElementById('financeFrom').addEventListener('change',draw);document.getElementById('financeTo').addEventListener('change',draw);document.getElementById('financeReset').addEventListener('click',()=>{document.getElementById('financeFrom').value='';document.getElementById('financeTo').value='';draw();});draw();
   }catch(e){adminWorkspaceShell('Financial Reports & Export','Financial reporting is unavailable until the API returns the required records.',[['Report status','Error']],`<p>${adminEscape(e.message)}</p><button class="btn btn-primary" onclick="renderReportsWorkspace()">Retry</button>`);}
 }

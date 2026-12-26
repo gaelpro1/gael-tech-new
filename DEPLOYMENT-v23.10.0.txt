@@ -1,0 +1,10 @@
+GAEL TECH v23.10.0 DEPLOYMENT
+
+1. Publish the ZIP contents (not the ZIP itself) to the root of the GitHub Pages repository.
+2. Deploy worker.js to the existing Cloudflare Worker named gael-tech-admin-v4.
+3. Keep wrangler.toml cron trigger: 0 22 * * * UTC = 00:00 Africa/Kinshasa.
+4. Apply firebase.storage.rules in Firebase Storage Rules.
+5. Do not delete legacy Firestore deposits manually; the feature is disabled and historical records are retained.
+6. Verify registration payment proof upload and approval, member withdrawals, staff role access, and daily task cron after deployment.
+
+GitHub Pages and Cloudflare Worker deployments are separate. The archive has not been deployed automatically.

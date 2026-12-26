@@ -1,12 +1,12 @@
 /* =========================================================
-   GAEL TECH API — VERSION 18.3
+   GAEL TECH API — VERSION 23.10.0
    PART 1/9 — CONFIGURATION & CORE FUNCTIONS
 ========================================================= */
 
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "23.7.0",
+  VERSION: "23.10.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -50,7 +50,7 @@ const CONFIG = Object.freeze({
     REFERRALS: "referrals",
     REFERRAL_COMMISSIONS: "referralCommissions",
     REGISTRATION_PAYMENTS: "registrationPayments",
-    DEPOSITS: "deposits",
+    DEPOSITS: "deposits", // Legacy collection retained for historical records only; API routes are disabled.
     WITHDRAWALS: "withdrawals",
     TRANSACTIONS: "transactions",
     TASKS: "tasks",
@@ -2945,152 +2945,72 @@ async function updateAdminSupportTicket(request, env, ticketId) {
 ========================================================= */
 async function getAdminDashboard(request, env) {
   const admin = await authenticateAdmin(request, env);
-
-  // Keep the core user statistics available even if an optional collection
-  // (for example notifications or transactions) is temporarily unavailable.
-  const collectionJobs = [
-    ["users", CONFIG.COLLECTIONS.USERS],
-    ["registrationPayments", CONFIG.COLLECTIONS.REGISTRATION_PAYMENTS],
-    ["deposits", CONFIG.COLLECTIONS.DEPOSITS],
-    ["withdrawals", CONFIG.COLLECTIONS.WITHDRAWALS],
-    ["referrals", CONFIG.COLLECTIONS.REFERRALS],
-    ["commissions", CONFIG.COLLECTIONS.REFERRAL_COMMISSIONS],
-    ["transactions", CONFIG.COLLECTIONS.TRANSACTIONS],
-    ["notifications", CONFIG.COLLECTIONS.NOTIFICATIONS]
-  ];
-  const settled = await Promise.allSettled(
-    collectionJobs.map(([, collection]) => firestoreGetAll(env, collection))
-  );
-  const collections = {};
-  const dataWarnings = [];
-  settled.forEach((result, index) => {
-    const [key] = collectionJobs[index];
-    if (result.status === "fulfilled") {
-      collections[key] = result.value;
-    } else {
-      collections[key] = [];
-      dataWarnings.push(`${key}: ${result.reason?.message || "Firestore read failed"}`);
-    }
-  });
-  if (settled[0].status === "rejected") {
-    throw new APIError(503, "Unable to load member records from Firestore. Check the Worker service account permissions and users collection.");
+  const role = admin.role;
+  const jobsByRole = {
+    owner: ["users", "registrationPayments", "withdrawals", "referrals", "commissions", "transactions", "notifications", "tasks", "taskSubmissions", "supportTickets"],
+    general_manager: ["users", "registrationPayments", "withdrawals", "referrals", "commissions"],
+    finance: ["registrationPayments", "withdrawals", "transactions"],
+    operations: ["users", "referrals", "tasks", "taskSubmissions"],
+    support: ["supportTickets", "notifications"],
+    technical: [],
+    human_resources: [],
+    marketing: ["users", "referrals", "commissions"],
+    audit: []
+  };
+  const collectionMap = {
+    users: CONFIG.COLLECTIONS.USERS,
+    registrationPayments: CONFIG.COLLECTIONS.REGISTRATION_PAYMENTS,
+    withdrawals: CONFIG.COLLECTIONS.WITHDRAWALS,
+    referrals: CONFIG.COLLECTIONS.REFERRALS,
+    commissions: CONFIG.COLLECTIONS.REFERRAL_COMMISSIONS,
+    transactions: CONFIG.COLLECTIONS.TRANSACTIONS,
+    notifications: CONFIG.COLLECTIONS.NOTIFICATIONS,
+    tasks: CONFIG.COLLECTIONS.TASKS,
+    taskSubmissions: CONFIG.COLLECTIONS.TASK_SUBMISSIONS,
+    supportTickets: CONFIG.COLLECTIONS.SUPPORT_TICKETS
+  };
+  const allowed = jobsByRole[role] || [];
+  const settled = await Promise.all(allowed.map(async key => {
+    try { return [key, await firestoreGetAll(env, collectionMap[key]), null]; }
+    catch (error) { return [key, [], error?.message || "Firestore read failed"]; }
+  }));
+  const data = Object.fromEntries(settled.map(([key, rows]) => [key, rows]));
+  const dataWarnings = settled.filter(x => x[2]).map(x => `${x[0]}: ${x[2]}`);
+  const stats = {};
+  const count = key => (data[key] || []).length;
+  if (data.users) {
+    stats.totalUsers = count("users");
+    stats.activeUsers = data.users.filter(x => x.status === "active").length;
+    stats.pendingUsers = data.users.filter(x => x.status === "pending" || x.registrationStatus === "pending").length;
+    stats.suspendedUsers = data.users.filter(x => ["suspended", "blocked", "banned"].includes(x.status)).length;
   }
-  const {
-    users, registrationPayments, deposits, withdrawals,
-    referrals, commissions, transactions, notifications
-  } = collections;
-
-  const activeUsers = users.filter(
-    user => user.status === "active"
-  );
-
-  const pendingUsers = users.filter(
-    user =>
-      user.status === "pending" ||
-      user.registrationStatus === "pending"
-  );
-
-  const suspendedUsers = users.filter(
-    user =>
-      ["suspended", "blocked", "banned"].includes(user.status)
-  );
-
-  const approvedRegistrationPayments =
-    registrationPayments.filter(
-      item => item.status === "approved"
-    );
-
-  const pendingRegistrationPayments =
-    registrationPayments.filter(
-      item => item.status === "pending"
-    );
-
-  const pendingDeposits = deposits.filter(
-    item => item.status === "pending"
-  );
-
-  const approvedDeposits = deposits.filter(
-    item => item.status === "approved"
-  );
-
-  const pendingWithdrawals = withdrawals.filter(
-    item => item.status === "pending"
-  );
-
-  const pendingPayments = [...pendingRegistrationPayments, ...pendingDeposits]
-    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
-
-  const paidWithdrawals = withdrawals.filter(
-    item => item.status === "paid"
-  );
-
-  const totalApprovedDeposits = approvedDeposits.reduce(
-    (sum, item) => sum + Number(item.amount || 0),
-    0
-  );
-
-  const totalPaidWithdrawals = paidWithdrawals.reduce(
-    (sum, item) => sum + Number(item.amount || 0),
-    0
-  );
-
-  const totalRegistrationRevenue =
-    approvedRegistrationPayments.reduce(
-      (sum, item) => sum + Number(item.amount || 0),
-      0
-    );
-
-  const recentUsers = [...users]
-    .sort(sortNewest)
-    .slice(0, 10);
-
-  const recentTransactions = [...transactions]
-    .sort(sortNewest)
-    .slice(0, 10);
-
-  return successResponse({
-    admin: {
-      uid: admin.uid,
-      email: admin.email
-    },
-
-    statistics: {
-      totalUsers: users.length,
-      activeUsers: activeUsers.length,
-      pendingUsers: pendingUsers.length,
-      suspendedUsers: suspendedUsers.length,
-
-      totalReferrals: referrals.length,
-      totalCommissions: commissions.length,
-
-      totalRegistrationPayments:
-        registrationPayments.length,
-
-      pendingRegistrationPayments:
-        pendingRegistrationPayments.length,
-
-      approvedRegistrationPayments:
-        approvedRegistrationPayments.length,
-
-      pendingDeposits: pendingDeposits.length,
-      approvedDeposits: approvedDeposits.length,
-
-      pendingWithdrawals: pendingWithdrawals.length,
-      paidWithdrawals: paidWithdrawals.length,
-
-      totalTransactions: transactions.length,
-      totalNotifications: notifications.length,
-      pendingPayments,
-
-      totalRegistrationRevenue,
-      totalApprovedDeposits,
-      totalPaidWithdrawals
-    },
-
-    recentUsers,
-    recentTransactions,
-    dataWarnings
-  });
+  if (data.registrationPayments) {
+    stats.totalRegistrationPayments = count("registrationPayments");
+    stats.pendingRegistrationPayments = data.registrationPayments.filter(x => x.status === "pending").length;
+    stats.approvedRegistrationPayments = data.registrationPayments.filter(x => x.status === "approved").length;
+    stats.totalRegistrationRevenue = data.registrationPayments.filter(x => x.status === "approved").reduce((n,x)=>n+Number(x.amount||0),0);
+  }
+  if (data.withdrawals) {
+    stats.pendingWithdrawals = data.withdrawals.filter(x=>x.status==="pending").length;
+    stats.paidWithdrawals = data.withdrawals.filter(x=>x.status==="paid").length;
+    stats.totalPaidWithdrawals = data.withdrawals.filter(x=>x.status==="paid").reduce((n,x)=>n+Number(x.amount||0),0);
+  }
+  if (data.referrals) stats.totalReferrals = count("referrals");
+  if (data.commissions) stats.totalCommissions = count("commissions");
+  if (data.transactions) stats.totalTransactions = count("transactions");
+  if (data.notifications) stats.totalNotifications = count("notifications");
+  if (data.tasks) stats.totalTasks = count("tasks");
+  if (data.taskSubmissions) stats.totalTaskSubmissions = count("taskSubmissions");
+  if (data.supportTickets) {
+    stats.totalSupportTickets = count("supportTickets");
+    stats.openSupportTickets = data.supportTickets.filter(x=>["open","new","pending"].includes(String(x.status||"").toLowerCase())).length;
+  }
+  // Only the owner may see recent member and transaction records. Staff receive aggregate-only summaries.
+  const ownerRecords = role === "owner" ? {
+    recentUsers: (data.users || []).slice().sort(sortNewest).slice(0, 10),
+    recentTransactions: (data.transactions || []).slice().sort(sortNewest).slice(0, 10)
+  } : {};
+  return successResponse({ admin: { uid: admin.uid, role }, statistics: stats, readOnly: role !== "owner", dataWarnings, ...ownerRecords });
 }
 
 /* =========================================================
@@ -3135,7 +3055,6 @@ async function getAdminUserDetails(
     commissions,
     transactions,
     registrationPayments,
-    deposits,
     withdrawals
   ] = await Promise.all([
     firestoreGet(env, CONFIG.COLLECTIONS.USERS, targetUid),
@@ -3143,7 +3062,6 @@ async function getAdminUserDetails(
     firestoreGetAll(env, CONFIG.COLLECTIONS.REFERRAL_COMMISSIONS),
     firestoreGetAll(env, CONFIG.COLLECTIONS.TRANSACTIONS),
     firestoreGetAll(env, CONFIG.COLLECTIONS.REGISTRATION_PAYMENTS),
-    firestoreGetAll(env, CONFIG.COLLECTIONS.DEPOSITS),
     firestoreGetAll(env, CONFIG.COLLECTIONS.WITHDRAWALS)
   ]);
 
@@ -3183,9 +3101,6 @@ async function getAdminUserDetails(
       .filter(item => item.uid === targetUid)
       .sort(sortNewest),
 
-    deposits: deposits
-      .filter(item => item.uid === targetUid)
-      .sort(sortNewest),
 
     withdrawals: withdrawals
       .filter(item => item.uid === targetUid)
@@ -4752,41 +4667,20 @@ function kinshasaDateKey(date = new Date()) {
 }
 
 function dailyTaskDefinitions(dayKey) {
-  const dayNumber = Number(dayKey.replace(/-/g, "")) || 0;
-  const quizBank = [
-    { question: "Quel est le meilleur moyen de protéger un mot de passe ?", options: "A. Le partager avec un ami\nB. Utiliser un mot de passe long et unique\nC. Utiliser 123456", answer: "B", explanation: "Un mot de passe long et unique est plus difficile à deviner." },
-    { question: "Que faut-il faire avant de cliquer sur un lien inconnu ?", options: "A. Vérifier l'expéditeur et l'adresse\nB. Cliquer immédiatement\nC. Envoyer ses informations", answer: "A", explanation: "Vérifiez toujours la source et l'adresse du lien." },
-    { question: "Quelle information ne faut-il jamais partager publiquement ?", options: "A. Un conseil général\nB. Son mot de passe ou code secret\nC. Une actualité publique", answer: "B", explanation: "Les mots de passe et codes secrets doivent rester privés." }
+  const bank = [
+    { key:"video", title:"Leçon numérique — compréhension", category:"video", question:"Quel est le meilleur moyen de protéger un mot de passe ?", options:"A. Le partager avec un ami\nB. Utiliser un mot de passe long et unique\nC. Utiliser 123456", answer:"B", explanation:"Un mot de passe long et unique est plus difficile à deviner." },
+    { key:"social", title:"Participation à la communauté", category:"social", question:"Quel comportement favorise une communauté numérique saine ?", options:"A. Insulter les autres\nB. Diffuser des rumeurs\nC. Respecter les membres et partager des conseils utiles", answer:"C", explanation:"Le respect et l'entraide renforcent la communauté." },
+    { key:"share", title:"Défi de partage responsable", category:"social", question:"Avant de partager une information, que faut-il faire ?", options:"A. Vérifier sa fiabilité\nB. La partager sans lire\nC. Ajouter de fausses informations", answer:"A", explanation:"Il faut vérifier une information avant de la partager." },
+    { key:"survey", title:"Sondage interne du jour", category:"survey", question:"Quel sujet souhaitez-vous voir abordé dans les prochaines activités ?", options:"A. Sécurité numérique\nB. Bureautique et productivité\nC. Entrepreneuriat numérique", allowedAnswers:["A","B","C"], explanation:"Votre choix a été enregistré comme participation au sondage." },
+    { key:"learning", title:"Défi éducatif du jour", category:"daily", question:"Que faut-il faire avant de cliquer sur un lien inconnu ?", options:"A. Vérifier l'expéditeur et l'adresse\nB. Cliquer immédiatement\nC. Envoyer ses informations", answer:"A", explanation:"Vérifiez toujours la source et l'adresse du lien." }
   ];
-  const quiz = quizBank[dayNumber % quizBank.length];
-  return [
-    {
-      key: "video", title: "Leçon vidéo et compréhension", category: "video",
-      description: "Activité interne GAEL TECH : lisez la consigne éducative affichée dans cette tâche et expliquez avec vos propres mots ce que vous avez retenu. Aucun lien externe ni compte sur une autre plateforme n'est nécessaire. La réponse est vérifiée automatiquement selon les critères de complétion.",
-      verificationMode: "survey_response", minAnswerLength: 20, rewardPoints: CONFIG.TASK_REWARD_POINTS
-    },
-    {
-      key: "social", title: "Participation à la communauté GAEL TECH", category: "social",
-      description: "Activité interne GAEL TECH : rédigez un conseil utile et respectueux à destination des autres membres sur l'apprentissage numérique. Aucun abonnement à une page externe ni lien n'est demandé. La réponse est vérifiée automatiquement selon les critères de complétion.",
-      verificationMode: "survey_response", minAnswerLength: 20, rewardPoints: CONFIG.TASK_REWARD_POINTS
-    },
-    {
-      key: "share", title: "Partager une idée utile dans GAEL TECH", category: "social", activityType: "share",
-      description: "Activité interne GAEL TECH : partagez dans votre réponse une idée, une méthode ou une astuce numérique utile aux autres membres. Aucun partage sur un réseau social externe ni lien n'est demandé. La réponse est vérifiée automatiquement selon les critères de complétion.",
-      verificationMode: "survey_response", minAnswerLength: 20, rewardPoints: CONFIG.TASK_REWARD_POINTS
-    },
-    {
-      key: "survey", title: "Mini-sondage du jour", category: "survey",
-      description: "Répondez en au moins 20 caractères : quelle compétence numérique aimeriez-vous apprendre ensuite, et pourquoi ? La réponse complète est vérifiée automatiquement. Ne partagez aucune donnée personnelle.",
-      verificationMode: "survey_response", minAnswerLength: 20, rewardPoints: CONFIG.TASK_REWARD_POINTS
-    },
-    {
-      key: "learning", title: "Défi éducatif du jour", category: "daily",
-      description: `Question : ${quiz.question}\n${quiz.options}\n\nSaisissez uniquement la lettre de la bonne réponse (A, B ou C).`,
-      verificationMode: "quiz", answer: quiz.answer, explanation: quiz.explanation,
-      rewardPoints: CONFIG.TASK_REWARD_POINTS
-    }
-  ];
+  const offset = Number(dayKey.replace(/-/g,"")) % bank.length;
+  return bank.map((item, index) => ({
+    ...item,
+    verificationMode: item.key === "survey" ? "survey_choice" : "quiz",
+    rewardPoints: CONFIG.TASK_REWARD_POINTS,
+    description: `Activité interne GAEL TECH.\n${item.question}\n${item.options}\n\n${item.key === "survey" ? "Choisissez une option (A, B ou C) pour enregistrer votre participation." : "Choisissez la bonne réponse (A, B ou C). La validation vérifie le choix soumis."} Aucun lien externe ni compte sur une autre plateforme n'est nécessaire.`
+  }));
 }
 
 async function generateDailyTasks(env, date = new Date()) {
@@ -4823,6 +4717,7 @@ async function generateDailyTasks(env, date = new Date()) {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       ...(definition.verificationMode === "quiz" ? { verification: { type: "quiz", answer, explanation } } : {}),
+      ...(definition.verificationMode === "survey_choice" ? { verification: { type: "survey_choice", allowedAnswers: definition.allowedAnswers, explanation } } : {}),
       ...(definition.verificationMode === "survey_response" ? { verification: { type: "survey_response", minLength: minAnswerLength } } : {})
     };
     try {
@@ -4973,6 +4868,12 @@ async function submitMemberTask(request, env) {
     }
     automatic = true;
     verificationNote = verification.explanation || "Réponse correcte.";
+  } else if (verification.type === "survey_choice") {
+    const answer = proof.trim().toUpperCase().replace(/[^A-Z]/g, "").slice(0, 1);
+    const allowed = Array.isArray(verification.allowedAnswers) ? verification.allowedAnswers.map(x => String(x).toUpperCase()) : [];
+    if (!allowed.includes(answer)) throw new APIError("Choisissez une option proposée (A, B ou C).", 400);
+    automatic = true;
+    verificationNote = verification.explanation || "Votre participation au sondage a été enregistrée.";
   } else if (verification.type === "survey_response") {
     const minimum = Math.max(10, Number(verification.minLength) || 20);
     if (proof.length < minimum) throw new APIError(`Votre réponse doit contenir au moins ${minimum} caractères.`, 400);
@@ -5869,19 +5770,9 @@ async function handleAPI(request, env) {
     return getMemberReferrals(request, env);
   }
 
-  /* MEMBER DEPOSITS */
-  if (
-    path === "/api/member/deposits" &&
-    method === "GET"
-  ) {
-    return getMemberDeposits(request, env);
-  }
-
-  if (
-    path === "/api/member/deposits" &&
-    method === "POST"
-  ) {
-    return createDepositRequest(request, env);
+  /* MEMBER DEPOSITS — DISABLED: GAEL TECH does not offer wallet top-ups. */
+  if (path === "/api/member/deposits" && ["GET", "POST"].includes(method)) {
+    throw new APIError(410, "Les dépôts de portefeuille ne sont pas disponibles sur GAEL TECH. Utilisez uniquement le paiement d'inscription si nécessaire.");
   }
 
   /* MEMBER WITHDRAWALS */
@@ -6028,6 +5919,52 @@ async function recordStaffAttendance(request, env) {
 async function getStaffMessages(request, env) { const s=await authenticateStaffSelf(request,env); const all=await firestoreGetAll(env,"staff_messages"); return jsonResponse({success:true,messages:all.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")).slice(0,50)}); }
 async function postStaffMessage(request, env) { const s=await authenticateStaffSelf(request,env); const b=await readJSON(request); const message=String(b.message||"").trim().slice(0,1000); if(!message) throw new APIError(400,"Message cannot be empty."); const id=crypto.randomUUID(), now=new Date().toISOString(); const doc={id,message,staffEmail:s.email,staffName:s.name,role:s.role,createdAt:now}; await firestoreSafeCreate(env,"staff_messages",id,doc); return jsonResponse({success:true,message:doc},201); }
 
+async function getStaffDepartmentWorkspace(request, env) {
+  const s = await authenticateStaffSelf(request, env);
+  if (!["human_resources", "marketing"].includes(s.role)) throw new APIError(403, "Cet espace est réservé aux directions RH et Marketing.");
+  const all = await firestoreGetAll(env, "staff_department_items");
+  const items = all.filter(x => x.department === s.role).sort((a,b)=>(b.updatedAt||b.createdAt||"").localeCompare(a.updatedAt||a.createdAt||""));
+  return jsonResponse({ success:true, department:s.role, items:items.slice(0,200) });
+}
+async function getStaffHRDirectory(request, env) {
+  const s = await authenticateStaffSelf(request, env);
+  if (s.role !== "human_resources") throw new APIError(403, "Cet espace est réservé à la Direction des Ressources Humaines.");
+  const [staff, attendance, tasks] = await Promise.all([
+    firestoreList(env, "admin_staff", 500),
+    firestoreGetAll(env, "staff_attendance"),
+    firestoreGetAll(env, "staff_tasks")
+  ]);
+  const directory = staff.map(person => {
+    const email = String(person.email || "").toLowerCase();
+    const ownAttendance = attendance.filter(x => String(x.staffEmail || "").toLowerCase() === email);
+    const ownTasks = tasks.filter(x => String(x.staffEmail || "").toLowerCase() === email);
+    return {
+      name: person.name || "—", email: person.email || "—", role: person.role || "—",
+      active: person.active === true, emailVerified: person.emailVerified === true,
+      attendanceDays: ownAttendance.length,
+      completedTasks: ownTasks.filter(x => x.status === "completed").length,
+      pendingTasks: ownTasks.filter(x => x.status !== "completed").length,
+      lastAttendance: ownAttendance.sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""))[0]?.date || null
+    };
+  });
+  return jsonResponse({ success:true, staff:directory });
+}
+
+async function createStaffDepartmentItem(request, env) {
+  const s = await authenticateStaffSelf(request, env);
+  if (!["human_resources", "marketing"].includes(s.role)) throw new APIError(403, "Cet espace est réservé aux directions RH et Marketing.");
+  const b = await readJSON(request);
+  const title = String(b.title||"").trim().slice(0,140);
+  const description = String(b.description||"").trim().slice(0,2000);
+  const kind = s.role === "human_resources" ? "recruitment_plan" : "campaign_content";
+  if (!title || !description) throw new APIError(400, "Le titre et la description sont obligatoires.");
+  const now = new Date().toISOString(), id = crypto.randomUUID();
+  const item = { id, department:s.role, kind, title, description, status:"draft", targetDate:String(b.targetDate||"").slice(0,10)||null, createdBy:s.email, createdAt:now, updatedAt:now };
+  await firestoreSafeCreate(env, "staff_department_items", id, item);
+  await createAdminLog(env, s.uid, "department_item_created", id, { department:s.role, kind, title });
+  return jsonResponse({ success:true, item }, 201);
+}
+
 /* STAFF SELF-SERVICE IDENTITY — used to route staff away from the member dashboard. */
 async function getStaffSelf(request, env) {
   const identity = await getFirebaseIdentity(request, env);
@@ -6052,6 +5989,9 @@ async function getStaffSelf(request, env) {
 /* STAFF WORKSPACE SELF-SERVICE */
   if (path === "/api/staff/me" && method === "GET") return getStaffSelf(request, env);
   if (path === "/api/staff/workspace" && method === "GET") return getStaffWorkspace(request, env);
+  if (path === "/api/staff/department-workspace" && method === "GET") return getStaffDepartmentWorkspace(request, env);
+  if (path === "/api/staff/department-workspace" && method === "POST") return createStaffDepartmentItem(request, env);
+  if (path === "/api/staff/hr-directory" && method === "GET") return getStaffHRDirectory(request, env);
   if (path === "/api/staff/tasks" && method === "POST") return createStaffTask(request, env);
   const ownStaffTask = getRouteId(path, /^\/api\/staff\/tasks\/([^/]+)$/);
   if (ownStaffTask && method === "PATCH") return updateStaffTask(request, env, ownStaffTask);
@@ -6176,36 +6116,9 @@ async function getStaffSelf(request, env) {
     );
   }
 
-  /* ADMIN DEPOSITS */
-  if (
-    path === "/api/admin/deposits" &&
-    method === "GET"
-  ) {
-    return getAdminDeposits(request, env);
-  }
-
-  const depositApproveId = getRouteId(
-    path,
-    /^\/api\/admin\/deposits\/([^/]+)\/approve$/
-  );
-
-  if (
-    depositApproveId &&
-    method === "POST"
-  ) {
-    return approveDeposit(request, env, depositApproveId);
-  }
-
-  const depositRejectId = getRouteId(
-    path,
-    /^\/api\/admin\/deposits\/([^/]+)\/reject$/
-  );
-
-  if (
-    depositRejectId &&
-    method === "POST"
-  ) {
-    return rejectDeposit(request, env, depositRejectId);
+  /* ADMIN DEPOSITS — DISABLED: legacy deposit records are retained but cannot be processed. */
+  if (path.startsWith("/api/admin/deposits")) {
+    throw new APIError(410, "La gestion des dépôts de portefeuille est désactivée.");
   }
 
   /* ADMIN WITHDRAWALS */
