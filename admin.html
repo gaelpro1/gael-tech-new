@@ -5382,9 +5382,9 @@ function renderRegistrationPaymentsTable() {
                 "—";
 
             const payerPhone = payment.payerPhone || payment.phone || payment.phoneNumber || "—";
-            const proofUrl = payment.proofUrl || payment.proofDataUrl || "";
-            const proofCell = proofUrl
-                ? `<a class="btn btn-small btn-secondary" href="${escapeAttribute(proofUrl)}" target="_blank" rel="noopener noreferrer">View proof</a>`
+            const hasProof = Boolean(payment.proofDataUrl || payment.proofUrl);
+            const proofCell = hasProof
+                ? `<button type="button" class="btn btn-small btn-secondary" data-registration-payment-proof="${escapeAttribute(paymentId)}">View proof</button>`
                 : "Not uploaded";
 
             const date = formatDate(
@@ -5572,7 +5572,7 @@ function openRegistrationPaymentDetails(payment) {
 
                 </div>
             `).join("")}
-            ${(payment.proofDataUrl || payment.proofUrl) ? `<p style="margin-top:16px"><a class="btn btn-primary" href="${escapeAttribute(payment.proofDataUrl || payment.proofUrl)}" target="_blank" rel="noopener noreferrer">Open payment screenshot</a></p>` : ""}
+            ${(payment.proofDataUrl || payment.proofUrl) ? `<div style="margin-top:18px"><h4>Payment screenshot</h4><img src="${escapeAttribute(payment.proofDataUrl || payment.proofUrl)}" alt="Payment proof" style="display:block;width:100%;max-width:560px;height:auto;max-height:70vh;object-fit:contain;border:1px solid var(--border);border-radius:12px;background:#fff" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('p'),{textContent:'Unable to display this proof image. The saved image data may be invalid.'}))"></div>` : ""}
 
         </div>
     `;
@@ -5741,6 +5741,23 @@ function initializeRegistrationPaymentEvents() {
         ?.addEventListener(
             "click",
             event => {
+
+                const proofButton = event.target.closest(
+                    "[data-registration-payment-proof]"
+                );
+
+                if (proofButton) {
+                    const paymentId = proofButton.dataset.registrationPaymentProof;
+                    const payment = registrationPayments.find(
+                        item => getRecordId(item) === paymentId
+                    );
+                    if (payment) {
+                        openRegistrationPaymentDetails(payment);
+                    } else {
+                        showToast("Payment record not found.", "error");
+                    }
+                    return;
+                }
 
                 const detailsButton = event.target.closest(
                     "[data-registration-payment-details]"
