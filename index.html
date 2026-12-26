@@ -2707,7 +2707,6 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
     </section><!-- FIREBASE COMPAT SDK -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 
 <script>
 "use strict";
@@ -2750,7 +2749,6 @@ try {
     : firebase.initializeApp(firebaseConfig);
 
   auth = firebase.auth();
-  window.gaelStorage = firebase.storage();
 
 } catch (error) {
   console.error("Firebase initialization error:", error);

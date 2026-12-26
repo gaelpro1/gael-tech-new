@@ -1,0 +1,25 @@
+GAEL TECH v23.10.2 — FREE PAYMENT-PROOF STORAGE PATH
+
+Purpose
+Remove Firebase Cloud Storage from the registration-payment screenshot flow so the project does not need to upgrade to Firebase/Google Cloud Blaze billing just to receive registration payment screenshots.
+
+Changes
+- payment.html no longer loads or initializes Firebase Storage.
+- Payment screenshots are resized and compressed in the browser to JPEG, then sent over the existing authenticated Cloudflare Worker endpoint.
+- worker.js validates the image data URL and stores it in the existing registrationPayments Firestore record as proofDataUrl.
+- admin.html opens proofDataUrl for administrator review. Existing Firebase Storage proofUrl records remain supported.
+- Removed the unused Firebase Storage initialization from index.html.
+
+Limits and costs
+- The new registration screenshot path accepts compressed images up to 650,000 data-URL characters (roughly 475 KB binary). Larger images must be reduced before upload.
+- This avoids Firebase Cloud Storage and its Blaze billing requirement for registration screenshots. It does NOT guarantee that every service is free under all usage: Firebase Firestore and Cloudflare Workers have quotas/limits, and exceeding provider free quotas can incur charges depending on account settings. Check provider usage/billing limits.
+- Do not enable paid billing just for this change.
+
+Deployment
+1. Publish the website files from this archive to the root of the existing GitHub Pages repository (at minimum payment.html and admin.html; index.html is included with unused Storage initialization removed).
+2. Deploy worker.js to the existing Cloudflare Worker gael-tech-admin-v4.
+3. No Firebase Storage bucket, Storage rules publication, or Firebase Blaze upgrade is required for new registration payment screenshots.
+4. Keep the existing Firebase Authentication, Firestore, and Cloudflare Worker service-account setup.
+
+Testing
+Local JavaScript syntax and archive checks are performed before release. A live payment upload and administrator review still require deployment and a test account; no production account was accessed or changed here.

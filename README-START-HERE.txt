@@ -30,3 +30,6 @@ DEPLOYMENT:
 
 IMPORTANT TEST LIMITATION:
 Local checks passed for Worker syntax, inline JavaScript syntax, ZIP integrity, API authentication guards and CORS. These tests do not connect to your production Firebase project. Live Firestore reads, Firebase Storage uploads, Cloudflare deployment, payment approval and full browser/mobile end-to-end flows must be verified on the deployed site.
+
+
+V23.10.2 FREE STORAGE CHANGE: New registration payment screenshots are compressed in the browser and stored in the existing Firestore registrationPayments document through the authenticated Worker. Firebase Cloud Storage / Blaze billing is not required for this registration screenshot flow. Deploy payment.html, admin.html, index.html, and worker.js. See UPDATE-NOTES-v23.10.2-FREE-STORAGE.txt.

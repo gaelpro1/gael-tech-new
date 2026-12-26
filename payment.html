@@ -412,7 +412,6 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
 
 <script>
 const firebaseConfig = {
@@ -432,7 +431,6 @@ if (!firebase.apps.length) {
 
 const auth = firebase.auth();
 const db = firebase.firestore();
-const storage = firebase.storage();
 
 const WORKER_URL =
   "https://gael-tech-admin-v4.gaelmpango080.workers.dev";
@@ -689,6 +687,27 @@ document.getElementById("paymentScreenshot")?.addEventListener("change", event =
   preview.textContent = `Fichier sélectionné : ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} Mo)`;
 });
 
+async function compressPaymentScreenshot(file) {
+  const imageUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = imageUrl;
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("Impossible de lire la capture d'écran."));
+    });
+    const scale = Math.min(1, 1400 / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.78);
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+}
+
 form.addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -760,11 +779,13 @@ form.addEventListener("submit", async event => {
   button.textContent = "Téléversement de la preuve...";
 
   try {
-    const safeName = screenshotFile.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "payment-proof";
-    const proofPath = `registration-payment-proofs/${currentUser.uid}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
-    const proofRef = storage.ref().child(proofPath);
-    await proofRef.put(screenshotFile, { contentType: screenshotFile.type });
-    const proofUrl = await proofRef.getDownloadURL();
+    // Store a compressed image directly in the authenticated Firestore payment
+    // record via the Worker. This avoids Firebase Cloud Storage / Blaze billing.
+    button.textContent = "Préparation de la capture...";
+    const proofDataUrl = await compressPaymentScreenshot(screenshotFile);
+    if (proofDataUrl.length > 650000) {
+      throw new Error("La capture reste trop volumineuse après compression. Choisissez une image plus petite (moins de 450 Ko).");
+    }
 
     const token = await currentUser.getIdToken(true);
     button.textContent = "Envoi de la demande...";
@@ -782,8 +803,7 @@ form.addEventListener("submit", async event => {
           amount: 5000,
           payerName,
           payerPhone,
-          proofUrl,
-          proofPath
+          proofDataUrl
         })
       }
     );
@@ -814,12 +834,12 @@ form.addEventListener("submit", async event => {
     );
 
   } catch (error) {
-    console.error("Payment submission:", error);
+    console.error("Payment submission failed:", error);
+    const userMessage = error && error.message
+      ? error.message
+      : "Une erreur est survenue pendant l'envoi.";
 
-    showMessage(
-      error.message || "Une erreur est survenue pendant l'envoi.",
-      "error"
-    );
+    showMessage(userMessage, "error");
 
     button.disabled = false;
     button.textContent = "Envoyer mon paiement";

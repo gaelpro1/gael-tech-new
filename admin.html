@@ -5382,7 +5382,7 @@ function renderRegistrationPaymentsTable() {
                 "—";
 
             const payerPhone = payment.payerPhone || payment.phone || payment.phoneNumber || "—";
-            const proofUrl = payment.proofUrl || "";
+            const proofUrl = payment.proofUrl || payment.proofDataUrl || "";
             const proofCell = proofUrl
                 ? `<a class="btn btn-small btn-secondary" href="${escapeAttribute(proofUrl)}" target="_blank" rel="noopener noreferrer">View proof</a>`
                 : "Not uploaded";
@@ -5523,7 +5523,7 @@ function openRegistrationPaymentDetails(payment) {
         ],
         [
             "Payment screenshot",
-            payment.proofUrl ? "Uploaded — open proof below" : "Not uploaded (older payment record may use a reference)"
+            (payment.proofDataUrl || payment.proofUrl) ? "Uploaded — open proof below" : "Not uploaded (older payment record may use a reference)"
         ],
         ["Legacy transaction reference", payment.reference || payment.transactionReference || payment.paymentReference || "—"],
         [
@@ -5572,7 +5572,7 @@ function openRegistrationPaymentDetails(payment) {
 
                 </div>
             `).join("")}
-            ${payment.proofUrl ? `<p style="margin-top:16px"><a class="btn btn-primary" href="${escapeAttribute(payment.proofUrl)}" target="_blank" rel="noopener noreferrer">Open payment screenshot</a></p>` : ""}
+            ${(payment.proofDataUrl || payment.proofUrl) ? `<p style="margin-top:16px"><a class="btn btn-primary" href="${escapeAttribute(payment.proofDataUrl || payment.proofUrl)}" target="_blank" rel="noopener noreferrer">Open payment screenshot</a></p>` : ""}
 
         </div>
     `;
