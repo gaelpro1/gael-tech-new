@@ -286,6 +286,60 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
 .form-step-heading .back-to-options{width:auto;min-height:0;margin:0!important;padding:8px 10px!important;background:#f0edff!important;color:#5638c8!important;box-shadow:none!important;font-size:10px!important;border-radius:9px!important}
 @media(max-width:430px){.payment-method-card{padding:13px}.account-number{font-size:19px}.method-actions{grid-template-columns:1fr}.form-step-heading{align-items:flex-start;flex-direction:column}}
 
+
+
+/* v23.11.0 — refreshed Betpawa-inspired payment experience (manual proof remains enabled) */
+:root{--ink:#101b17;--muted:#65756d;--purple:#087b4b;--blue:#0b8b55;--line:#dce8e1;--bg:#f1f6f2}
+html,body{font-family:Inter,Arial,sans-serif!important;background:#edf3ef!important;color:#10251a!important}
+body{padding:22px!important;background:radial-gradient(ellipse at 8% 4%,rgba(133,220,165,.24),transparent 34%),linear-gradient(145deg,#edf4ef,#f7faf8)!important}
+.shell{width:min(100%,1080px)!important;min-height:0!important;grid-template-columns:.78fr 1.22fr!important;border:1px solid #dce8df!important;border-radius:24px!important;box-shadow:0 24px 70px rgba(12,48,29,.13)!important;background:#fff!important}
+.hero{padding:38px 34px!important;background:linear-gradient(150deg,#082d1c 0%,#075c38 58%,#0a8d50 100%)!important}
+.hero:before,.hero:after{border-color:rgba(255,255,255,.12)!important}
+.brand{font-size:17px!important;letter-spacing:.1em!important}.brand-mark{background:#b9f36b!important;color:#12351f!important;border:0!important;border-radius:13px!important}
+.eyebrow{background:rgba(185,243,107,.13)!important;border-color:rgba(185,243,107,.35)!important;color:#d5ff9f!important}
+.hero h1{font-size:clamp(31px,3.5vw,43px)!important;letter-spacing:-.04em!important}
+.hero-copy>p{color:rgba(255,255,255,.78)!important}
+.check{background:#b9f36b!important;color:#10351f!important;border:0!important;font-weight:900!important}
+.hero-foot{font-size:10px!important}
+.form-side{padding:38px 46px!important}
+.container{max-width:620px!important}
+.header{margin-bottom:22px!important}
+.logo{width:48px!important;height:48px!important;border-radius:14px!important;background:#0a7547!important;color:#d7ff9c!important;box-shadow:none!important;font-weight:950!important}
+.header h1{font-size:29px!important;color:#10251a!important;letter-spacing:-.04em!important}
+.header p{color:#718078!important}
+.fee-box{border:1px solid #d6edc8!important;border-radius:16px!important;background:linear-gradient(110deg,#f0f9e9,#eaf7ef)!important;box-shadow:none!important;padding:17px 19px!important}
+.fee-box span{color:#536d5c!important}.fee-box strong{color:#176c3f!important}
+.instructions-heading{margin-bottom:15px!important}.instructions-kicker,.form-step-heading>span{color:#18834d!important;letter-spacing:.13em!important}
+.instructions-heading h2{font-size:23px!important;color:#10251a!important;letter-spacing:-.035em!important}
+.instructions-heading p{color:#718078!important}
+.payment-method-card{border:1px solid #e1eae4!important;border-left:4px solid #16834e!important;border-radius:15px!important;padding:15px 16px!important;box-shadow:0 5px 15px rgba(20,58,36,.045)!important;margin:10px 0!important;transition:transform .18s,border-color .18s!important}
+.payment-method-card:hover{transform:translateY(-2px);border-color:#a9d8b8!important}
+.orange-card,.airtel-card,.mpesa-card{border-left-color:#16834e!important}
+.method-icon{background:#eaf6ed!important;color:#126b3e!important;border-radius:11px!important}
+.method-top strong{color:#152a1d!important;font-size:12px!important}.method-top small{color:#829087!important}
+.account-number{font-size:22px!important;color:#10251a!important;letter-spacing:.02em!important}
+.account-holder{color:#748178!important}.account-holder strong{color:#243d2d!important}
+.method-actions{grid-template-columns:.9fr 1.1fr!important}
+.method-actions button{min-height:41px!important;border-radius:10px!important;font-size:10px!important;font-weight:850!important}
+.method-actions .copy-number{background:#edf5ef!important;color:#24623b!important}
+.method-actions .choose-method{background:#0b7546!important;color:#fff!important}
+.method-actions .choose-method:hover{background:#095d39!important}
+.instructions-note{background:#f3f8f4!important;border:1px solid #dfeae2!important;color:#65766b!important;border-radius:12px!important}
+.continue-payment,button,button[type=submit]{background:#0b7546!important;color:#fff!important;box-shadow:0 8px 18px rgba(11,117,70,.17)!important;border-radius:12px!important}
+button:hover,button[type=submit]:hover{background:#095d39!important;box-shadow:0 10px 22px rgba(11,117,70,.23)!important}
+input,select{border:1px solid #dce7df!important;background:#fbfdfb!important;border-radius:11px!important;color:#14291c!important}
+input:focus,select:focus{border-color:#48a875!important;box-shadow:0 0 0 4px rgba(35,145,82,.1)!important}
+label{color:#344d3b!important}
+.notice{background:#f4f8f5!important;border:1px solid #e0eae3!important;color:#68796e!important}
+.back-link{color:#087b4b!important}
+.payment-status.pending{background:#fff8e7!important;border-color:#f3dfaa!important;color:#8a5a08!important}
+.payment-status.approved{background:#eaf8ee!important;border-color:#c5e8ce!important;color:#176c3f!important}
+.payment-status.rejected{background:#fff0ef!important;border-color:#f3ceca!important;color:#a52e26!important}
+#paymentForm .field-help{display:block;margin-top:8px;color:#7c8a80;font-size:11px;line-height:1.5}
+#paymentScreenshot{height:auto!important;padding:12px!important;background:#f8fbf8!important}
+@media(max-width:800px){body{padding:12px!important}.shell{border-radius:19px!important}.form-side{padding:28px 25px!important}.hero{display:none!important}}
+@media(max-width:430px){.form-side{padding:23px 17px!important}.header h1{font-size:26px!important}.payment-method-card{padding:13px!important}.account-number{font-size:20px!important}.method-actions{grid-template-columns:1fr!important}.method-actions button{min-height:43px!important}}
+
 </style>
 </head>
 
@@ -295,12 +349,12 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
     <div class="brand"><div class="brand-mark">G</div><span>GAEL TECH</span></div>
     <div class="hero-copy">
       <span class="eyebrow">Activation de votre compte</span>
-      <h1>Finalisez votre inscription en toute confiance.</h1>
-      <p>Envoyez les informations de votre paiement mobile money. Notre équipe vérifiera votre transaction avant d'activer votre espace membre.</p>
+      <h1>Votre paiement, simplement et en toute sécurité.</h1>
+      <p>Choisissez votre réseau mobile money, effectuez le transfert puis envoyez votre preuve. Notre équipe vérifiera la transaction avant l’activation de votre compte.</p>
       <div class="benefits">
-        <div class="benefit"><span class="check">✓</span> Paiement mobile money pris en charge</div>
-        <div class="benefit"><span class="check">✓</span> Vérification par l'administration</div>
-        <div class="benefit"><span class="check">✓</span> Accès au tableau de bord après approbation</div>
+        <div class="benefit"><span class="check">✓</span> Airtel Money, M-Pesa et Orange Money</div>
+        <div class="benefit"><span class="check">✓</span> Validation sécurisée par notre équipe</div>
+        <div class="benefit"><span class="check">✓</span> Accès membre après approbation</div>
       </div>
     </div>
     <div class="hero-foot">GAEL TECH · Paiement d'inscription<br>Ne communiquez jamais votre mot de passe.<br><a href="https://wa.me/243844127359?text=Bonjour%2C%20j%E2%80%99ai%20besoin%20d%E2%80%99assistance%20pour%20mon%20paiement%20GAEL%20TECH." target="_blank" rel="noopener noreferrer" style="color:#bdf6db;font-weight:800">Service client WhatsApp : +243 844 127 359</a></div>
@@ -312,7 +366,7 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
     <div class="header">
       <div class="logo">GT</div>
       <h1>GAEL TECH</h1>
-      <p>Paiement sécurisé et activation de votre compte</p>
+      <p>Choisissez votre réseau et confirmez votre paiement</p>
     </div>
 
     <div class="fee-box">
@@ -326,8 +380,8 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
     <!-- v22.4: payment destinations shown before the existing confirmation form -->
     <section id="paymentInstructions" class="payment-instructions" aria-labelledby="paymentInstructionsTitle">
       <div class="instructions-heading">
-        <span class="instructions-kicker">ÉTAPE 1 · EFFECTUEZ LE TRANSFERT</span>
-        <h2 id="paymentInstructionsTitle">Choisissez votre moyen de paiement</h2>
+        <span class="instructions-kicker">01 / CHOISIR UN RÉSEAU</span>
+        <h2 id="paymentInstructionsTitle">Sélectionnez votre opérateur mobile</h2>
         <p>Envoyez exactement <strong>5 000 FC</strong> vers l'un des comptes ci-dessous. Vérifiez bien le nom du bénéficiaire avant de confirmer le transfert.</p>
       </div>
 
@@ -353,11 +407,11 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
       </div>
 
       <div class="instructions-note">🔐 Après le transfert, préparez une capture d’écran de la confirmation du paiement. L’activation reste soumise à la vérification de l’administration.</div>
-      <button type="button" id="continuePayment" class="continue-payment">J'ai effectué le paiement — continuer</button>
+      <button type="button" id="continuePayment" class="continue-payment">J’ai payé · Continuer</button>
     </section>
 
     <form id="paymentForm" style="display:none">
-      <div class="form-step-heading"><span>ÉTAPE 2 · CONFIRMATION</span><button type="button" id="backToPaymentOptions" class="back-to-options">← Voir les numéros de paiement</button></div>
+      <div class="form-step-heading"><span>02 / ENVOYER LA PREUVE</span><button type="button" id="backToPaymentOptions" class="back-to-options">← Voir les numéros de paiement</button></div>
 
       <label for="paymentMethod">Méthode de paiement</label>
       <select id="paymentMethod" required>
@@ -389,13 +443,13 @@ button,button[type=submit]{width:100%;min-height:54px;margin-top:24px!important;
       <div id="paymentScreenshotPreview" class="message" style="display:none"></div>
 
       <button type="submit" id="submitButton">
-        Envoyer mon paiement
+        Envoyer la preuve de paiement
       </button>
 
     </form>
 
     <div class="notice">
-      Après l'envoi, votre paiement sera vérifié par l'administration.
+      Votre preuve sera vérifiée par notre équipe.
       Votre compte sera activé après approbation.
       Ne partagez jamais votre mot de passe.
     </div>
@@ -842,7 +896,7 @@ form.addEventListener("submit", async event => {
     showMessage(userMessage, "error");
 
     button.disabled = false;
-    button.textContent = "Envoyer mon paiement";
+    button.textContent = "Envoyer la preuve de paiement";
 
   } finally {
     submitting = false;
