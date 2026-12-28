@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const source = fs.readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+assert.match(source, /function checkRequestSecurity\(request\)/);
+assert.match(source, /SECURITY_RATE_MAX_GET = 120/);
+assert.match(source, /SECURITY_RATE_MAX_WRITE = 30/);
+assert.match(source, /checkRequestSecurity\(request\);/);
+assert.match(source, /async function authenticateAdmin\(request, env\)/);
+assert.match(source, /async function getFirebaseIdentity\(request, env\)/);
+console.log('GAEL TECH security hardening static checks passed.');

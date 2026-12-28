@@ -1,0 +1,26 @@
+GAEL TECH v23.12.0 — BASIC ANTI-ABUSE HARDENING
+
+Changes included in worker.js:
+- Rejects browser requests carrying an Origin other than https://gaelpro1.github.io.
+- Adds per-client request throttling: 120 read requests/minute and 30 non-read requests/minute.
+- Returns HTTP 429 when the in-memory threshold is exceeded.
+- Keeps Firebase ID-token verification and existing owner/staff role checks in place.
+- Keeps the existing payment, proof-upload, member, staff and admin routes unchanged.
+
+IMPORTANT LIMITATIONS:
+- The request limiter is in-memory and best-effort. Cloudflare can run multiple isolates/regions, so it is not a durable global limit and may reset on Worker restarts. For stronger production protection, configure Cloudflare's managed WAF/rate-limiting rules or bind a Durable Object/KV-backed limiter.
+- This is not a guarantee that the website cannot be hacked.
+- The package does not contain Firestore security rules. Firestore must be checked separately; do not assume frontend checks protect database documents.
+- Firebase Web API keys are public identifiers, not secrets. Never place service-account private keys or other server secrets in website files.
+
+DEPLOYMENT:
+1. Back up the currently deployed Worker.
+2. Deploy this package's worker.js to the existing Cloudflare Worker (the project notes name it gael-tech-admin-v4).
+3. Keep existing Worker secrets and bindings unchanged.
+4. Do not replace the website HTML files for this Worker-only security update.
+5. Test member login, payment submission/proof upload, admin login, staff role restrictions, proof viewing, and payment approval.
+
+LOCAL CHECKS:
+- JavaScript syntax check passed with Node.js --check.
+- Existing API route handlers were not intentionally changed.
+- Production authentication, Firestore permissions, WAF settings and live payment flows still require deployment-time verification.

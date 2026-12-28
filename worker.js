@@ -6323,6 +6323,50 @@ async function getStaffSelf(request, env) {
 }
 
 /* =========================================================
+SECURITY HARDENING — ORIGIN CHECK + BASIC RATE LIMITING
+
+The in-memory limiter is a low-cost first layer. For durable limits
+across Worker isolates/regions, bind Cloudflare rate limiting or KV/DO.
+========================================================= */
+const SECURITY_RATE_BUCKETS = new Map();
+const SECURITY_RATE_WINDOW_MS = 60_000;
+const SECURITY_RATE_MAX_GET = 120;
+const SECURITY_RATE_MAX_WRITE = 30;
+
+function checkRequestSecurity(request) {
+  const origin = request.headers.get("Origin");
+  if (origin && origin !== CONFIG.ALLOWED_ORIGIN) {
+    throw new APIError(403, "Request origin is not allowed.");
+  }
+
+  const ip = request.headers.get("CF-Connecting-IP") ||
+    request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() || "unknown";
+  const method = request.method.toUpperCase();
+  const bucketType = ["GET", "HEAD"].includes(method) ? "read" : "write";
+  const key = `${ip}:${bucketType}`;
+  const now = Date.now();
+  let bucket = SECURITY_RATE_BUCKETS.get(key);
+
+  if (!bucket || now - bucket.startedAt >= SECURITY_RATE_WINDOW_MS) {
+    bucket = { startedAt: now, count: 0 };
+  }
+  bucket.count += 1;
+  SECURITY_RATE_BUCKETS.set(key, bucket);
+
+  // Periodically discard expired entries to keep memory bounded.
+  if (SECURITY_RATE_BUCKETS.size > 5000) {
+    for (const [k, v] of SECURITY_RATE_BUCKETS) {
+      if (now - v.startedAt >= SECURITY_RATE_WINDOW_MS) SECURITY_RATE_BUCKETS.delete(k);
+    }
+  }
+
+  const limit = bucketType === "read" ? SECURITY_RATE_MAX_GET : SECURITY_RATE_MAX_WRITE;
+  if (bucket.count > limit) {
+    throw new APIError(429, "Too many requests. Please wait one minute and try again.");
+  }
+}
+
+/* =========================================================
 GAEL TECH WORKER — ENTRY POINT
 ========================================================= */
 
@@ -6339,6 +6383,7 @@ var worker_default = {
     }
 
     try {
+      checkRequestSecurity(request);
       const response = await handleAPI(request, env);
 
       const headers = new Headers(response.headers);

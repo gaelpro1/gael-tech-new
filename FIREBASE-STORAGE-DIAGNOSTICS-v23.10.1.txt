@@ -1,0 +1,27 @@
+GAEL TECH v23.10.1 — FIREBASE STORAGE DIAGNOSTICS
+
+What was verified
+- All seven HTML pages in this package use the same Firebase project ID (gael-tech).
+- They all configure the Storage bucket as gael-tech.firebasestorage.app.
+- payment.html uploads the proof to registration-payment-proofs/{authenticated UID}/... .
+- firebase.storage.rules allows an authenticated user to create a JPG/PNG proof in their own UID folder (maximum 5 MiB) and read their own proof.
+- The upload code path and file-size/type checks are consistent with those rules.
+
+What was corrected
+- payment.html now logs the Firebase Storage error code, serverResponse, and customData in the browser console.
+- The payment page now displays actionable messages for common Storage failures instead of only the generic storage/unknown message.
+- No bucket name was guessed or changed, and Storage rules were not weakened.
+
+Important: this is not a remote Firebase Console change
+The screenshot shows the failure occurs in the Firebase Storage upload stage, before the registration-payment API request is submitted. This is not the Cloudflare Worker "Not found" route error.
+
+Check these settings in Firebase Console / Google Cloud:
+1. Open Firebase Console > Project settings and confirm the project ID is exactly "gael-tech".
+2. Open Firebase Console > Storage > Files. Confirm a default bucket exists and copy its exact bucket name.
+3. Compare that exact name with storageBucket in payment.html and the other HTML files. This package currently uses "gael-tech.firebasestorage.app". If the console shows "gael-tech.appspot.com", update every HTML firebaseConfig to that exact existing bucket name.
+4. Confirm the project is on the Blaze (pay-as-you-go) plan. Cloud Storage for Firebase requires Blaze; projects must be on Blaze to continue using Storage from February 3, 2026.
+5. In Storage > Rules, publish firebase.storage.rules from this package.
+6. Retest the upload. If it still fails, open the browser developer console and inspect the logged storage code and serverResponse.
+
+Security
+Do not make the proof folder public and do not use allow read, write: if true. The included rules keep uploads restricted to the authenticated user's own folder and allow the configured owner email to review proofs.
