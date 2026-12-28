@@ -375,11 +375,12 @@ const STAFF_ROLE_PERMISSIONS = Object.freeze({
 
 async function authenticateAdmin(request, env) {
   const identity = await getFirebaseIdentity(request, env);
+  // The platform owner must also have a verified Firebase email.
+  if (!identity.emailVerified) {
+    throw new APIError(403, "Verify your email address before using the admin panel.");
+  }
   if (identity.email === normalizeEmail(CONFIG.ADMIN_EMAIL)) {
     return { ...identity, role: "owner", permissions: ["*"] };
-  }
-  if (!identity.emailVerified) {
-    throw new APIError(403, "Verify your staff email address before using the admin panel.");
   }
   const staffId = encodeURIComponent(identity.email);
   const staff = await firestoreGet(env, "admin_staff", staffId);
@@ -391,19 +392,29 @@ async function authenticateAdmin(request, env) {
   const path = new URL(request.url).pathname;
   const matches = allowed.some(prefix => path === prefix || path.startsWith(prefix + "/"));
   if (!matches) throw new APIError(403, "Your staff role does not have permission for this section.");
+
+  // Route access alone is not enough: enforce HTTP-method permissions too.
+  // Staff may read their assigned admin sections. Support staff may also
+  // update support tickets; all other administrative mutations remain owner-only.
+  const method = request.method.toUpperCase();
+  const supportTicketUpdate = role === "support" && method === "PATCH" &&
+    /^\/api\/admin\/support-tickets\/[^/]+$/.test(path);
+  if (method !== "GET" && !supportTicketUpdate) {
+    throw new APIError(403, "Your staff role is read-only for this operation.");
+  }
   return { ...identity, role, staffName: staff.data.name || identity.email, permissions: allowed };
 }
 
 async function getAdminStaff(request, env) {
   const actor = await getFirebaseIdentity(request, env);
-  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL)) throw new APIError(403, "Only the platform owner can manage staff.");
+  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL) || !actor.emailVerified) throw new APIError(403, "Only the verified platform owner can manage staff.");
   const staff = await firestoreList(env, "admin_staff", 500);
   return jsonResponse({ staff: staff.map(({_updateTime, ...x}) => x), ownerEmail: CONFIG.ADMIN_EMAIL });
 }
 
 async function createAdminStaff(request, env) {
   const actor = await getFirebaseIdentity(request, env);
-  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL)) throw new APIError(403, "Only the platform owner can add staff.");
+  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL) || !actor.emailVerified) throw new APIError(403, "Only the verified platform owner can add staff.");
   const body = await readJSON(request);
   const email = normalizeEmail(body.email);
   const role = String(body.role || "");
@@ -419,7 +430,7 @@ async function createAdminStaff(request, env) {
 
 async function getAdminStaffMonitor(request, env) {
   const actor = await getFirebaseIdentity(request, env);
-  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL)) throw new APIError(403, "Only the platform owner can monitor staff.");
+  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL) || !actor.emailVerified) throw new APIError(403, "Only the verified platform owner can monitor staff.");
   const [staff, tasks, attendance, messages, logs] = await Promise.all([
     firestoreList(env, "admin_staff", 500), firestoreGetAll(env, "staff_tasks"),
     firestoreGetAll(env, "staff_attendance"), firestoreGetAll(env, "staff_messages"),
@@ -437,7 +448,7 @@ async function getAdminStaffMonitor(request, env) {
 }
 async function assignAdminStaffTask(request, env) {
   const actor = await getFirebaseIdentity(request, env);
-  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL)) throw new APIError(403, "Only the platform owner can assign staff tasks.");
+  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL) || !actor.emailVerified) throw new APIError(403, "Only the verified platform owner can assign staff tasks.");
   const b = await readJSON(request); const email = normalizeEmail(b.staffEmail);
   const staff = await firestoreGet(env, "admin_staff", email);
   if (!staff || staff.data?.active !== true) throw new APIError(404, "An active staff account is required.");
@@ -452,7 +463,7 @@ async function assignAdminStaffTask(request, env) {
 
 async function updateAdminStaff(request, env, email) {
   const actor = await getFirebaseIdentity(request, env);
-  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL)) throw new APIError(403, "Only the platform owner can update staff.");
+  if (actor.email !== normalizeEmail(CONFIG.ADMIN_EMAIL) || !actor.emailVerified) throw new APIError(403, "Only the verified platform owner can update staff.");
   const body = await readJSON(request);
   const key = decodeURIComponent(email);
   const current = await firestoreGet(env, "admin_staff", key);
@@ -6323,10 +6334,12 @@ async function getStaffSelf(request, env) {
 }
 
 /* =========================================================
-SECURITY HARDENING — ORIGIN CHECK + BASIC RATE LIMITING
+SECURITY HARDENING — ORIGIN CHECK + BEST-EFFORT LOCAL RATE LIMITING
 
-The in-memory limiter is a low-cost first layer. For durable limits
-across Worker isolates/regions, bind Cloudflare rate limiting or KV/DO.
+This in-memory limiter is per Worker isolate and is not a global or durable
+rate limit. Configure Cloudflare platform rate limiting or a Durable Object
+for production-wide abuse controls. Authentication and authorization remain
+required regardless of rate-limit configuration.
 ========================================================= */
 const SECURITY_RATE_BUCKETS = new Map();
 const SECURITY_RATE_WINDOW_MS = 60_000;
