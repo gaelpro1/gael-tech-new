@@ -380,6 +380,23 @@ input,select{height:44px!important;font-size:12px!important}
 @media(max-width:480px){body{padding:9px!important}.shell{border-radius:16px!important}.form-side{padding:19px 15px!important}.header h1{font-size:23px!important}.payment-method-card{padding:11px!important;column-gap:8px!important}.account-number{font-size:16px!important}.method-actions{min-width:112px!important}.method-actions button{font-size:8px!important;min-height:31px!important;padding:6px!important}.instructions-heading h2{font-size:17px!important}.fee-box strong{font-size:23px!important}}
 @media(max-width:360px){.payment-method-card{grid-template-columns:1fr!important}.method-actions{grid-column:1!important;grid-row:auto!important;display:grid!important;grid-template-columns:1fr 1fr!important;margin-top:9px!important}.method-actions button{font-size:8px!important}}
 
+
+/* v23.13.4 — compact two-column payment network menu */
+#paymentInstructions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px!important;align-items:stretch}
+#paymentInstructions>.instructions-heading{grid-column:1/-1;margin:0 0 2px!important}
+#paymentInstructions>.payment-method-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;min-width:0!important;margin:0!important;padding:13px!important;gap:0!important;border-radius:13px!important}
+#paymentInstructions .method-top{gap:8px!important;min-width:0}
+#paymentInstructions .method-top strong{font-size:10px!important;letter-spacing:.035em!important;overflow-wrap:anywhere}
+#paymentInstructions .method-top small{font-size:9px!important}
+#paymentInstructions .method-icon{width:29px!important;height:29px!important;flex:0 0 29px!important;font-size:12px!important}
+#paymentInstructions .account-number{font-size:clamp(13px,3.6vw,17px)!important;line-height:1.25!important;overflow-wrap:anywhere;margin:10px 0 4px!important}
+#paymentInstructions .account-holder{font-size:9px!important;line-height:1.4!important;overflow-wrap:anywhere;min-height:26px}
+#paymentInstructions .method-actions{display:grid!important;grid-template-columns:1fr!important;gap:6px!important;min-width:0!important;margin:10px 0 0!important}
+#paymentInstructions .method-actions button{width:100%!important;min-width:0!important;min-height:34px!important;padding:7px 5px!important;font-size:9px!important;line-height:1.2!important;white-space:normal!important}
+#paymentInstructions>.instructions-note{grid-column:1/-1;margin-top:2px}
+#paymentInstructions>#continuePayment{grid-column:1/-1;width:100%!important;margin-top:0!important}
+@media(max-width:350px){#paymentInstructions{grid-template-columns:1fr!important}#paymentInstructions>.payment-method-card{padding:12px!important}#paymentInstructions .method-actions{grid-template-columns:1fr 1fr!important}#paymentInstructions .method-actions button{font-size:8px!important}}
+
 </style>
 </head>
 
