@@ -340,6 +340,46 @@ label{color:#344d3b!important}
 @media(max-width:800px){body{padding:12px!important}.shell{border-radius:19px!important}.form-side{padding:28px 25px!important}.hero{display:none!important}}
 @media(max-width:430px){.form-side{padding:23px 17px!important}.header h1{font-size:26px!important}.payment-method-card{padding:13px!important}.account-number{font-size:20px!important}.method-actions{grid-template-columns:1fr!important}.method-actions button{min-height:43px!important}}
 
+
+
+/* v23.13.1 — compact payment layout aligned with GAEL TECH member pages */
+.shell{width:min(100%,980px)!important;grid-template-columns:.72fr 1.28fr!important;border-radius:22px!important;box-shadow:0 18px 48px rgba(12,48,29,.10)!important}
+.hero{padding:30px 28px!important}
+.hero-copy{margin:28px 0!important}
+.hero h1{font-size:clamp(27px,3vw,36px)!important;line-height:1.12!important}
+.benefits{gap:10px!important;margin-top:20px!important}
+.form-side{padding:28px 34px!important;align-items:flex-start!important}
+.container{max-width:590px!important}
+.header{margin-bottom:16px!important}
+.logo{width:42px!important;height:42px!important;margin-bottom:12px!important}
+.header h1{font-size:25px!important;margin-bottom:5px!important}
+.header p{font-size:12px!important}
+.fee-box{padding:12px 16px!important;margin-bottom:16px!important;border-radius:13px!important}
+.fee-box strong{font-size:25px!important}
+.instructions-heading{margin-bottom:10px!important}
+.instructions-heading h2{font-size:19px!important}
+.instructions-heading p{font-size:11px!important;line-height:1.55!important}
+.payment-method-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px;padding:12px 14px!important;margin:8px 0!important;border-radius:12px!important;box-shadow:none!important}
+.method-top{grid-column:1;gap:9px!important}
+.method-icon{width:31px!important;height:31px!important;border-radius:9px!important;font-size:13px!important}
+.method-top strong{font-size:11px!important}
+.method-top small{font-size:9px!important}
+.account-number{grid-column:1;font-size:17px!important;margin:7px 0 2px!important}
+.account-holder{grid-column:1;font-size:10px!important}
+.method-actions{grid-column:2;grid-row:1 / span 3;display:flex!important;flex-direction:column;min-width:132px;gap:6px!important;margin:0!important}
+.method-actions button{min-height:33px!important;padding:7px 9px!important;font-size:9px!important;border-radius:8px!important}
+.instructions-note{padding:9px 11px!important;font-size:10px!important;line-height:1.55!important}
+.continue-payment{min-height:43px!important;margin-top:10px!important;font-size:11px!important}
+.notice{margin-top:13px!important;padding:10px 12px!important;font-size:10px!important;line-height:1.55!important}
+.back-link{margin-top:13px!important;font-size:11px!important}
+label{margin:13px 0 6px!important;font-size:9px!important}
+input,select{height:44px!important;font-size:12px!important}
+#paymentScreenshot{height:auto!important;padding:9px!important}
+#paymentForm button[type=submit]{min-height:46px!important;margin-top:17px!important;font-size:11px!important}
+@media(max-width:800px){.shell{max-width:600px!important}.form-side{padding:23px 24px!important}.hero{display:none!important}}
+@media(max-width:480px){body{padding:9px!important}.shell{border-radius:16px!important}.form-side{padding:19px 15px!important}.header h1{font-size:23px!important}.payment-method-card{padding:11px!important;column-gap:8px!important}.account-number{font-size:16px!important}.method-actions{min-width:112px!important}.method-actions button{font-size:8px!important;min-height:31px!important;padding:6px!important}.instructions-heading h2{font-size:17px!important}.fee-box strong{font-size:23px!important}}
+@media(max-width:360px){.payment-method-card{grid-template-columns:1fr!important}.method-actions{grid-column:1!important;grid-row:auto!important;display:grid!important;grid-template-columns:1fr 1fr!important;margin-top:9px!important}.method-actions button{font-size:8px!important}}
+
 </style>
 </head>
 
