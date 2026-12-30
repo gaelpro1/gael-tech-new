@@ -860,6 +860,35 @@ input, select, textarea { max-width:100%; }
 .stat-card:nth-child(5n) .statistic-icon,.statistic-card:nth-child(5n) .statistic-icon{background:linear-gradient(135deg,#ffe1ef,#ffc7df)!important;color:#b52e71!important}
 .statistic-card p,.stat-card .statistic-label{color:#6d6687!important;font-weight:750!important}
 
+
+
+/* GAEL TECH v23.13.2 — compact admin workspace and two-column layout */
+.admin-main,.admin-content,.page-content{min-width:0}
+.page-content{padding:20px 22px!important}
+.page-heading{min-height:0!important;padding:22px 26px!important;margin:0 0 18px!important;border-radius:18px!important}
+.page-heading h1,.page-heading h2{margin:0 0 6px!important;font-size:clamp(20px,2vw,27px)!important;line-height:1.2!important}
+.page-heading p,.page-heading .subtitle{margin:4px 0 0!important;line-height:1.45!important;max-width:760px}
+.dashboard-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
+.dashboard-grid .stat-card,.dashboard-grid .statistic-card{min-width:0!important;min-height:108px!important;padding:16px!important;border-radius:15px!important}
+.dashboard-grid .statistic-value{font-size:clamp(21px,2vw,29px)!important;line-height:1.15!important}
+.dashboard-grid .statistic-label{font-size:12px!important;line-height:1.35!important;overflow-wrap:anywhere}
+.dashboard-bottom-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;align-items:start}
+.dashboard-bottom-grid>*{min-width:0!important}
+.page-section{margin-bottom:16px!important}
+.panel,.table-card,.table-container{min-width:0;border-radius:15px!important}
+.card-header,.table-card-header{padding:14px 16px!important;gap:10px;flex-wrap:wrap}
+.card-body{padding:15px 16px!important}
+.table-wrapper{max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+table{min-width:620px}
+tbody td{padding:10px 11px!important;line-height:1.4!important}
+button,.btn,a.btn{min-height:36px;font-size:12px!important;line-height:1.25!important;padding:9px 12px!important;border-radius:9px!important;white-space:normal}
+.toolbar,.table-toolbar{gap:10px!important;flex-wrap:wrap!important}
+.toolbar-actions{display:flex;gap:8px;flex-wrap:wrap}
+label{font-size:12px;font-weight:650;line-height:1.4}
+input,select,textarea{font-size:13px!important;min-width:0;max-width:100%}
+@media(max-width:900px){.page-content{padding:16px!important}.dashboard-grid,.dashboard-bottom-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}}
+@media(max-width:600px){.page-content{padding:12px!important}.page-heading{padding:17px!important}.dashboard-grid,.dashboard-bottom-grid{grid-template-columns:1fr!important}.dashboard-grid .stat-card,.dashboard-grid .statistic-card{min-height:92px!important}.toolbar-actions{width:100%}.toolbar-actions .btn{flex:1 1 auto}}
+
 </style>
 </head><body>
 
