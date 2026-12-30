@@ -890,6 +890,18 @@ input,select,textarea{font-size:13px!important;min-width:0;max-width:100%}
 @media(max-width:600px){.page-content{padding:12px!important}.page-heading{padding:17px!important}.dashboard-grid,.dashboard-bottom-grid{grid-template-columns:1fr!important}.dashboard-grid .stat-card,.dashboard-grid .statistic-card{min-height:92px!important}.toolbar-actions{width:100%}.toolbar-actions .btn{flex:1 1 auto}}
 
 </style>
+
+<style id="gael-admin-mobile-compact-fix-v23-13-3">
+/* v23.13.3: keep dashboard statistic cards in two columns on narrow phones */
+@media (max-width: 420px) {
+  .dashboard-grid { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:9px!important; }
+  .dashboard-grid .stat-card, .dashboard-grid .statistic-card { min-width:0!important; min-height:88px!important; height:auto!important; padding:12px 10px!important; border-radius:15px!important; }
+  .dashboard-grid .stat-card h3, .dashboard-grid .stat-card h4, .dashboard-grid .statistic-card h3 { font-size:12px!important; line-height:1.25!important; overflow-wrap:anywhere!important; }
+  .dashboard-grid .stat-card strong, .dashboard-grid .stat-card .stat-value, .dashboard-grid .statistic-card strong { font-size:20px!important; }
+  .dashboard-grid .stat-card .icon, .dashboard-grid .stat-card .stat-icon { width:38px!important; height:38px!important; font-size:18px!important; }
+  .dashboard-grid .stat-card:before { height:4px!important; }
+}
+</style>
 </head><body>
 
 <!-- =====================================
