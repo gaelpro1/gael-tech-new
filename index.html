@@ -1746,7 +1746,7 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
 
         <div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:9px;">
           <strong style="font-size:12px;">
-            Tâches approuvées aujourd'hui
+            Tâches utilisées aujourd'hui
           </strong>
 
           <strong
@@ -1764,8 +1764,7 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
         </div>
 
         <p class="card-description" style="margin-top:12px;">
-          Les tâches soumises en attente de validation ne sont pas encore
-          considérées comme des tâches approuvées.
+          Chaque tâche soumise compte dans la limite quotidienne, même si sa validation est encore en attente.
         </p>
 
       </div>
@@ -3683,7 +3682,7 @@ function renderTasks() {
           <p><strong>Récompense :</strong> ${escapeHTML(task.rewardPoints || 50)} points bonus</p>
           <p class="card-description"><strong>Vérification :</strong> ${task.verification?.type === "quiz" || task.verification?.type === "survey_response" ? "Automatique" : "Par l'équipe GAEL TECH"}</p>
 
-          <form class="task-submit-form" data-task-index="${index}">
+          <form class="task-submit-form" data-task-id="${escapeHTML(String(id))}">
             <label for="taskProof${index}">${task.verification?.type === "quiz" ? "Votre réponse (A, B ou C)" : task.verification?.type === "survey_response" ? "Votre réponse au sondage" : "Preuve ou commentaire"}</label>
 
             <textarea
@@ -3787,7 +3786,7 @@ function renderTaskSubmissions() {
       <td>${escapeHTML(item.taskTitle || item.title || item.campaignTitle || item.taskId || item.campaignId || "Tâche")}</td>
       <td>${escapeHTML(formatDate(item.createdAt || item.submittedAt))}</td>
       <td>${escapeHTML(getStatusLabel(item.status))}</td>
-      <td>50 points</td>
+      <td>${escapeHTML(String(item.awardedPoints ?? item.rewardPoints ?? 50))} points</td>
       <td>${escapeHTML(item.rejectionReason || item.adminNote || item.note || "—")}</td>
     </tr>
   `).join("");
@@ -3800,14 +3799,8 @@ byId("tasksContainer")?.addEventListener("submit", async event => {
 
   event.preventDefault();
 
-  const index = Number(form.dataset.taskIndex);
-
-  const filteredTasks = currentTasks.filter(item => {
-    if (currentTaskFilter === "all") return true;
-    return getTaskCategory(item) === currentTaskFilter;
-  });
-
-  const task = filteredTasks[index];
+  const taskId = String(form.dataset.taskId || "");
+  const task = currentTasks.find(item => String(getTaskId(item)) === taskId);
 
   if (!task) {
     showMessage("taskMessage", "Cette tâche n'est plus disponible.", "error");
@@ -3840,7 +3833,7 @@ byId("tasksContainer")?.addEventListener("submit", async event => {
   }
 
   try {
-    await workerRequest("/member/tasks/submit", {
+    const submissionResult = await workerRequest("/member/tasks/submit", {
       method: "POST",
       body: {
         taskId: campaignId,
@@ -3848,9 +3841,13 @@ byId("tasksContainer")?.addEventListener("submit", async event => {
       }
     });
 
+    const wasApproved = submissionResult.status === "approved";
+    const awarded = Number(submissionResult.rewardPoints || 0);
     showMessage(
       "taskMessage",
-      "Votre tâche a été soumise. Les points seront attribués uniquement après approbation.",
+      wasApproved
+        ? `Tâche validée automatiquement. ${awarded} points ont été ajoutés à votre compte.`
+        : "Votre tâche a été envoyée. Les points seront ajoutés après validation par l'équipe GAEL TECH.",
       "success"
     );
 
@@ -4275,14 +4272,14 @@ byId("sidebarOverlay")?.addEventListener("click", () => {
 // Supports both data-task-filter and data-filter
 // ================================================
 
-document.querySelectorAll("[data-task-filter], [data-filter]").forEach(button => {
+document.querySelectorAll(".task-filter, [data-task-filter]").forEach(button => {
   button.addEventListener("click", () => {
     currentTaskFilter =
       button.dataset.taskFilter ||
       button.dataset.filter ||
       "all";
 
-    document.querySelectorAll("[data-task-filter], [data-filter]").forEach(item => {
+    document.querySelectorAll(".task-filter, [data-task-filter]").forEach(item => {
       item.classList.toggle("active", item === button);
     });
 
