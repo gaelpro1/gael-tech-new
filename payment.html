@@ -507,6 +507,59 @@ label{color:#344b69!important}.back-link{color:#2459c5!important}
 @media(max-width:420px){.payment-method-card{grid-template-columns:minmax(0,1fr) minmax(105px,.62fr)!important;column-gap:8px!important;padding:10px!important}.method-actions{gap:5px!important}.method-actions button{font-size:9px!important;min-height:34px!important;padding:7px 5px!important}.account-number{font-size:15px!important}.account-holder{font-size:9px!important}}
 @media(max-width:330px){.payment-method-card{grid-template-columns:minmax(0,1fr) 100px!important}.method-actions button{font-size:8px!important}}
 
+
+/* v23.13.8 — match the user's blue two-column payment-card reference */
+:root{--ink:#17324f!important;--muted:#667789!important;--purple:#2058a8!important;--blue:#3478e5!important;--line:#d8e3ee!important;--bg:#f3f7fb!important}
+html,body{background:#f3f7fb!important;color:#17324f!important}
+body{background:linear-gradient(145deg,#f1f6fc,#fbfdff)!important}
+.shell{border:1px solid #dce6f0!important;box-shadow:0 18px 48px rgba(25,61,105,.11)!important}
+.hero{background:linear-gradient(145deg,#12345b 0%,#1e5596 58%,#3478e5 100%)!important}
+.logo{background:linear-gradient(135deg,#1e5596,#3478e5)!important}
+.header h1,.instructions-heading h2{color:#17324f!important}
+.header p,.instructions-heading p{color:#667789!important}
+.fee-box{background:#eef5ff!important;border:1px solid #d1e1f5!important}
+.fee-box strong,.instructions-kicker,.form-step-heading>span{color:#245da8!important}
+#paymentInstructions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;align-items:stretch!important;width:100%!important}
+#paymentInstructions>.instructions-heading,
+#paymentInstructions>.instructions-note,
+#paymentInstructions>#continuePayment{grid-column:1/-1!important}
+#paymentInstructions>.payment-method-card{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ min-width:0!important;width:100%!important;margin:0!important;padding:13px!important;
+ gap:0!important;border:1px solid #d9e4ef!important;border-left:5px solid #3478e5!important;
+ border-radius:16px!important;background:#fff!important;
+ box-shadow:0 5px 16px rgba(24,55,105,.06)!important;transform:none!important
+}
+#paymentInstructions>.orange-card,#paymentInstructions>.airtel-card,#paymentInstructions>.mpesa-card{border-left-color:#3478e5!important}
+#paymentInstructions .method-top{display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important}
+#paymentInstructions .method-icon{width:34px!important;height:34px!important;flex:0 0 34px!important;border-radius:11px!important;background:#eaf2ff!important;color:#245da8!important}
+#paymentInstructions .method-top strong{font-size:11px!important;color:#1b3a5d!important;letter-spacing:.035em!important;overflow-wrap:anywhere!important}
+#paymentInstructions .method-top small{font-size:10px!important;color:#7a8998!important}
+#paymentInstructions .account-number{font-size:clamp(14px,3.5vw,19px)!important;line-height:1.3!important;color:#17324f!important;margin:12px 0 5px!important;overflow-wrap:anywhere!important}
+#paymentInstructions .account-holder{font-size:10px!important;line-height:1.45!important;color:#718092!important;min-height:30px!important;overflow-wrap:anywhere!important}
+#paymentInstructions .account-holder strong{color:#304b68!important}
+#paymentInstructions .method-actions{display:grid!important;grid-template-columns:1fr!important;gap:7px!important;width:100%!important;min-width:0!important;margin:12px 0 0!important}
+#paymentInstructions .method-actions button{width:100%!important;min-width:0!important;min-height:39px!important;margin:0!important;padding:8px 7px!important;border-radius:10px!important;font-size:9px!important;line-height:1.25!important;white-space:normal!important;box-shadow:none!important}
+#paymentInstructions .method-actions .copy-number{background:#edf4ff!important;border:1px solid #d1e0f2!important;color:#24558f!important}
+#paymentInstructions .method-actions .choose-method{background:linear-gradient(105deg,#174f91,#3478e5)!important;color:#fff!important}
+#paymentInstructions .instructions-note{background:#f2f6fb!important;border:1px solid #dce6f0!important;color:#68798b!important}
+#paymentInstructions #continuePayment{background:linear-gradient(105deg,#174f91,#3478e5)!important;color:#fff!important;box-shadow:0 9px 20px rgba(37,99,180,.18)!important}
+input,select{border-color:#d7e2ee!important;background:#fbfdff!important;color:#17324f!important}
+input:focus,select:focus{border-color:#6b9be8!important;box-shadow:0 0 0 4px rgba(52,120,229,.11)!important}
+label{color:#344f6b!important}.back-link{color:#245da8!important}
+@media(max-width:390px){
+ #paymentInstructions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #paymentInstructions>.payment-method-card{padding:9px!important;border-radius:13px!important}
+ #paymentInstructions .method-top{align-items:flex-start!important;gap:6px!important}
+ #paymentInstructions .method-icon{width:28px!important;height:28px!important;flex-basis:28px!important}
+ #paymentInstructions .method-top strong{font-size:9px!important}
+ #paymentInstructions .method-top small{font-size:8px!important}
+ #paymentInstructions .account-number{font-size:clamp(12px,3.7vw,15px)!important;margin:9px 0 4px!important}
+ #paymentInstructions .account-holder{font-size:8px!important;min-height:34px!important}
+ #paymentInstructions .method-actions{gap:5px!important;margin-top:9px!important}
+ #paymentInstructions .method-actions button{min-height:34px!important;font-size:8px!important;padding:6px 4px!important}
+}
+
 </style>
 </head>
 
