@@ -464,6 +464,49 @@ input,select{height:44px!important;font-size:12px!important}
   #paymentInstructions .method-actions button { font-size: 7px !important; }
 }
 
+
+
+/* v23.13.7 — blue payment theme; details left, actions right */
+:root{--ink:#14243a!important;--muted:#64748b!important;--purple:#2459c5!important;--blue:#2563eb!important;--line:#dbe4f0!important;--bg:#f2f6fc!important}
+html,body{background:#f2f6fc!important;color:#14243a!important}
+body{background:radial-gradient(ellipse at 8% 2%,rgba(59,130,246,.13),transparent 34%),linear-gradient(145deg,#f2f6fc,#f8faff)!important}
+.shell{border-color:#dbe5f2!important;box-shadow:0 20px 55px rgba(24,55,105,.12)!important}
+.hero{background:linear-gradient(145deg,#102b52 0%,#174b91 58%,#2563eb 100%)!important}
+.hero:before,.hero:after{border-color:rgba(255,255,255,.15)!important}
+.brand-mark{background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.24)!important}
+.eyebrow{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.26)!important;color:#dbeafe!important}
+.check{background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important}
+.logo{background:linear-gradient(135deg,#174b91,#3478ee)!important;color:#fff!important;box-shadow:0 8px 18px rgba(37,99,235,.18)!important}
+.header h1,.instructions-heading h2{color:#172b49!important}
+.header p,.instructions-heading p{color:#64748b!important}
+.fee-box{background:linear-gradient(115deg,#edf4ff,#f5f8ff)!important;border:1px solid #cbdcf7!important;box-shadow:none!important}
+.fee-box span{color:#536985!important}.fee-box strong{color:#2459c5!important}
+.instructions-kicker,.form-step-heading>span{color:#2459c5!important}
+.payment-method-card{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(132px,.62fr)!important;grid-template-rows:auto auto auto;align-items:center!important;column-gap:14px!important;row-gap:5px!important;padding:13px 15px!important;margin:9px 0!important;border:1px solid #d9e4f2!important;border-left:4px solid #3478ee!important;border-radius:14px!important;background:#fff!important;box-shadow:0 5px 15px rgba(24,55,105,.045)!important}
+.payment-method-card:hover{border-color:#9bbcf0!important;transform:translateY(-1px)!important}
+.orange-card,.airtel-card,.mpesa-card{border-left-color:#3478ee!important}
+.method-top{grid-column:1;grid-row:1;min-width:0!important;gap:9px!important}
+.method-icon{background:#eaf1ff!important;color:#2459c5!important;border-radius:10px!important}
+.method-top strong{color:#183456!important;font-size:11px!important}.method-top small{color:#72839a!important}
+.account-number{grid-column:1;grid-row:2;font-size:clamp(16px,2vw,20px)!important;color:#142b4b!important;font-weight:850!important;letter-spacing:.01em!important;margin:2px 0!important;overflow-wrap:anywhere!important}
+.account-holder{grid-column:1;grid-row:3;color:#718096!important;font-size:10px!important;overflow-wrap:anywhere!important}.account-holder strong{color:#304a6a!important}
+.method-actions{grid-column:2!important;grid-row:1 / span 3!important;display:grid!important;grid-template-columns:1fr!important;align-content:center!important;min-width:0!important;gap:7px!important;margin:0!important}
+.method-actions button{width:100%!important;min-height:36px!important;margin:0!important;padding:8px 9px!important;border-radius:9px!important;font-size:10px!important;font-weight:800!important;line-height:1.2!important;white-space:normal!important;box-shadow:none!important}
+.method-actions .copy-number{background:#edf4ff!important;color:#2459c5!important;border:1px solid #cbdcf7!important}
+.method-actions .copy-number:hover{background:#dfeaff!important}
+.method-actions .choose-method{background:linear-gradient(110deg,#174b91,#3478ee)!important;color:#fff!important}
+.method-actions .choose-method:hover{background:#174b91!important}
+.instructions-note,.notice{background:#f4f7fc!important;border:1px solid #dce6f2!important;color:#61738b!important}
+.continue-payment,button,button[type=submit]{background:linear-gradient(110deg,#174b91,#3478ee)!important;color:#fff!important;box-shadow:0 7px 16px rgba(37,99,235,.16)!important}
+button:hover,button[type=submit]:hover{background:#174b91!important}
+input,select{border-color:#d7e1ee!important;background:#fbfdff!important;color:#14243a!important}
+input:focus,select:focus{border-color:#6b9be8!important;box-shadow:0 0 0 4px rgba(37,99,235,.1)!important}
+label{color:#344b69!important}.back-link{color:#2459c5!important}
+.payment-status.pending{background:#fff8e7!important}.payment-status.approved{background:#edf8f0!important}.payment-status.rejected{background:#fff0ef!important}
+@media(max-width:800px){.shell{max-width:680px!important}.hero{display:none!important}.form-side{padding:22px 20px!important}}
+@media(max-width:420px){.payment-method-card{grid-template-columns:minmax(0,1fr) minmax(105px,.62fr)!important;column-gap:8px!important;padding:10px!important}.method-actions{gap:5px!important}.method-actions button{font-size:9px!important;min-height:34px!important;padding:7px 5px!important}.account-number{font-size:15px!important}.account-holder{font-size:9px!important}}
+@media(max-width:330px){.payment-method-card{grid-template-columns:minmax(0,1fr) 100px!important}.method-actions button{font-size:8px!important}}
+
 </style>
 </head>
 
