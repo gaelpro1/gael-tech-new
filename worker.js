@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "23.10.0",
+  VERSION: "23.15.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -5675,6 +5675,107 @@ function routeNotFound() {
   );
 }
 
+
+/* =========================================================
+   OFFERWALL.ME INTEGRATION — S2S POSTBACK + SIGNED WALL URL
+   Private values are Cloudflare Worker secrets only:
+   OFFERWALL_PUBLIC_KEY, OFFERWALL_PRIVATE_SECRET
+========================================================= */
+function md5Hex(input) {
+  const bytes = new TextEncoder().encode(input);
+  const bitLen = bytes.length * 8;
+  const paddedLen = (((bytes.length + 8) >> 6) + 1) * 64;
+  const data = new Uint8Array(paddedLen);
+  data.set(bytes); data[bytes.length] = 0x80;
+  const view = new DataView(data.buffer);
+  view.setUint32(paddedLen - 8, bitLen >>> 0, true);
+  view.setUint32(paddedLen - 4, Math.floor(bitLen / 4294967296), true);
+  let a0=0x67452301, b0=0xefcdab89, c0=0x98badcfe, d0=0x10325476;
+  const shifts=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];
+  const K=Array.from({length:64},(_,i)=>Math.floor(Math.abs(Math.sin(i+1))*4294967296)>>>0);
+  for(let off=0;off<paddedLen;off+=64){
+    const M=[]; for(let j=0;j<16;j++) M[j]=view.getUint32(off+j*4,true);
+    let A=a0,B=b0,C=c0,D=d0;
+    for(let i=0;i<64;i++){
+      let F,g,sh;
+      if(i<16){F=(B&C)|(~B&D);g=i;sh=shifts[i%4];}
+      else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16;sh=shifts[4+i%4];}
+      else if(i<48){F=B^C^D;g=(3*i+5)%16;sh=shifts[8+i%4];}
+      else{F=C^(B|~D);g=(7*i)%16;sh=shifts[12+i%4];}
+      const x=(A+F+K[i]+M[g])>>>0;
+      const rot=((x<<sh)|(x>>>(32-sh)))>>>0;
+      const oldD=D; D=C; C=B; B=(B+rot)>>>0; A=oldD;
+    }
+    a0=(a0+A)>>>0;b0=(b0+B)>>>0;c0=(c0+C)>>>0;d0=(d0+D)>>>0;
+  }
+  return [a0,b0,c0,d0].map(n=>[0,8,16,24].map(k=>((n>>>k)&255).toString(16).padStart(2,'0')).join('')).join('');
+}
+function constantTimeEqual(a,b){
+  a=String(a||'').toLowerCase();b=String(b||'').toLowerCase();
+  if(a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;
+}
+async function getOfferwallSignedUrl(request, env) {
+  const auth=await authenticateMember(request,env);
+  const publicKey=String(env.OFFERWALL_PUBLIC_KEY||'').trim();
+  const secret=String(env.OFFERWALL_PRIVATE_SECRET||'');
+  if(!publicKey||!secret) throw new APIError(503,'Offerwall integration is not configured yet.');
+  const expires=String(Math.floor(Date.now()/1000)+3600);
+  const message=`offerwall-user-v1\n${publicKey}\n${auth.uid}\n${expires}`;
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const sig=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(message)))).map(x=>x.toString(16).padStart(2,'0')).join('');
+  const wallUrl=`https://offerwall.me/offerwall/${encodeURIComponent(publicKey)}/${encodeURIComponent(auth.uid)}?identityExpires=${expires}&identitySignature=${sig}`;
+  return successResponse({url:wallUrl,expiresAt:Number(expires),provider:'Offerwall.me'});
+}
+async function handleOfferwallPostback(request, env) {
+  if(!['GET','POST'].includes(request.method)) return new Response('Method not allowed',{status:405});
+  const secret=String(env.OFFERWALL_PRIVATE_SECRET||'');
+  if(!secret) return new Response('Not configured',{status:503});
+  let params;
+  if(request.method==='POST'){
+    const ct=(request.headers.get('content-type')||'').toLowerCase();
+    if(ct.includes('application/json')){const b=await request.json();params=new URLSearchParams(Object.entries(b).map(([k,v])=>[k,String(v)]));}
+    else {const raw=await request.text();params=new URLSearchParams(raw);}
+  } else params=new URL(request.url).searchParams;
+  const subId=String(params.get('subId')||'');
+  const transId=String(params.get('transId')||'');
+  const rewardRaw=String(params.get('reward')||'');
+  const status=String(params.get('status')||'1');
+  const signature=String(params.get('signature')||'');
+  if(!subId||!transId||!rewardRaw||!signature||!['1','2'].includes(status)) return new Response('Missing or invalid parameters',{status:400});
+  if(!/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(rewardRaw)) return new Response('Invalid reward',{status:400});
+  const reward=Number(rewardRaw);
+  if(!Number.isFinite(reward)||reward<=0||reward>10000000) return new Response('Invalid reward',{status:400});
+  const expected=md5Hex(subId+transId+rewardRaw+secret);
+  if(!constantTimeEqual(expected,signature)) return new Response('Invalid signature',{status:403});
+  const eventId=md5Hex(transId+':'+status);
+  const collection='offerwallPostbacks';
+  const prior=await firestoreGet(env,collection,eventId);
+  if(prior) return new Response('ok',{status:200,headers:{'Content-Type':'text/plain'}});
+  const member=await firestoreGet(env,CONFIG.COLLECTIONS.USERS,subId);
+  if(!member) return new Response('Unknown member',{status:404});
+  const current=getPointsBalance(member.data);
+  const delta=status==='2'?-reward:reward;
+  if(status==='2' && current<reward) return new Response('Insufficient points for reversal',{status:409});
+  const next=current+delta; const now=nowISO();
+  const transDocId=`offerwall_${eventId}`;
+  const postback={provider:'offerwall.me',subId,transId,status,reward,rewardName:String(params.get('reward_name')||'POINTS'),offerName:String(params.get('offer_name')||'Offerwall completion').slice(0,180),offerType:String(params.get('offer_type')||'offer').slice(0,40),createdAt:now};
+  const walletField=member.data.entertainmentPoints!==undefined?'entertainmentPoints':'pointsBalance';
+  try{
+    await firestoreCommit(env,[
+      {update:{name:firestoreDocumentName(CONFIG.COLLECTIONS.USERS,subId),fields:encodeFirestoreFields({[walletField]:next,entertainmentPoints:next,pointsBalance:next,updatedAt:now})},currentDocument:{updateTime:member.updateTime}},
+      {update:{name:firestoreDocumentName(CONFIG.COLLECTIONS.TRANSACTIONS,transDocId),fields:encodeFirestoreFields({uid:subId,type:status==='2'?'offerwall_reversal':'offerwall_reward',direction:status==='2'?'debit':'credit',amount:reward,currency:'POINTS',status:'completed',description:status==='2'?'Offerwall.me reward reversal':`Offerwall.me: ${postback.offerName}`,referenceId:transId,createdAt:now})},currentDocument:{exists:false}},
+      {update:{name:firestoreDocumentName(collection,eventId),fields:encodeFirestoreFields(postback)},currentDocument:{exists:false}}
+    ]);
+  }catch(e){
+    const duplicate=await firestoreGet(env,collection,eventId);
+    if(duplicate) return new Response('ok',{status:200,headers:{'Content-Type':'text/plain'}});
+    console.error('Offerwall postback commit failed',e?.message||e);
+    return new Response('Temporary processing error',{status:503});
+  }
+  return new Response('ok',{status:200,headers:{'Content-Type':'text/plain'}});
+}
+
+
 /* 4. MAIN API ROUTER */
 async function handleAPI(request, env) {
   const url = new URL(request.url);
@@ -5709,6 +5810,12 @@ async function handleAPI(request, env) {
   }
 
   const method = request.method.toUpperCase();
+
+  /* OFFERWALL.ME SERVER-TO-SERVER REWARD CALLBACK */
+  if (path === "/api/offerwall/postback") return handleOfferwallPostback(request, env);
+
+  /* AUTHENTICATED SIGNED OFFERWALL LAUNCH URL */
+  if (path === "/api/member/offerwall/url" && method === "GET") return getOfferwallSignedUrl(request, env);
 
   /* HEALTH CHECK */
   if (
