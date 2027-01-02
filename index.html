@@ -1773,7 +1773,20 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
         <strong>À propos des publicités :</strong> les récompenses publicitaires seront créditées uniquement après confirmation réelle de l'annonce par le fournisseur et validation côté serveur. Aucun point ne sera ajouté simplement en cliquant sur une publicité.
       </div>
 
-      <!-- All GAEL TECH tasks are completed inside this dashboard. -->
+      <!-- Offerwall.me: real external campaigns with server-verified rewards -->
+      <section class="content-card" id="offerwallPartnerCard" style="margin:0 0 20px;padding:20px;border:1px solid rgba(13,190,170,.28);background:linear-gradient(135deg,rgba(13,190,170,.12),rgba(22,35,58,.92));">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+          <div style="flex:1;min-width:220px;">
+            <span class="status-badge status-active">PARTNER OFFERS</span>
+            <h3 style="margin:10px 0 6px;">Offres &amp; tâches rémunérées</h3>
+            <p style="margin:0;">Accédez à de vraies offres, sondages, vidéos et missions. Les récompenses sont confirmées automatiquement par Offerwall.me puis créditées sur votre compte.</p>
+            <small id="offerwallLaunchStatus" class="card-description">Connexion sécurisée à votre compte GAEL TECH.</small>
+          </div>
+          <button type="button" class="btn btn-primary" id="openOfferwallButton">Voir les offres ↗</button>
+        </div>
+      </section>
+
+      <!-- Existing GAEL TECH task management remains available for admin-created tasks. -->
 
       <!-- GAEL TECH TASK FILTERS -->
 
@@ -3689,6 +3702,26 @@ function renderTasks() {
   const progress = Math.min(100, approvedTasksToday / 3 * 100);
   ["tasksPageProgressBar", "taskProgressBar"].forEach(id => { const bar = byId(id); if (bar) bar.style.width = `${progress}%`; });
 }
+
+async function openOfferwallPartner() {
+  const button = byId("openOfferwallButton");
+  const status = byId("offerwallLaunchStatus");
+  if (button) { button.disabled = true; button.textContent = "Connexion…"; }
+  if (status) status.textContent = "Préparation de votre accès sécurisé…";
+  try {
+    const result = await workerRequest("/member/offerwall/url");
+    const target = String(result.url || "");
+    const parsed = new URL(target);
+    if (parsed.protocol !== "https:" || parsed.hostname !== "offerwall.me") throw new Error("Lien partenaire invalide.");
+    window.open(parsed.href, "_blank", "noopener,noreferrer");
+    if (status) status.textContent = "Votre accès sécurisé a été préparé. Si la fenêtre ne s’ouvre pas, autorisez les fenêtres pop-up.";
+  } catch (error) {
+    if (status) status.textContent = error.message || "Les offres partenaires ne sont pas encore configurées.";
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Voir les offres ↗"; }
+  }
+}
+byId("openOfferwallButton")?.addEventListener("click", openOfferwallPartner);
 
 async function loadTasks() {
   try {
