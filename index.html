@@ -1704,7 +1704,7 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
         <div>
           <h2>Mes tâches</h2>
           <p>
-            De nouvelles tâches sont générées automatiquement chaque jour à minuit (heure de la RDC). Choisissez jusqu'à trois tâches et suivez leurs consignes.
+            Découvrez les offres, sondages, vidéos, shortlinks et missions partenaires disponibles dans votre pays. Les campagnes sont chargées depuis Offerwall.me.
           </p>
         </div>
 
@@ -1717,118 +1717,29 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
       </div>
 
 
-      <!-- TASK REWARD NOTICE -->
-
-      <div class="notice notice-warning">
-        <span>⭐</span>
-        <div>
-          <strong>Récompense : 50 points bonus par tâche approuvée.</strong>
-          <p style="margin-top:5px;">
-            Vous pouvez obtenir des points pour 3 tâches approuvées
-            au maximum par jour. Ces points ne sont pas de l'argent,
-            ne sont pas convertibles en FC et ne peuvent pas être retirés.
-          </p>
-        </div>
+      <div class="task-board-note" style="margin-bottom:16px;">
+        <strong>Récompenses vérifiées :</strong> les campagnes proviennent directement d'Offerwall.me. Les points sont ajoutés uniquement après confirmation du fournisseur, jamais au simple clic.
       </div>
 
-
-      <!-- TASK PROGRESS -->
-      <div class="task-progress-panel">
-        <div class="progress-copy">
-          <div class="card-header" style="margin-bottom:14px;">
-            <div>
-              <h3 class="card-title">Votre progression quotidienne</h3>
-              <p class="card-description">Suivez vos soumissions et les validations de l'équipe GAEL TECH.</p>
-            </div>
-            <span class="stat-icon">🎯</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:9px;">
-            <strong style="font-size:12px;">Tâches utilisées aujourd'hui</strong>
-            <strong id="tasksPageProgressText" style="color:var(--primary);font-size:12px;">0 / 3</strong>
-          </div>
-          <div class="task-progress-track">
-            <div id="tasksPageProgressBar" style="width:0%;transition:width .3s;"></div>
-          </div>
-          <p class="card-description" style="margin-top:10px;">La limite quotidienne est appliquée par le serveur. Une soumission en attente n'est pas encore une récompense acquise.</p>
+      <!-- Offerwall.me campaigns rendered directly in the GAEL TECH dashboard -->
+      <section class="content-card" id="offerwallPartnerCard" style="margin:0 0 18px;padding:18px;border:1px solid rgba(13,190,170,.28);">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div><span class="status-badge status-active">PARTNER CAMPAIGNS</span><h3 style="margin:8px 0 4px;">Offres rémunérées</h3><p style="margin:0;">Offres, sondages, vidéos, shortlinks et missions disponibles dans votre pays.</p></div>
+          <button type="button" class="btn btn-primary" id="refreshOfferwallCampaigns">Actualiser</button>
         </div>
-        <div class="progress-side">
-          <span style="display:block;font-size:11px;font-weight:700;">SUIVI DU JOUR</span>
-          <strong id="tasksDailyCount">0 / 3</strong>
-          <span style="font-size:11px;">Tâches enregistrées</span>
-        </div>
-      </div>
-
-      <!-- REWARDED AD SLOT — activation requires a real Google Ad Manager ad unit and secure reward verification on the Worker. -->
-      <div class="rewarded-ad-panel" id="rewardedAdPanel">
-        <div class="rewarded-ad-copy">
-          <div class="rewarded-ad-icon">▶</div>
-          <div>
-            <h3>Publicité récompensée</h3>
-            <p>Regardez une annonce vidéo complète pour obtenir une récompense bonus, après validation sécurisée.</p>
-          </div>
-        </div>
-        <span class="rewarded-ad-state" id="rewardedAdStatus">Activation publicitaire requise</span>
-      </div>
-      <div class="task-board-note">
-        <strong>À propos des publicités :</strong> les récompenses publicitaires seront créditées uniquement après confirmation réelle de l'annonce par le fournisseur et validation côté serveur. Aucun point ne sera ajouté simplement en cliquant sur une publicité.
-      </div>
-
-      <!-- Offerwall.me: real external campaigns with server-verified rewards -->
-      <section class="content-card" id="offerwallPartnerCard" style="margin:0 0 20px;padding:20px;border:1px solid rgba(13,190,170,.28);background:linear-gradient(135deg,rgba(13,190,170,.12),rgba(22,35,58,.92));">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
-          <div style="flex:1;min-width:220px;">
-            <span class="status-badge status-active">PARTNER OFFERS</span>
-            <h3 style="margin:10px 0 6px;">Offres &amp; tâches rémunérées</h3>
-            <p style="margin:0;">Accédez à de vraies offres, sondages, vidéos et missions. Les récompenses sont confirmées automatiquement par Offerwall.me puis créditées sur votre compte.</p>
-            <small id="offerwallLaunchStatus" class="card-description">Connexion sécurisée à votre compte GAEL TECH.</small>
-          </div>
-          <button type="button" class="btn btn-primary" id="openOfferwallButton">Voir les offres ↗</button>
-        </div>
+        <small id="offerwallLaunchStatus" class="card-description" aria-live="polite">Chargement des campagnes partenaires…</small>
       </section>
-
-      <!-- Existing GAEL TECH task management remains available for admin-created tasks. -->
-
-      <!-- GAEL TECH TASK FILTERS -->
-
-      <div class="task-filter-bar">
-
-        <button
-          type="button"
-          class="btn btn-primary task-filter active"
-          data-filter="all">
-          Toutes
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-light task-filter"
-          data-filter="daily">
-          Quotidiennes
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-light task-filter"
-          data-filter="video">
-          Vidéos
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-light task-filter"
-          data-filter="social">
-          Réseaux sociaux
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-light task-filter"
-          data-filter="survey">
-          Sondages
-        </button>
-
+      <div class="task-filter-bar" id="offerwallCategoryTabs" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;">
+        <button type="button" class="btn btn-primary partner-filter active" data-partner-filter="all">Toutes</button>
+        <button type="button" class="btn btn-light partner-filter" data-partner-filter="offers">Offres</button>
+        <button type="button" class="btn btn-light partner-filter" data-partner-filter="surveys">Sondages</button>
+        <button type="button" class="btn btn-light partner-filter" data-partner-filter="videos">Vidéos / PTC</button>
+        <button type="button" class="btn btn-light partner-filter" data-partner-filter="shortlinks">Shortlinks</button>
+        <button type="button" class="btn btn-light partner-filter" data-partner-filter="tasks">Missions</button>
       </div>
 
+      <!-- Legacy filter row is retained for layout compatibility but hidden. -->
+      <div class="task-filter-bar" hidden></div>
 
       <!-- GAEL TECH TASK LIST -->
 
@@ -1849,7 +1760,7 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
       <!-- RETIRED: legacy manual task submission history -->
       <!-- TASK SUBMISSION HISTORY -->
 
-      <div class="content-card" style="margin-top:22px;">
+      <div class="content-card" style="margin-top:22px;" id="legacyTaskSubmissionHistory" hidden>
 
         <div class="card-header">
           <div>
@@ -3704,48 +3615,68 @@ function renderTasks() {
   ["tasksPageProgressBar", "taskProgressBar"].forEach(id => { const bar = byId(id); if (bar) bar.style.width = `${progress}%`; });
 }
 
-async function openOfferwallPartner() {
-  const button = byId("openOfferwallButton");
-  const status = byId("offerwallLaunchStatus");
-  if (button) { button.disabled = true; button.textContent = "Connexion…"; }
-  if (status) status.textContent = "Préparation de votre accès sécurisé…";
-  try {
-    const result = await workerRequest("/member/offerwall/url");
-    const target = String(result.url || "");
-    const parsed = new URL(target);
-    if (parsed.protocol !== "https:" || parsed.hostname !== "offerwall.me") throw new Error("Lien partenaire invalide.");
-    window.location.assign(parsed.href);
-    if (status) status.textContent = "Votre accès sécurisé a été préparé. Si la fenêtre ne s’ouvre pas, autorisez les fenêtres pop-up.";
-  } catch (error) {
-    if (status) status.textContent = error.message || "Les offres partenaires ne sont pas encore configurées.";
-  } finally {
-    if (button) { button.disabled = false; button.textContent = "Voir les offres ↗"; }
+let partnerCampaigns = [];
+let activePartnerFilter = 'all';
+
+function partnerEscape(value) { return escapeHTML(String(value ?? '')); }
+function renderPartnerCampaigns() {
+  const container = byId('tasksContainer'); if (!container) return;
+  const list = partnerCampaigns.filter(c => activePartnerFilter === 'all' || c.type === activePartnerFilter);
+  if (!list.length) {
+    container.innerHTML = `<div class="content-card" style="padding:18px;text-align:center;"><strong>Aucune campagne disponible dans cette catégorie pour le moment.</strong><p class="card-description">Les campagnes dépendent de votre pays et de leur disponibilité chez les annonceurs.</p></div>`;
+    return;
   }
+  container.innerHTML = list.map((c,i) => {
+    const link = (()=>{try{const u=new URL(c.url);return u.protocol==='https:'?u.href:'';}catch{return '';}})();
+    const image = c.image ? `<img src="${partnerEscape(c.image)}" alt="" loading="lazy" style="width:46px;height:46px;object-fit:cover;border-radius:10px;">` : '';
+    const reward = c.reward !== '' && c.reward != null ? `${partnerEscape(c.reward)} points` : 'Récompense selon campagne';
+    const details = c.type === 'tasks' ? `<div class="partner-task-instructions">${c.instructions || c.description ? `<p>${partnerEscape(c.description)}</p><div>${partnerEscape(c.instructions).replace(/&lt;br\s*\/??&gt;/gi,'<br>')}</div>`:''}</div>` : `<p>${partnerEscape(c.description || 'Consultez les conditions de cette campagne.')}</p>`;
+    const proofForm = c.type === 'tasks' ? (String(c.proofType).toLowerCase()==='image' ? `<form class="partner-proof-form" data-partner-task="${partnerEscape(c.id)}"><label>Capture d'écran (JPG, PNG ou WEBP, 5 Mo max.)</label><input type="file" name="proofImage" accept="image/jpeg,image/png,image/webp" required><button class="btn btn-primary" type="submit">Envoyer la preuve</button><small class="card-description">La validation et la récompense dépendent de l'approbation Offerwall.me.</small></form>` : `<form class="partner-proof-form" data-partner-task="${partnerEscape(c.id)}"><label>Preuve demandée</label><textarea name="proof" rows="2" maxlength="5000" placeholder="${partnerEscape(c.proofText || 'Saisissez votre preuve de réalisation…')}" required></textarea><button class="btn btn-primary" type="submit">Envoyer la preuve</button><small class="card-description">La validation et la récompense dépendent de l'approbation Offerwall.me.</small></form>`) : '';
+    return `<article class="content-card task-card partner-campaign-card" style="padding:16px;"><div style="display:flex;align-items:center;gap:10px;">${image}<div style="flex:1;min-width:0;"><span class="status-badge status-active">${partnerEscape(c.type.toUpperCase())}</span><h3 style="margin:6px 0 0;">${partnerEscape(c.title)}</h3></div></div>${details}<p><strong>Récompense :</strong> ${reward}${c.duration ? ` · ${partnerEscape(c.duration)} min` : ''}</p>${c.steps?.length ? `<ul>${c.steps.map(st=>`<li>${partnerEscape(st.label || st.id)} — ${partnerEscape(st.reward ?? '')} points</li>`).join('')}</ul>`:''}${link ? `<a class="btn btn-primary" href="${partnerEscape(link)}" target="_blank" rel="noopener noreferrer">${c.type==='tasks'?'Ouvrir la mission':'Commencer'} ↗</a>` : (c.type!=='tasks' ? '<p class="card-description">Lien temporaire indisponible. Actualisez la liste.</p>' : '')}${proofForm}</article>`;
+  }).join('');
 }
-byId("openOfferwallButton")?.addEventListener("click", openOfferwallPartner);
 
 async function loadTasks() {
-  // v23.15.1: old internal quizzes, surveys and manual proof tasks are retired.
-  currentTasks = [];
-  memberTaskSubmissions = [];
-  approvedTasksToday = 0;
-  const filters = document.querySelector('.task-filter-bar');
-  if (filters) filters.hidden = true;
-  const history = document.querySelector('#taskSubmissionsTable')?.closest('.content-card');
-  if (history) history.hidden = true;
-  const container = byId("tasksContainer");
-  if (container) container.innerHTML = `
-    <div class="content-card" style="padding:18px;text-align:center;">
-      <h3>Les anciennes tâches GAEL TECH ont été retirées</h3>
-      <p>Les offres, sondages et activités partenaires sont maintenant accessibles depuis Offerwall.me. Ouvrez les offres ci-dessus pour voir les campagnes réellement disponibles dans votre pays.</p>
-      <button type="button" class="btn btn-primary" id="openOfferwallFromTasks">Voir les offres ↗</button>
-      <p id="offerwallTaskStatus" class="card-description" aria-live="polite"></p>
-    </div>`;
-  byId("openOfferwallFromTasks")?.addEventListener("click", async () => {
-    await openOfferwallPartner();
-  });
-  renderTaskSubmissions();
+  const legacyHistory = byId('legacyTaskSubmissionHistory'); if (legacyHistory) legacyHistory.hidden = true;
+  const container = byId('tasksContainer');
+  if (container) container.innerHTML = `<div class="content-card" style="padding:18px;">Chargement des campagnes partenaires…</div>`;
+  const status = byId('offerwallLaunchStatus');
+  try {
+    const result = await workerRequest('/member/offerwall/campaigns');
+    partnerCampaigns = Array.isArray(result.campaigns) ? result.campaigns : [];
+    if (status) status.textContent = `${partnerCampaigns.length} campagne(s) disponible(s) · ${result.country || 'Pays détecté automatiquement'}`;
+    renderPartnerCampaigns();
+  } catch (error) {
+    partnerCampaigns = [];
+    if (status) status.textContent = error.message || 'Impossible de charger les campagnes.';
+    if (container) container.innerHTML = `<div class="content-card" style="padding:18px;"><strong>Les campagnes partenaires ne sont pas disponibles.</strong><p>${partnerEscape(error.message || 'Vérifiez la configuration Offerwall.me du Worker.')}</p><p class="card-description">Les anciennes tâches internes ont été retirées. Aucune fausse récompense ne sera attribuée.</p></div>`;
+  }
 }
+
+byId('refreshOfferwallCampaigns')?.addEventListener('click', loadTasks);
+document.querySelectorAll('[data-partner-filter]').forEach(button => button.addEventListener('click', () => {
+  activePartnerFilter = button.dataset.partnerFilter || 'all';
+  document.querySelectorAll('[data-partner-filter]').forEach(b=>b.classList.toggle('active', b===button));
+  renderPartnerCampaigns();
+}));
+byId('tasksContainer')?.addEventListener('submit', async event => {
+  const form = event.target.closest('.partner-proof-form'); if (!form) return;
+  event.preventDefault();
+  const button = form.querySelector('button[type="submit"]');
+  const imageInput = form.elements.proofImage;
+  let payload = {taskId:form.dataset.partnerTask, proof:form.elements.proof?.value.trim() || ''};
+  if (imageInput) {
+    const file = imageInput.files?.[0]; if (!file) return;
+    if (file.size > 5*1024*1024 || !['image/jpeg','image/png','image/webp'].includes(file.type)) { alert('Choisissez une image JPG, PNG ou WEBP de 5 Mo maximum.'); return; }
+    const dataUrl = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Lecture de l’image impossible.'));reader.readAsDataURL(file);});
+    payload.proofImageBase64 = String(dataUrl); payload.proofImageMime = file.type; payload.proofImageName = file.name;
+  } else if (!payload.proof) return;
+  button.disabled = true; button.textContent = 'Envoi…';
+  try {
+    const result = await workerRequest('/member/offerwall/task-submit', {method:'POST', body:payload});
+    form.innerHTML = `<p class="card-description">${partnerEscape(result.message || 'Preuve envoyée à Offerwall.me.')}</p>`;
+  } catch(error) { button.disabled=false; button.textContent='Réessayer'; alert(error.message || 'Échec de la soumission.'); }
+});
 
 function renderTaskSubmissions() {
   const table = byId("taskSubmissionsTable");

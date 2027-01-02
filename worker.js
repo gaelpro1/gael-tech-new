@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "23.15.0",
+  VERSION: "23.16.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -5630,6 +5630,97 @@ function constantTimeEqual(a,b){
   a=String(a||'').toLowerCase();b=String(b||'').toLowerCase();
   if(a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;
 }
+
+/* OFFERWALL.ME CUSTOM CAMPAIGN FEEDS — credentials remain server-side */
+async function offerwallIdentity(request, env) {
+  const auth = await authenticateMember(request, env);
+  const publicKey = String(env.OFFERWALL_PUBLIC_KEY || '').trim();
+  const secret = String(env.OFFERWALL_PRIVATE_SECRET || '');
+  const token = String(env.OFFERWALL_BEARER_TOKEN || '');
+  if (!publicKey || !secret || !token) throw new APIError(503, 'Offerwall campaign feeds are not configured. Add the public key, private secret and bearer token to the Production Worker.');
+  const expires = String(Math.floor(Date.now()/1000)+3600);
+  const message = `offerwall-user-v1\n${publicKey}\n${auth.uid}\n${expires}`;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), {name:'HMAC',hash:'SHA-256'}, false, ['sign']);
+  const signature = Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message)))).map(x=>x.toString(16).padStart(2,'0')).join('');
+  const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Real-IP') || '';
+  const country = String(request.cf?.country || '').toUpperCase();
+  if (!ip || !/^[A-Z]{2}$/.test(country)) throw new APIError(400, 'Could not determine your IP address or country for partner campaign targeting.');
+  return {auth, publicKey, token, ip, country, expires, signature};
+}
+
+const OFFERWALL_FEEDS = Object.freeze({
+  offers: 'https://offerwall.me/offerapi.php',
+  surveys: 'https://offerwall.me/surveyapi.php',
+  videos: 'https://offerwall.me/api.php',
+  shortlinks: 'https://offerwall.me/slapi.php',
+  tasks: 'https://offerwall.me/taskapi.php'
+});
+
+async function getOfferwallCampaigns(request, env) {
+  const category = new URL(request.url).searchParams.get('category') || 'all';
+  const allowed = category === 'all' ? Object.keys(OFFERWALL_FEEDS) : [category];
+  if (!allowed.every(k => OFFERWALL_FEEDS[k])) throw new APIError(400, 'Unknown campaign category.');
+  const identity = await offerwallIdentity(request, env);
+  const results = await Promise.all(allowed.map(async type => {
+    const url = new URL(OFFERWALL_FEEDS[type]);
+    Object.entries({api:identity.publicKey, token:identity.token, id:identity.auth.uid, ip:identity.ip, country:identity.country, identityExpires:identity.expires, identitySignature:identity.signature}).forEach(([k,v])=>url.searchParams.set(k,v));
+    if (type === 'surveys') url.searchParams.set('user_agent', request.headers.get('User-Agent') || '');
+    try {
+      const response = await fetch(url.toString(), {headers:{'Accept':'application/json'}, signal:AbortSignal.timeout(12000)});
+      const body = await response.json().catch(()=>({}));
+      if (!response.ok || (body.status && Number(body.status)!==200)) return {type, campaigns:[], warning: body.message || body.error || `Provider returned ${response.status}`};
+      const rows = Array.isArray(body.data) ? body.data : [];
+      return {type, campaigns:rows.map((row,index)=>({
+        id:String(row.id ?? row.campaign_id ?? `${type}-${index}`), type,
+        title:String(row.title || row.name || row.shortlink || (type==='videos'?'Rewarded video':'Partner campaign')).slice(0,180),
+        description:String(row.description || row.instructions || row.proof_text || '').slice(0,3000),
+        instructions:String(row.instructions || '').slice(0,6000),
+        image:String(row.image || '').startsWith('https://') ? String(row.image) : '',
+        reward:row.reward ?? row.points ?? '',
+        duration:row.loi ?? row.duration ?? null,
+        proofType:String(row.proof_type || ''), proofText:String(row.proof_text || ''),
+        hasUrl:row.has_url === true || Boolean(row.url),
+        url:String(row.url || ''),
+        expiresAt:Number(row.launch_expires_at || 0),
+        provider:String(row.provider || ''),
+        steps:Array.isArray(row.steps)?row.steps:[]
+      }))};
+    } catch (error) { return {type, campaigns:[], warning:'Could not contact campaign provider.'}; }
+  }));
+  return successResponse({country:identity.country, campaigns:results.flatMap(x=>x.campaigns), categories:results.map(x=>({type:x.type,count:x.campaigns.length})), warnings:results.filter(x=>x.warning).map(x=>({type:x.type,message:x.warning}))});
+}
+
+async function submitOfferwallPartnerTask(request, env) {
+  const rawBody = await request.text();
+  if (rawBody.length > 7_500_000) throw new APIError(413, 'Task proof upload is too large.');
+  let body; try { body = JSON.parse(rawBody || '{}'); } catch { throw new APIError(400, 'Invalid task submission data.'); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new APIError(400, 'Invalid task submission data.');
+  const taskId = String(body.taskId || '').trim();
+  const proof = String(body.proof || '').trim();
+  const imageBase64 = String(body.proofImageBase64 || '').trim();
+  if (!taskId || (!proof && !imageBase64) || proof.length > 5000) throw new APIError(400, 'Task ID and proof are required.');
+  const identity = await offerwallIdentity(request, env);
+  const common = {api:identity.publicKey,token:identity.token,id:identity.auth.uid,identityExpires:identity.expires,identitySignature:identity.signature,country:identity.country,task_id:taskId,ip:identity.ip};
+  let response;
+  if (imageBase64) {
+    const mime = String(body.proofImageMime || '').toLowerCase();
+    const filename = String(body.proofImageName || 'proof.png').replace(/[^a-z0-9._-]/gi,'_').slice(0,100);
+    if (!['image/jpeg','image/png','image/webp'].includes(mime) || imageBase64.length > 7_000_000) throw new APIError(400, 'Image proof must be JPG, PNG or WEBP and no larger than 5 MB.');
+    const binary = atob(imageBase64.replace(/^data:[^,]+,/,''));
+    const bytes = new Uint8Array(binary.length); for (let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+    if (bytes.byteLength > 5*1024*1024) throw new APIError(413, 'Image proof exceeds 5 MB.');
+    const form = new FormData();
+    Object.entries(common).forEach(([k,v])=>form.append(k,String(v)));
+    form.append('proofImage', new Blob([bytes],{type:mime}), filename);
+    response = await fetch('https://offerwall.me/tasksubmit.php', {method:'POST',headers:{'Accept':'application/json'},body:form});
+  } else {
+    response = await fetch('https://offerwall.me/tasksubmit.php', {method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({...common,proof})});
+  }
+  const result = await response.json().catch(()=>({}));
+  if (!response.ok || (result.status && Number(result.status)!==200)) throw new APIError(response.status>=400?502:400, String(result.message || result.error || 'Offerwall.me could not accept this proof.'));
+  return successResponse({provider:'Offerwall.me', result, message:'Proof submitted to Offerwall.me. Reward is credited only after a verified provider postback.'});
+}
+
 async function getOfferwallSignedUrl(request, env) {
   const auth=await authenticateMember(request,env);
   const publicKey=String(env.OFFERWALL_PUBLIC_KEY||'').trim();
@@ -5729,6 +5820,10 @@ async function handleAPI(request, env) {
 
   /* OFFERWALL.ME SERVER-TO-SERVER REWARD CALLBACK */
   if (path === "/api/offerwall/postback") return handleOfferwallPostback(request, env);
+
+  /* AUTHENTICATED OFFERWALL CAMPAIGN FEEDS AND TASK SUBMISSION */
+  if (path === "/api/member/offerwall/campaigns" && method === "GET") return getOfferwallCampaigns(request, env);
+  if (path === "/api/member/offerwall/task-submit" && method === "POST") return submitOfferwallPartnerTask(request, env);
 
   /* AUTHENTICATED SIGNED OFFERWALL LAUNCH URL */
   if (path === "/api/member/offerwall/url" && method === "GET") return getOfferwallSignedUrl(request, env);
