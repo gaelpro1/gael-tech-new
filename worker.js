@@ -4972,6 +4972,12 @@ async function createAdminTask(request, env) {
   const title = String(body.title || body.name || "").trim();
   const description = String(body.description || "").trim();
   const category = String(body.category || "daily").trim();
+  const linkUrl = String(body.linkUrl || body.url || "").trim();
+  if (linkUrl) {
+    let parsedLink;
+    try { parsedLink = new URL(linkUrl); } catch { throw new APIError("Enter a valid task link.", 400); }
+    if (parsedLink.protocol !== "https:") throw new APIError("Task links must use HTTPS.", 400);
+  }
 
   if (!title || title.length < 3) {
     throw new APIError(
@@ -5007,6 +5013,7 @@ async function createAdminTask(request, env) {
     name: title,
     description,
     category,
+    ...(linkUrl ? { linkUrl } : {}),
     rewardPoints: Number.isInteger(Number(body.rewardPoints)) && Number(body.rewardPoints) >= 0 && Number(body.rewardPoints) <= 100000 ? Number(body.rewardPoints) : CONFIG.TASK_REWARD_POINTS,
     status: "active",
     enabled: true,
@@ -5062,6 +5069,16 @@ async function updateAdminTask(request, env, taskId) {
   }
 
   const updates = {};
+
+  if (body.linkUrl !== undefined || body.url !== undefined) {
+    const linkUrl = String(body.linkUrl ?? body.url ?? "").trim();
+    if (linkUrl) {
+      let parsedLink;
+      try { parsedLink = new URL(linkUrl); } catch { throw new APIError("Enter a valid task link.", 400); }
+      if (parsedLink.protocol !== "https:") throw new APIError("Task links must use HTTPS.", 400);
+    }
+    updates.linkUrl = linkUrl;
+  }
 
   if (body.title !== undefined) {
     const title = String(body.title).trim();

@@ -1071,6 +1071,9 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
 #depositMessage:empty{display:none}#depositMessage.success{display:block;color:#047857;background:#ecfdf5;padding:11px;border-radius:10px;margin:10px 0}#depositMessage.error{display:block;color:#b91c1c;background:#fef2f2;padding:11px;border-radius:10px;margin:10px 0}
 @media(max-width:600px){.notification-item{padding:14px!important}}
 
+
+/* v23.14.1 link-based tasks */
+.task-open-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:10px 0;padding:11px 16px;text-decoration:none;font-weight:800;border-radius:12px}.task-link-missing{padding:10px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:12px}.task-submit-form textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin:7px 0 10px;font:inherit}.task-submit-form button:disabled{opacity:.55;cursor:not-allowed}
 </style>
 
 <style id="gael-welcome-card-compact-v23-10-4">
@@ -3651,79 +3654,41 @@ function isTaskAvailable(task) {
 function renderTasks() {
   const container = byId("tasksContainer");
   if (!container) return;
-
-  const filtered = currentTasks.filter(task => {
-    if (currentTaskFilter === "all") return true;
-    return getTaskCategory(task) === currentTaskFilter;
-  });
-
+  const filtered = currentTasks.filter(task => currentTaskFilter === "all" || getTaskCategory(task) === currentTaskFilter);
   if (!filtered.length) {
-    container.innerHTML = `
-      <div class="content-card">
-        <p>Aucune tâche disponible dans cette catégorie pour le moment.</p>
-      </div>`;
+    container.innerHTML = `<div class="content-card"><p>Aucune tâche avec lien disponible dans cette catégorie pour le moment.</p></div>`;
   } else {
     container.innerHTML = filtered.map((task, index) => {
       const id = getTaskId(task);
       const available = isTaskAvailable(task);
       const locked = !available || approvedTasksToday >= 3;
-
+      const rawLink = String(task.linkUrl || task.url || task.taskUrl || task.externalUrl || "").trim();
+      let safeLink = "";
+      try { const u = new URL(rawLink); if (u.protocol === "https:") safeLink = u.href; } catch {}
+      const submitted = memberTaskSubmissions.some(item => String(item.taskId || item.campaignId || "") === String(id) && ["pending","approved"].includes(String(item.status||"").toLowerCase()));
       return `
         <article class="content-card task-card">
-          <div class="task-card-header">
-            <h3>${escapeHTML(getTaskTitle(task))}</h3>
-            <span class="status-badge ${available ? "status-active" : "status-pending"}">
-              ${available ? "Disponible" : "Indisponible"}
-            </span>
-          </div>
-
+          <div class="task-card-header"><h3>${escapeHTML(getTaskTitle(task))}</h3><span class="status-badge ${available ? "status-active" : "status-pending"}">${submitted ? "Déjà envoyée" : available ? "Disponible" : "Indisponible"}</span></div>
           <p>${escapeHTML(getTaskDescription(task))}</p>
-
-          <p><strong>Récompense :</strong> ${escapeHTML(task.rewardPoints || 50)} points bonus</p>
-          <p class="card-description"><strong>Vérification :</strong> ${task.verification?.type === "quiz" || task.verification?.type === "survey_response" ? "Automatique" : "Par l'équipe GAEL TECH"}</p>
-
+          <p><strong>Récompense :</strong> ${escapeHTML(task.rewardPoints || 50)} points</p>
+          ${safeLink ? `<a class="btn btn-primary task-open-link" href="${escapeHTML(safeLink)}" target="_blank" rel="noopener noreferrer">Ouvrir la tâche ↗</a>` : `<p class="task-link-missing">Lien de tâche non configuré. Contactez l'administration.</p>`}
+          <p class="card-description">Ouvrez le lien, effectuez la tâche, puis revenez ici et envoyez votre preuve. La récompense est créditée après vérification.</p>
           <form class="task-submit-form" data-task-id="${escapeHTML(String(id))}">
-            <label for="taskProof${index}">${task.verification?.type === "quiz" ? "Votre réponse (A, B ou C)" : task.verification?.type === "survey_response" ? "Votre réponse au sondage" : "Preuve ou commentaire"}</label>
-
-            <textarea
-              id="taskProof${index}"
-              name="proof"
-              rows="3"
-              maxlength="3000"
-              placeholder="Ajoutez votre preuve ou les informations demandées..."
-              required
-              ${locked ? "disabled" : ""}
-            ></textarea>
-
-            <button
-              class="btn btn-primary"
-              type="submit"
-              ${locked || !id ? "disabled" : ""}
-            >
-              ${approvedTasksToday >= 3
-                ? "Limite quotidienne atteinte"
-                : available ? "Soumettre la tâche" : "Indisponible"}
-            </button>
+            <label for="taskProof${index}">Preuve de réalisation</label>
+            <textarea id="taskProof${index}" name="proof" rows="2" maxlength="2000" placeholder="Collez le lien de votre publication ou décrivez brièvement votre réalisation…" required ${locked || submitted || !safeLink ? "disabled" : ""}></textarea>
+            <button class="btn btn-primary" type="submit" ${locked || submitted || !safeLink || !id ? "disabled" : ""}>${submitted ? "Soumission déjà envoyée" : approvedTasksToday >= 3 ? "Limite quotidienne atteinte" : "Envoyer la preuve"}</button>
           </form>
         </article>`;
     }).join("");
   }
-
   const remaining = Math.max(0, 3 - approvedTasksToday);
-
   setText("tasksToday", String(approvedTasksToday));
   setText("tasksDailyCount", `${approvedTasksToday} / 3`);
-  setText("tasksPageProgressText", `${approvedTasksToday} / 3 soumissions utilisées aujourd'hui`);
+  setText("tasksPageProgressText", `${approvedTasksToday} / 3 tâches utilisées aujourd'hui`);
   setText("taskProgressText", `${remaining} tâche(s) restante(s) aujourd'hui`);
-
   const progress = Math.min(100, approvedTasksToday / 3 * 100);
-
-  ["tasksPageProgressBar", "taskProgressBar"].forEach(id => {
-    const bar = byId(id);
-    if (bar) bar.style.width = `${progress}%`;
-  });
+  ["tasksPageProgressBar", "taskProgressBar"].forEach(id => { const bar = byId(id); if (bar) bar.style.width = `${progress}%`; });
 }
-
 
 async function loadTasks() {
   try {
