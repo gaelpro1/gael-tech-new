@@ -1730,51 +1730,51 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
 
 
       <!-- TASK PROGRESS -->
-
-      <div class="content-card" style="margin-bottom:20px;">
-
-        <div class="card-header">
-          <div>
-            <h3 class="card-title">Votre limite quotidienne</h3>
-            <p class="card-description">
-              Les sondages et défis éducatifs peuvent être validés automatiquement. Les preuves vidéo et réseaux sociaux restent vérifiées par l'équipe.
-            </p>
+      <div class="task-progress-panel">
+        <div class="progress-copy">
+          <div class="card-header" style="margin-bottom:14px;">
+            <div>
+              <h3 class="card-title">Votre progression quotidienne</h3>
+              <p class="card-description">Suivez vos soumissions et les validations de l'équipe GAEL TECH.</p>
+            </div>
+            <span class="stat-icon">🎯</span>
           </div>
-
-          <span class="stat-icon">🎯</span>
-        </div>
-
-        <div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:9px;">
-          <strong style="font-size:12px;">
-            Tâches utilisées aujourd'hui
-          </strong>
-
-          <strong
-            id="tasksPageProgressText"
-            style="color:var(--primary);font-size:12px;">
-            0 / 3
-          </strong>
-        </div>
-
-        <div style="height:10px;background:#e8edf5;border-radius:20px;overflow:hidden;">
-          <div
-            id="tasksPageProgressBar"
-            style="height:100%;width:0%;background:var(--primary);border-radius:20px;transition:width .3s;">
+          <div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:9px;">
+            <strong style="font-size:12px;">Tâches utilisées aujourd'hui</strong>
+            <strong id="tasksPageProgressText" style="color:var(--primary);font-size:12px;">0 / 3</strong>
           </div>
+          <div class="task-progress-track">
+            <div id="tasksPageProgressBar" style="width:0%;transition:width .3s;"></div>
+          </div>
+          <p class="card-description" style="margin-top:10px;">La limite quotidienne est appliquée par le serveur. Une soumission en attente n'est pas encore une récompense acquise.</p>
         </div>
-
-        <p class="card-description" style="margin-top:12px;">
-          Chaque tâche soumise compte dans la limite quotidienne, même si sa validation est encore en attente.
-        </p>
-
+        <div class="progress-side">
+          <span style="display:block;font-size:11px;font-weight:700;">SUIVI DU JOUR</span>
+          <strong id="tasksDailyCount">0 / 3</strong>
+          <span style="font-size:11px;">Tâches enregistrées</span>
+        </div>
       </div>
 
+      <!-- REWARDED AD SLOT — activation requires a real Google Ad Manager ad unit and secure reward verification on the Worker. -->
+      <div class="rewarded-ad-panel" id="rewardedAdPanel">
+        <div class="rewarded-ad-copy">
+          <div class="rewarded-ad-icon">▶</div>
+          <div>
+            <h3>Publicité récompensée</h3>
+            <p>Regardez une annonce vidéo complète pour obtenir une récompense bonus, après validation sécurisée.</p>
+          </div>
+        </div>
+        <span class="rewarded-ad-state" id="rewardedAdStatus">Activation publicitaire requise</span>
+      </div>
+      <div class="task-board-note">
+        <strong>À propos des publicités :</strong> les récompenses publicitaires seront créditées uniquement après confirmation réelle de l'annonce par le fournisseur et validation côté serveur. Aucun point ne sera ajouté simplement en cliquant sur une publicité.
+      </div>
 
       <!-- All GAEL TECH tasks are completed inside this dashboard. -->
 
       <!-- GAEL TECH TASK FILTERS -->
 
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;">
+      <div class="task-filter-bar">
 
         <button
           type="button"
@@ -3712,6 +3712,7 @@ function renderTasks() {
   const remaining = Math.max(0, 3 - approvedTasksToday);
 
   setText("tasksToday", String(approvedTasksToday));
+  setText("tasksDailyCount", `${approvedTasksToday} / 3`);
   setText("tasksPageProgressText", `${approvedTasksToday} / 3 soumissions utilisées aujourd'hui`);
   setText("taskProgressText", `${remaining} tâche(s) restante(s) aujourd'hui`);
 
@@ -4443,7 +4444,55 @@ byId("walletTransactions")?.addEventListener("click", event => {
   const win = window.open("", "_blank", "width=720,height=650");
   if (!win) { alert("Autorisez les fenêtres contextuelles pour imprimer ce détail."); return; }
   win.opener = null;
-  win.document.write(`<!doctype html><html lang="fr"><meta charset="utf-8"><title>Détail de transaction GAEL TECH</title><style>body{font:15px Arial,sans-serif;padding:32px;color:#172033}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:13px;border:1px solid #dce2ee}th{width:34%;background:#f5f7fb}.note{margin-top:24px;color:#64748b;font-size:12px}</style><h1>GAEL TECH — Détail de transaction</h1><p>Document récapitulatif généré depuis votre espace membre.</p><table>${rows}</table><p class="note">Ce document est un récapitulatif de l'enregistrement affiché dans votre compte. Il ne constitue pas une confirmation de paiement indépendante.</p><script>window.onload=()=>window.print()<\/script></html>`);
+  win.document.write(`<!doctype html><html lang="fr"><meta charset="utf-8"><title>Détail de transaction GAEL TECH</title><style>body{font:15px Arial,sans-serif;padding:32px;color:#172033}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:13px;border:1px solid #dce2ee}th{width:34%;background:#f5f7fb}.note{margin-top:24px;color:#64748b;font-size:12px}
+/* GAEL TECH v23.14.0 — professional task board */
+#tasks .section-heading{align-items:center;margin-bottom:20px}
+#tasks .section-heading h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.03em}
+#tasks .section-heading p{max-width:720px;line-height:1.65}
+#tasks .notice{border-radius:16px}
+#tasks .task-progress-panel{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(180px,.6fr);gap:18px;align-items:center;padding:20px;margin-bottom:18px;border:1px solid #dbe7fb;border-radius:20px;background:linear-gradient(135deg,#fff 0%,#f2f7ff 100%);box-shadow:0 12px 30px rgba(30,64,120,.07)}
+#tasks .task-progress-panel .progress-copy{min-width:0}
+#tasks .task-progress-panel .progress-side{padding:14px 16px;border-radius:15px;background:#eaf2ff;color:#174ea6}
+#tasks .task-progress-panel .progress-side strong{display:block;font-size:25px;line-height:1.2}
+#tasks .task-progress-track{height:11px;background:#dce7f7;border-radius:30px;overflow:hidden}
+#tasks .task-progress-track>div{height:100%;background:linear-gradient(90deg,#174ea6,#3b82f6);border-radius:30px}
+#tasks .task-filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:12px;border:1px solid #e2e8f0;border-radius:16px;background:#fff}
+#tasks .task-filter{border-radius:11px;padding:9px 14px;font-weight:700}
+#tasks .tasks-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+#tasks .task-card{display:flex;flex-direction:column;gap:11px;min-width:0;padding:18px;border:1px solid #dce5f2;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(25,45,80,.06)}
+#tasks .task-card:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(25,45,80,.1)}
+#tasks .task-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#tasks .task-card h3{margin:0;color:#142b4b;font-size:15px;line-height:1.4}
+#tasks .task-card p{font-size:12px;line-height:1.6;color:#64748b}
+#tasks .task-card .task-reward{align-self:flex-start;margin:0;padding:7px 11px;background:#eaf2ff;color:#174ea6;font-size:11px}
+#tasks .task-card form{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid #edf1f7}
+#tasks .task-card label{font-size:12px;font-weight:700;color:#334155}
+#tasks .task-card textarea{width:100%;min-height:84px;border:1px solid #cbd5e1;border-radius:12px;padding:11px;resize:vertical;background:#fbfdff}
+#tasks .task-card button{width:100%;border-radius:11px;min-height:42px}
+#tasks .rewarded-ad-panel{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 18px;padding:18px 20px;border:1px solid #c9dcfb;border-radius:18px;background:linear-gradient(120deg,#102f61,#1d4f91 58%,#3478d8);color:#fff;box-shadow:0 14px 30px rgba(23,78,166,.18)}
+#tasks .rewarded-ad-copy{display:flex;align-items:center;gap:14px;min-width:0}
+#tasks .rewarded-ad-icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.15);font-size:23px}
+#tasks .rewarded-ad-panel h3{margin:0 0 4px;font-size:15px}
+#tasks .rewarded-ad-panel p{margin:0;color:#dbeafe;font-size:12px;line-height:1.5}
+#tasks .rewarded-ad-state{flex:0 0 auto;padding:8px 11px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(255,255,255,.12);font-size:11px;font-weight:800;white-space:nowrap}
+#tasks .task-board-note{margin-top:16px;padding:13px 15px;border:1px solid #dbeafe;border-radius:14px;background:#f5f9ff;color:#475569;font-size:12px;line-height:1.6}
+@media(max-width:640px){
+ #tasks .task-progress-panel{grid-template-columns:1fr;padding:16px}
+ #tasks .tasks-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #tasks .task-card{padding:12px;border-radius:15px;gap:8px}
+ #tasks .task-card h3{font-size:13px}
+ #tasks .task-card p{font-size:11px}
+ #tasks .task-card .status-badge{font-size:9px;padding:4px 6px}
+ #tasks .task-card textarea{min-height:76px;font-size:12px}
+ #tasks .task-card button{font-size:11px;padding:9px 7px}
+ #tasks .task-filter-bar{gap:6px;padding:9px}
+ #tasks .task-filter{padding:8px 10px;font-size:11px}
+ #tasks .rewarded-ad-panel{align-items:flex-start;flex-direction:column;padding:15px}
+ #tasks .rewarded-ad-state{white-space:normal}
+}
+@media(max-width:360px){#tasks .tasks-grid{grid-template-columns:1fr}}
+
+</style><h1>GAEL TECH — Détail de transaction</h1><p>Document récapitulatif généré depuis votre espace membre.</p><table>${rows}</table><p class="note">Ce document est un récapitulatif de l'enregistrement affiché dans votre compte. Il ne constitue pas une confirmation de paiement indépendante.</p><script>window.onload=()=>window.print()<\/script></html>`);
   win.document.close();
 });
 
