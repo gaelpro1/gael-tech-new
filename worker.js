@@ -6,7 +6,7 @@
 const CONFIG = Object.freeze({
 
   SERVICE: "GAEL TECH API",
-  VERSION: "23.16.0",
+  VERSION: "23.17.0",
 
   ADMIN_EMAIL: "gaelmpango080@gmail.com",
 
@@ -4671,20 +4671,9 @@ function kinshasaDateKey(date = new Date()) {
 }
 
 function dailyTaskDefinitions(dayKey) {
-  const bank = [
-    { key:"video", title:"Leçon numérique — compréhension", category:"video", question:"Quel est le meilleur moyen de protéger un mot de passe ?", options:"A. Le partager avec un ami\nB. Utiliser un mot de passe long et unique\nC. Utiliser 123456", answer:"B", explanation:"Un mot de passe long et unique est plus difficile à deviner." },
-    { key:"social", title:"Participation à la communauté", category:"social", question:"Quel comportement favorise une communauté numérique saine ?", options:"A. Insulter les autres\nB. Diffuser des rumeurs\nC. Respecter les membres et partager des conseils utiles", answer:"C", explanation:"Le respect et l'entraide renforcent la communauté." },
-    { key:"share", title:"Défi de partage responsable", category:"social", question:"Avant de partager une information, que faut-il faire ?", options:"A. Vérifier sa fiabilité\nB. La partager sans lire\nC. Ajouter de fausses informations", answer:"A", explanation:"Il faut vérifier une information avant de la partager." },
-    { key:"survey", title:"Sondage interne du jour", category:"survey", question:"Quel sujet souhaitez-vous voir abordé dans les prochaines activités ?", options:"A. Sécurité numérique\nB. Bureautique et productivité\nC. Entrepreneuriat numérique", allowedAnswers:["A","B","C"], explanation:"Votre choix a été enregistré comme participation au sondage." },
-    { key:"learning", title:"Défi éducatif du jour", category:"daily", question:"Que faut-il faire avant de cliquer sur un lien inconnu ?", options:"A. Vérifier l'expéditeur et l'adresse\nB. Cliquer immédiatement\nC. Envoyer ses informations", answer:"A", explanation:"Vérifiez toujours la source et l'adresse du lien." }
-  ];
-  const offset = Number(dayKey.replace(/-/g,"")) % bank.length;
-  return bank.map((item, index) => ({
-    ...item,
-    verificationMode: item.key === "survey" ? "survey_choice" : "quiz",
-    rewardPoints: CONFIG.TASK_REWARD_POINTS,
-    description: `Activité interne GAEL TECH.\n${item.question}\n${item.options}\n\n${item.key === "survey" ? "Choisissez une option (A, B ou C) pour enregistrer votre participation." : "Choisissez la bonne réponse (A, B ou C). La validation vérifie le choix soumis."} Aucun lien externe ni compte sur une autre plateforme n'est nécessaire.`
-  }));
+  // Partner tasks are fetched from Offerwall.me at request time. Never generate
+  // internal quiz/survey placeholders that can be self-approved.
+  return [];
 }
 
 async function generateDailyTasks(env, date = new Date()) {
@@ -4695,12 +4684,19 @@ async function generateDailyTasks(env, date = new Date()) {
 
 /* 1. GET AVAILABLE MEMBER TASKS */
 async function getMemberTasks(request, env) {
-  await authenticateMember(request, env);
+  const auth = await authenticateMember(request, env);
+  const today = kinshasaDateKey();
+  const history = await firestoreGetAll(env, "offerwallPostbacks");
+  const todays = history.filter(p => p.subId === auth.uid && p.dateKey === today && p.status === "1");
+  const reversed = new Set(history.filter(p => p.subId === auth.uid && p.status === "2").map(p => p.transId));
+  const completed = todays.filter(p => !reversed.has(p.transId)).length;
+  const remaining = Math.max(0, CONFIG.DAILY_TASK_LIMIT - completed);
   return successResponse({
     tasks: [], total: 0, campaigns: [], submissions: [],
-    dailyProgress: { completed: 0, used: 0, pending: 0, limit: 0, remaining: 0 },
+    rewardPerTask: CONFIG.TASK_REWARD_POINTS,
+    dailyProgress: { completed, used: completed, pending: 0, limit: CONFIG.DAILY_TASK_LIMIT, remaining },
     retired: true,
-    message: "Les anciennes tâches internes ont été retirées. Utilisez les offres partenaires."
+    message: "Les tâches internes ont été retirées. Les tâches partenaires réelles sont chargées depuis Offerwall.me."
   });
 }
 
@@ -5676,7 +5672,7 @@ async function getOfferwallCampaigns(request, env) {
         description:String(row.description || row.instructions || row.proof_text || '').slice(0,3000),
         instructions:String(row.instructions || '').slice(0,6000),
         image:String(row.image || '').startsWith('https://') ? String(row.image) : '',
-        reward:row.reward ?? row.points ?? '',
+        reward:CONFIG.TASK_REWARD_POINTS, rewardPoints:CONFIG.TASK_REWARD_POINTS,
         duration:row.loi ?? row.duration ?? null,
         proofType:String(row.proof_type || ''), proofText:String(row.proof_text || ''),
         hasUrl:row.has_url === true || Boolean(row.url),
@@ -5687,7 +5683,16 @@ async function getOfferwallCampaigns(request, env) {
       }))};
     } catch (error) { return {type, campaigns:[], warning:'Could not contact campaign provider.'}; }
   }));
-  return successResponse({country:identity.country, campaigns:results.flatMap(x=>x.campaigns), categories:results.map(x=>({type:x.type,count:x.campaigns.length})), warnings:results.filter(x=>x.warning).map(x=>({type:x.type,message:x.warning}))});
+  const allCampaigns = results.flatMap(x=>x.campaigns).filter(c=>c.id && c.url && /^https:\/\//i.test(c.url));
+  const uniqueCampaigns = [...new Map(allCampaigns.map(c=>[`${c.type}:${c.id}`,c])).values()];
+  const today = kinshasaDateKey();
+  const postbacks = await firestoreGetAll(env, 'offerwallPostbacks');
+  const todays = postbacks.filter(p=>p.subId===identity.auth.uid && p.dateKey===today && p.status==='1');
+  const reversed = new Set(postbacks.filter(p=>p.subId===identity.auth.uid && p.status==='2').map(p=>p.transId));
+  const completed = todays.filter(p=>!reversed.has(p.transId)).length;
+  const remaining = Math.max(0, CONFIG.DAILY_TASK_LIMIT-completed);
+  const campaigns = uniqueCampaigns.slice(0, remaining);
+  return successResponse({country:identity.country, campaigns, dailyProgress:{completed,limit:CONFIG.DAILY_TASK_LIMIT,remaining}, rewardPerTask:CONFIG.TASK_REWARD_POINTS, categories:results.map(x=>({type:x.type,count:x.campaigns.length})), warnings:results.filter(x=>x.warning).map(x=>({type:x.type,message:x.warning}))});
 }
 
 async function submitOfferwallPartnerTask(request, env) {
@@ -5750,8 +5755,8 @@ async function handleOfferwallPostback(request, env) {
   const signature=String(params.get('signature')||'');
   if(!subId||!transId||!rewardRaw||!signature||!['1','2'].includes(status)) return new Response('Missing or invalid parameters',{status:400});
   if(!/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(rewardRaw)) return new Response('Invalid reward',{status:400});
-  const reward=Number(rewardRaw);
-  if(!Number.isFinite(reward)||reward<=0||reward>10000000) return new Response('Invalid reward',{status:400});
+  const providerReward=Number(rewardRaw);
+  if(!Number.isFinite(providerReward)||providerReward<=0||providerReward>10000000) return new Response('Invalid reward',{status:400});
   const expected=md5Hex(subId+transId+rewardRaw+secret);
   if(!constantTimeEqual(expected,signature)) return new Response('Invalid signature',{status:403});
   const eventId=md5Hex(transId+':'+status);
@@ -5760,12 +5765,25 @@ async function handleOfferwallPostback(request, env) {
   if(prior) return new Response('ok',{status:200,headers:{'Content-Type':'text/plain'}});
   const member=await firestoreGet(env,CONFIG.COLLECTIONS.USERS,subId);
   if(!member) return new Response('Unknown member',{status:404});
+  const now=nowISO();
+  const today=kinshasaDateKey(new Date(now));
+  const history=await firestoreGetAll(env,collection);
+  const todaysApproved=history.filter(p=>p.subId===subId && p.dateKey===today && p.status==='1');
+  const todaysReversed=new Set(history.filter(p=>p.subId===subId && p.status==='2').map(p=>p.transId));
+  const completedToday=todaysApproved.filter(p=>!todaysReversed.has(p.transId)).length;
+  if(status==='1' && completedToday>=CONFIG.DAILY_TASK_LIMIT){
+    const capped={provider:'offerwall.me',subId,transId,status:'capped',dateKey:today,providerReward,pointsAwarded:0,offerName:String(params.get('offer_name')||'Offerwall completion').slice(0,180),createdAt:now};
+    try { await firestoreCommit(env,[{update:{name:firestoreDocumentName(collection,eventId),fields:encodeFirestoreFields(capped)},currentDocument:{exists:false}}]); }
+    catch(e){ const dupe=await firestoreGet(env,collection,eventId); if(!dupe) return new Response('Temporary processing error',{status:503}); }
+    return new Response('ok',{status:200,headers:{'Content-Type':'text/plain'}});
+  }
+  const reward=CONFIG.TASK_REWARD_POINTS;
   const current=getPointsBalance(member.data);
   const delta=status==='2'?-reward:reward;
   if(status==='2' && current<reward) return new Response('Insufficient points for reversal',{status:409});
-  const next=current+delta; const now=nowISO();
+  const next=current+delta;
   const transDocId=`offerwall_${eventId}`;
-  const postback={provider:'offerwall.me',subId,transId,status,reward,rewardName:String(params.get('reward_name')||'POINTS'),offerName:String(params.get('offer_name')||'Offerwall completion').slice(0,180),offerType:String(params.get('offer_type')||'offer').slice(0,40),createdAt:now};
+  const postback={provider:'offerwall.me',subId,transId,status,reward,pointsAwarded:reward,providerReward,dateKey:today,rewardName:'GAEL TECH TASK POINTS',offerName:String(params.get('offer_name')||'Offerwall completion').slice(0,180),offerType:String(params.get('offer_type')||'offer').slice(0,40),createdAt:now};
   const walletField=member.data.entertainmentPoints!==undefined?'entertainmentPoints':'pointsBalance';
   try{
     await firestoreCommit(env,[

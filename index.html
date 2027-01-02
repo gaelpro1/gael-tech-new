@@ -1718,7 +1718,12 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
 
 
       <div class="task-board-note" style="margin-bottom:16px;">
-        <strong>Récompenses vérifiées :</strong> les campagnes proviennent directement d'Offerwall.me. Les points sont ajoutés uniquement après confirmation du fournisseur, jamais au simple clic.
+        <strong>Règle quotidienne GAEL TECH :</strong> jusqu'à 3 tâches partenaires par jour. Chaque tâche validée par Offerwall.me rapporte exactement 50 points. Maximum quotidien : 150 points. Aucun point n'est attribué au simple clic.
+      </div>
+      <div class="content-card" id="partnerDailyProgress" style="padding:14px 16px;margin:0 0 16px;">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;"><strong>Progression du jour</strong><strong id="partnerDailyCount">0 / 3</strong></div>
+        <div style="height:9px;background:rgba(120,130,150,.18);border-radius:20px;overflow:hidden;margin:10px 0 6px;"><div id="partnerDailyBar" style="height:100%;width:0%;background:linear-gradient(90deg,#16b99b,#7860ed);border-radius:20px;"></div></div>
+        <small id="partnerDailyRemaining" class="card-description">3 tâches restantes · 50 points par tâche validée</small>
       </div>
 
       <!-- Offerwall.me campaigns rendered directly in the GAEL TECH dashboard -->
@@ -3629,10 +3634,10 @@ function renderPartnerCampaigns() {
   container.innerHTML = list.map((c,i) => {
     const link = (()=>{try{const u=new URL(c.url);return u.protocol==='https:'?u.href:'';}catch{return '';}})();
     const image = c.image ? `<img src="${partnerEscape(c.image)}" alt="" loading="lazy" style="width:46px;height:46px;object-fit:cover;border-radius:10px;">` : '';
-    const reward = c.reward !== '' && c.reward != null ? `${partnerEscape(c.reward)} points` : 'Récompense selon campagne';
+    const reward = '50 points GAEL TECH après validation';
     const details = c.type === 'tasks' ? `<div class="partner-task-instructions">${c.instructions || c.description ? `<p>${partnerEscape(c.description)}</p><div>${partnerEscape(c.instructions).replace(/&lt;br\s*\/??&gt;/gi,'<br>')}</div>`:''}</div>` : `<p>${partnerEscape(c.description || 'Consultez les conditions de cette campagne.')}</p>`;
     const proofForm = c.type === 'tasks' ? (String(c.proofType).toLowerCase()==='image' ? `<form class="partner-proof-form" data-partner-task="${partnerEscape(c.id)}"><label>Capture d'écran (JPG, PNG ou WEBP, 5 Mo max.)</label><input type="file" name="proofImage" accept="image/jpeg,image/png,image/webp" required><button class="btn btn-primary" type="submit">Envoyer la preuve</button><small class="card-description">La validation et la récompense dépendent de l'approbation Offerwall.me.</small></form>` : `<form class="partner-proof-form" data-partner-task="${partnerEscape(c.id)}"><label>Preuve demandée</label><textarea name="proof" rows="2" maxlength="5000" placeholder="${partnerEscape(c.proofText || 'Saisissez votre preuve de réalisation…')}" required></textarea><button class="btn btn-primary" type="submit">Envoyer la preuve</button><small class="card-description">La validation et la récompense dépendent de l'approbation Offerwall.me.</small></form>`) : '';
-    return `<article class="content-card task-card partner-campaign-card" style="padding:16px;"><div style="display:flex;align-items:center;gap:10px;">${image}<div style="flex:1;min-width:0;"><span class="status-badge status-active">${partnerEscape(c.type.toUpperCase())}</span><h3 style="margin:6px 0 0;">${partnerEscape(c.title)}</h3></div></div>${details}<p><strong>Récompense :</strong> ${reward}${c.duration ? ` · ${partnerEscape(c.duration)} min` : ''}</p>${c.steps?.length ? `<ul>${c.steps.map(st=>`<li>${partnerEscape(st.label || st.id)} — ${partnerEscape(st.reward ?? '')} points</li>`).join('')}</ul>`:''}${link ? `<a class="btn btn-primary" href="${partnerEscape(link)}" target="_blank" rel="noopener noreferrer">${c.type==='tasks'?'Ouvrir la mission':'Commencer'} ↗</a>` : (c.type!=='tasks' ? '<p class="card-description">Lien temporaire indisponible. Actualisez la liste.</p>' : '')}${proofForm}</article>`;
+    return `<article class="content-card task-card partner-campaign-card" style="padding:16px;"><div style="display:flex;align-items:center;gap:10px;">${image}<div style="flex:1;min-width:0;"><span class="status-badge status-active">${partnerEscape(c.type.toUpperCase())}</span><h3 style="margin:6px 0 0;">${partnerEscape(c.title)}</h3></div></div>${details}<p><strong>Récompense :</strong> ${reward}${c.duration ? ` · ${partnerEscape(c.duration)} min` : ''}</p>${c.steps?.length ? `<ul>${c.steps.map(st=>`<li>${partnerEscape(st.label || st.id)}</li>`).join('')}</ul>`:''}${link ? `<a class="btn btn-primary" href="${partnerEscape(link)}" target="_blank" rel="noopener noreferrer">${c.type==='tasks'?'Ouvrir la mission':'Commencer'} ↗</a>` : (c.type!=='tasks' ? '<p class="card-description">Lien temporaire indisponible. Actualisez la liste.</p>' : '')}${proofForm}</article>`;
   }).join('');
 }
 
@@ -3643,8 +3648,14 @@ async function loadTasks() {
   const status = byId('offerwallLaunchStatus');
   try {
     const result = await workerRequest('/member/offerwall/campaigns');
-    partnerCampaigns = Array.isArray(result.campaigns) ? result.campaigns : [];
-    if (status) status.textContent = `${partnerCampaigns.length} campagne(s) disponible(s) · ${result.country || 'Pays détecté automatiquement'}`;
+    partnerCampaigns = Array.isArray(result.campaigns) ? result.campaigns.slice(0, 3) : [];
+    const progress = result.dailyProgress || {completed:0,limit:3,remaining:3};
+    const completed = Math.min(3, Number(progress.completed || 0));
+    const remaining = Math.max(0, 3-completed);
+    setText('partnerDailyCount', `${completed} / 3`);
+    setText('partnerDailyRemaining', `${remaining} tâche(s) restante(s) · 50 points par tâche validée · jusqu'à ${remaining*50} points aujourd'hui`);
+    const bar = byId('partnerDailyBar'); if (bar) bar.style.width = `${completed/3*100}%`;
+    if (status) status.textContent = `${partnerCampaigns.length} tâche(s) partenaire(s) affichée(s) · ${result.country || 'Pays détecté automatiquement'} · 50 points par validation`;
     renderPartnerCampaigns();
   } catch (error) {
     partnerCampaigns = [];
