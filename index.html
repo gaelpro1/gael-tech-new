@@ -1846,6 +1846,7 @@ body{background:radial-gradient(ellipse at 0 0,rgba(111,87,255,.13),transparent 
       </div>
 
 
+      <!-- RETIRED: legacy manual task submission history -->
       <!-- TASK SUBMISSION HISTORY -->
 
       <div class="content-card" style="margin-top:22px;">
@@ -3713,7 +3714,7 @@ async function openOfferwallPartner() {
     const target = String(result.url || "");
     const parsed = new URL(target);
     if (parsed.protocol !== "https:" || parsed.hostname !== "offerwall.me") throw new Error("Lien partenaire invalide.");
-    window.open(parsed.href, "_blank", "noopener,noreferrer");
+    window.location.assign(parsed.href);
     if (status) status.textContent = "Votre accès sécurisé a été préparé. Si la fenêtre ne s’ouvre pas, autorisez les fenêtres pop-up.";
   } catch (error) {
     if (status) status.textContent = error.message || "Les offres partenaires ne sont pas encore configurées.";
@@ -3724,45 +3725,27 @@ async function openOfferwallPartner() {
 byId("openOfferwallButton")?.addEventListener("click", openOfferwallPartner);
 
 async function loadTasks() {
-  try {
-    const result = await workerRequest("/member/tasks");
-
-    currentTasks = Array.isArray(result.tasks)
-      ? result.tasks
-      : Array.isArray(result.campaigns) ? result.campaigns : [];
-
-    taskLimits = result.dailyProgress || result.limits || {};
-    approvedTasksToday = Number(taskLimits.used ?? taskLimits.approvedToday ?? result.approvedToday ?? result.approvedTasksToday ?? 0);
-
-    if (Array.isArray(result.submissions)) {
-      memberTaskSubmissions = result.submissions;
-    } else {
-      const submissionsResult = await workerRequest("/member/task-submissions");
-      memberTaskSubmissions = Array.isArray(submissionsResult.submissions) ? submissionsResult.submissions : [];
-    }
-
-    renderTasks();
-    renderTaskSubmissions();
-
-  } catch (error) {
-    console.error("Task loading error:", error);
-
-    const container = byId("tasksContainer");
-
-    if (container) {
-      container.innerHTML = `
-        <div class="content-card">
-          <p>Impossible de charger les tâches. Veuillez réessayer.</p>
-          <button class="btn btn-primary" id="retryTasksButton" type="button">
-            Réessayer
-          </button>
-        </div>`;
-
-      byId("retryTasksButton")?.addEventListener("click", loadTasks);
-    }
-  }
+  // v23.15.1: old internal quizzes, surveys and manual proof tasks are retired.
+  currentTasks = [];
+  memberTaskSubmissions = [];
+  approvedTasksToday = 0;
+  const filters = document.querySelector('.task-filter-bar');
+  if (filters) filters.hidden = true;
+  const history = document.querySelector('#taskSubmissionsTable')?.closest('.content-card');
+  if (history) history.hidden = true;
+  const container = byId("tasksContainer");
+  if (container) container.innerHTML = `
+    <div class="content-card" style="padding:18px;text-align:center;">
+      <h3>Les anciennes tâches GAEL TECH ont été retirées</h3>
+      <p>Les offres, sondages et activités partenaires sont maintenant accessibles depuis Offerwall.me. Ouvrez les offres ci-dessus pour voir les campagnes réellement disponibles dans votre pays.</p>
+      <button type="button" class="btn btn-primary" id="openOfferwallFromTasks">Voir les offres ↗</button>
+      <p id="offerwallTaskStatus" class="card-description" aria-live="polite"></p>
+    </div>`;
+  byId("openOfferwallFromTasks")?.addEventListener("click", async () => {
+    await openOfferwallPartner();
+  });
+  renderTaskSubmissions();
 }
-
 
 function renderTaskSubmissions() {
   const table = byId("taskSubmissionsTable");
